@@ -191,7 +191,7 @@ def main():
         raise SystemExit("pad_sdl.c's poll: whose the pad is, after its vibration is chosen")
     if not poll.index(own_hd) < poll.index(shared_hd):
         raise SystemExit("pad_sdl.c's poll: a player's HD bytes made after hd_poll sent them")
-    if "kirby_npad_vibration(G32(handle), dev, amp[dev], v);" not in block(hid, "static void vibration_send(uint64_t handle, uint64_t value) {"):
+    if "kirby_npad_vibration(G32(handle), dev, vibration_amp[dev], v);" not in block(hid, "static void vibration_send(uint64_t handle, uint64_t value) {"):
         raise SystemExit("nn_hid.c's vibration_send: the value is not handed to kirby_npad_vibration")
     compiler = shutil.which(args.cc)
     if not compiler:

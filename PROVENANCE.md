@@ -3,7 +3,7 @@
 Inhale is a modified version of Longshot, made by importing part of Longshot's tree once and changing it.
 
     upstream:       https://git.magicbean.dev/MagicBeanDev/Longshot.git
-    upstream-base:  79d192c655b52ef69a42918e385ff79b6dfabd1f
+    upstream-base:  6b928cb4dcdcc032f5baa15e0d3765a65136f1f4
     imported:       2026-11-16
 
 `scripts/sync_upstream.py` reads the `upstream-base` line, brings Longshot's later changes over and rewrites the line.
@@ -55,7 +55,7 @@ tooling; they are not imported files, and a sync does not touch them.
 The file of that name here is a stand-in written for Inhale, with the same function names and empty tables.
 
 Scripts of Longshot's releases, packaging, team workflow, and of the other game's saves and tour
-(37 files):
+(38 files):
 
 `scripts/builder_package.py`, `scripts/check_guide_screenshots.py`, `scripts/check_pr_description.py`,
 `scripts/check_windows_files.py`, `scripts/ci_secret.sh`, `scripts/cpu_candidates.json`, `scripts/cpu_categories.py`,
@@ -63,14 +63,14 @@ Scripts of Longshot's releases, packaging, team workflow, and of the other game'
 `scripts/dev_packs.py`, `scripts/fetch_commit.sh`, `scripts/forge.py`, `scripts/hardware_report.py`,
 `scripts/job_queue.py`, `scripts/linux/Dockerfile`, `scripts/linux/appimage.sh`, `scripts/linux/check_player_build.sh`,
 `scripts/linux/checks.Dockerfile`, `scripts/linux/checks.sh`, `scripts/linux/deps.sh`, `scripts/linux/docker.sh`,
-`scripts/longshot_saves.py`, `scripts/pipeline_tour.py`, `scripts/release.py`, `scripts/release_keys.json`,
-`scripts/screenshots/LauncherCapture.cs`, `scripts/screenshots/capture_launcher.py`,
+`scripts/longshot_saves.py`, `scripts/pipeline_tour.py`, `scripts/release.py`, `scripts/release_bench.py`,
+`scripts/release_keys.json`, `scripts/screenshots/LauncherCapture.cs`, `scripts/screenshots/capture_launcher.py`,
 `scripts/screenshots/capture_menu.py`, `scripts/screenshots/launcher-packages.lock.json`,
 `scripts/screenshots/menu.cpp`, `scripts/setup.py`, `scripts/tested_configurations.py`, `scripts/tooling.py`,
 `scripts/tools.py`, `scripts/website_check.sh`
 
 Tests and fixtures bound to something left out above, or to the text of the original `nx2/oot_patches.py`
-(163 files):
+(164 files):
 
 `tests/builder_cli/.gitignore`, `tests/builder_cli/BuilderCliTests.csproj`, `tests/builder_cli/NuGet.Config`,
 `tests/builder_cli/Program.cs`, `tests/builder_workers/obj/BuilderWorkersTests.csproj.nuget.dgspec.json`,
@@ -127,9 +127,10 @@ Tests and fixtures bound to something left out above, or to the text of the orig
 `tests/test_stick_dead_zone.py`, `tests/test_target_reuse_memory.py`, `tests/test_tested_configurations.py`,
 `tests/test_tex_compact.py`, `tests/test_text_size.py`, `tests/test_text_speed.py`, `tests/test_texture_ahead.cpp`,
 `tests/test_texture_ahead.py`, `tests/test_third_party_objects.py`, `tests/test_threaded_rendering.py`,
-`tests/test_tools_lock.py`, `tests/test_vk_pgo.py`, `tests/test_vulkan_fixtures_ci.py`, `tests/test_water_substeps.py`,
-`tests/test_web_floor_steps.py`, `tests/test_windows_on_linux.py`, `tests/test_windows_package_frameworks.py`,
-`tests/test_windows_toolchain.py`, `tests/test_xess_sdk.py`
+`tests/test_title_card_strips.py`, `tests/test_tools_lock.py`, `tests/test_vk_pgo.py`,
+`tests/test_vulkan_fixtures_ci.py`, `tests/test_water_substeps.py`, `tests/test_web_floor_steps.py`,
+`tests/test_windows_on_linux.py`, `tests/test_windows_package_frameworks.py`, `tests/test_windows_toolchain.py`,
+`tests/test_xess_sdk.py`
 
 Tests that fail in Longshot's own tree at the base commit on the import machine (Linux, GCC 16 and clang 23, the
 system's Vulkan and SPIR-V headers), most of them because the source they compile or scan has moved on

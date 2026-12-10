@@ -40,6 +40,7 @@ def fixture():
 #include <cstdlib>
 #include <cstring>
 ''' + wanted + r'''
+void hos_oot_heap_test_init() {}   // (the other game's allocation test, which the defaults start: nothing here)
 static void defaults() {
 ''' + defaults + r'''
 }
