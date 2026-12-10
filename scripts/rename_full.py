@@ -167,6 +167,8 @@ def main():
         if a.write:
             if os.path.exists(os.path.join(ROOT, new)):
                 sys.exit("%s is in the way of %s" % (new, old))
+            # (a folder with the name, as builder/crates/<name>-builder/: git mv makes no folder)
+            os.makedirs(os.path.dirname(os.path.join(ROOT, new)), exist_ok=True)
             if old in tracked:
                 subprocess.run(["git", "-C", ROOT, "mv", old, new], check=True)
             else:

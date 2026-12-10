@@ -4,6 +4,8 @@ made here: no clone of Longshot, no game.
   - the tracker: Longshot's tracker becomes this fork's host in a text shown to the player, in a link that starts a
     string and in a link that opens a new report, and stays in a comment that names an issue or a pull request;
     a second pass changes nothing;
+  - a folder with the name (builder/crates/<name>-builder/ since Longshot 4) is renamed with its files, in a scratch
+    repository with a copy of the script, and a second run there finds nothing;
   - the marks on Longshot's changes stay, with a version before the name too, and so does the text of a file kept
     whole (the script that holds the shader text its compiled headers are checked against), and a check's regular
     expression for a mark;
@@ -14,7 +16,10 @@ made here: no clone of Longshot, no game.
     python -I -B tests/test_sync_rules.py
 """
 import os
+import shutil
+import subprocess
 import sys
+import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
@@ -55,6 +60,25 @@ TEXTS = [
 ]
 
 
+def folder_rename():
+    """--write on a tracked file under a folder with the name: git mv makes no folder, so the script makes it"""
+    with tempfile.TemporaryDirectory() as tmp:
+        os.mkdir(os.path.join(tmp, "scripts"))
+        shutil.copy(os.path.join(ROOT, "scripts", "rename_full.py"), os.path.join(tmp, "scripts"))
+        os.makedirs(os.path.join(tmp, "crates", "longshot-builder"))
+        with open(os.path.join(tmp, "crates", "longshot-builder", "Cargo.toml"), "w") as f:
+            f.write('name = "longshot-builder"\n')
+        subprocess.run(["git", "init", "-q", tmp], check=True)
+        subprocess.run(["git", "-C", tmp, "add", "-A"], check=True)
+        run = [sys.executable, "-I", os.path.join(tmp, "scripts", "rename_full.py")]
+        out = subprocess.run(run + ["--write"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        assert out.returncode == 0, out.stdout
+        with open(os.path.join(tmp, "crates", "inhale-builder", "Cargo.toml")) as f:
+            assert f.read() == 'name = "inhale-builder"\n'
+        again = subprocess.run(run, stdout=subprocess.PIPE, text=True, check=True).stdout
+        assert again.rstrip().endswith(": 0 places in 0 files, 0 files renamed"), again
+
+
 def main():
     for old, new in TEXTS:
         got = rename_full.map_text(old)
@@ -84,7 +108,8 @@ def main():
     here = "A = None\n\n\ndef f(s):\n    return s\n\n\ndef h():\n    pass\n"
     assert sync_upstream.names_lacking(old, new, here) == ["C", "g"], sync_upstream.names_lacking(old, new, here)
     assert sync_upstream.names_lacking(old, "", here) == []   # (Longshot removed its file)
-    print("sync rules: %d texts through the rename, twice; what a sync applies; the stand-in's missing names" % len(TEXTS))
+    folder_rename()
+    print("sync rules: %d texts through the rename, twice; what a sync applies; the stand-in's missing names; a folder renamed" % len(TEXTS))
 
 
 if __name__ == "__main__":
