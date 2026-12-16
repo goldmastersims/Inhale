@@ -43,7 +43,7 @@ type, and no host code runs from a mod.
   them built in once it is imported. The build's read stage reads the patches of the mods that are on and writes them
   into `main` before it relocates it, the lift translates the patched code, and `exefs_patches.txt` in the game folder lists what
   was applied. A file is for the game when its build id (an IPS file's name, a pchtxt's `@nsobid`) is `main`'s. A new
-  or changed patch file, or a mod switched on or off, applies at the next build (`inhale-builder update`); the Mods tab
+  or changed patch file, or a mod switched on or off, applies at the next build (play's, or `inhale-builder build --profile`); the Mods tab
   and the log say which files wait. A patch changes only the functions it writes, so the next build lifts and compiles
   only their units ([the builder](builder.md#the-lifts-cache)). A write outside `main`'s image or into the dynamic
   linker's tables makes the whole file unsupported; bytes into a relocated word are left out and counted in the file's
@@ -69,7 +69,9 @@ type, and no host code runs from a mod.
   writes only what the tab changed, onto the file as it is then; keys it doesn't know and entries of mods that aren't
   there are kept. A file that isn't a list leaves every mod on for that start and is kept as `mods.json.bad` once the
   player changes something; files of 1 MB or more are refused. It is the only list: `inhale_mods.txt`, the list of
-  builds before it, is not read. The builder reads no `mods.json`: it builds in manifest mods alone.
+  builds before it, is not read. The builder reads the profile's `mods.json` the same way for the ExeFS patches it builds
+  in (manifest mods alone: `build_driver::read::manifest_mods`), and a start builds the game again when those patches
+  change (`play::patches_stamp`).
 - **Lookup.** Paths are matched with `/` and lower case. Two files in one mod that differ only by case: which wins is
   not defined.
 - **Links.** Inside a mod, links to folders (including a linked `romfs`) are not followed; links to files are. Finding

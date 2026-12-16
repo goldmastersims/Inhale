@@ -119,6 +119,11 @@ enum { HOS_OPT_PAD_SPEAKER_SYNC = 153 };
    HOS_OPT_PAD_SPEAKER_HEADPHONE_VOLUME, 155: their volume in percent. host/pad_speaker.c) */
 enum { HOS_OPT_PAD_SPEAKER_HEADPHONES = 154 };
 enum { HOS_OPT_PAD_SPEAKER_HEADPHONE_VOLUME = 155 };
+/* (HOS_OPT_STICK_RANGE, 77: Controls' Stick range, host/nn_hid.c hos_stick_range: percent of a pad's own range at which a
+   stick counts as fully tilted, 70 to 100; 100 leaves the sticks as the pad reports them. The existing option callback:
+   no new member. 77: free on main and in the open pull requests on 2026-11-20 (72 to 74 are the HUD's here, and 72 is
+   claimed by three open ones too).) */
+enum { HOS_OPT_STICK_RANGE = 77 };
 /* (inhale) HOS_OPT_OOT_GAME, 1000 (far past upstream's numbers, which took its 72): told to the menu once, before the
    renderer starts (host/rx_backend.c rx_start): 1 when the running game is the one the menu's game-specific rows were written for (host/hos_main.c hos_game_is_oot), 0 when it is
    another. At 0 gpu/vk/vk_menu.cpp row_shown hides those rows and the Controls page its ocarina notes; never told (a menu

@@ -31,9 +31,9 @@ and writes the game folder and its assets.
 | `crates/build-compile` | The compile: every unit and its flags, keys by content, the object store, the scheduler under the memory gate, the links ([below](#the-compile)) |
 | `crates/build-assets` | The finish's assets, from the romfs (the index or a folder): the texts reworded for a PC, the button prompts (the icon font, the textures in ASTC and BC4, the ring and hint places), the shader list, the shipped pipeline lists, the window's icon and the exe's name, the pipeline list's zip for `share`; each output cached by exactly its inputs |
 | `crates/build-driver` | The driver: the stages in order with their caches, the work folder and the stores, the game folder's files ([below](#a-build)) |
-| `crates/steam` | Inhale as a non-Steam game in Steam's library (`inhale-builder steam-shortcut`, [Steam](build.md#steam)): the binary `shortcuts.vdf`, Steam's id rule, the signed-in account's library, the tile's art; the Inhale Launcher's, ported |
-| `crates/release` | Inhale's releases as a builder installs them (`fetch`, `self-update`: [fetch](build.md#fetch-a-version)): the forge's list through Cloudflare's edge, the signed `SHA256SUMS` (ECDSA P-256, `scripts/release_keys.json`), the manifest, a delta or a chain of up to 5 applied by ruzstd, the program swapped in while it runs; the Inhale Launcher's, ported |
-| `crates/inhale-builder` | The command the launcher runs; a release's carries the pack (`build.rs` embeds the file `INHALE_SOURCES` names). `inhale-builder dev`, the developers' commands: the lifter's own (`lift`, `discover`, `sites`, `profile`, `site-hooks`, `words`, `decode`), `tools` (`tools.lock`) and `release` (a release's packaging) |
+| `crates/release` | Inhale's releases as a builder installs them (`fetch`: [fetch](build.md#fetch-a-version)): the forge's list through Cloudflare's edge, the signed `SHA256SUMS` (ECDSA P-256, `scripts/release_keys.json`), the manifest, a delta or a chain of up to 5 applied by ruzstd; the Inhale Launcher's, ported |
+| `crates/inhale-builder` | The command the launcher runs; a release's carries the pack, appended to the program after the link (`inhale-packager release attach`). `inhale-builder dev`, the developers' commands: the profile-less build and the stages (`build`, `image`, `index`, `compile`, `prepare`, `share`, `sources`, `stamps`, `storage`), the lifter's own (`lift`, `discover`, `sites`, `profile`, `site-hooks`, `words`, `decode`) and `tools` (`tools.lock`) |
+| `crates/inhale-packager` | What packages a release: the pack, the third-party objects, the dry run, the deltas and the manifest, RecompLauncher's zip, `tools.lock`'s tools and the Rust sources' key. Built and run by the release's jobs, never shipped ([releases](releases.md#the-release-workflow)) |
 | `crates/synthetic-game` | The builder end to end on a synthetic game: a small AArch64 program of its own (`game/main.S`) packed as a .nup, built through every stage, run with a test host, and built again after a one-instruction change ([below](#building-and-checking-the-builder)) |
 | `rt/` | The runtime the lifted code and the host share (`a64.h`, `a64_rt.c`, `a64_fp.c`), written into gen/rt/ by the lift ([below](#the-runtime)) |
 
@@ -94,34 +94,32 @@ flowchart TD
    build linked it), or every file in it is a hard link of the dump the folder's record names. The game reads a
    `romfs/` before the .nup's index (`host/hos_main.c`), so a stale dump's folder would win; one of the player's own
    stays, said (`romfs_folder_kept`). A build from a dump refuses a game folder whose non-empty `romfs/` is not the
-   builder's (`romfs_folder_theirs`): its links would write over the player's files. `inhale-builder index` does
+   builder's (`romfs_folder_theirs`): its links would write over the player's files. `inhale-builder dev index` does
    only the index's own removals (the damaged list, the dump's `romfs/`): it installs no game, so an old builder's
    game in `bin/` stays until a build replaces it. A file still as the last finish put it, with
    the same bytes, is not copied again (the record's `files`, in `inhale_build.json`). An asset that could not be made is an
    `asset_not_made` warning (the game does without). Then the seed pipeline list, `language.txt`, `inhale_version.txt`, `exefs_patches.txt` and `inhale_build.json`,
-   what `update` builds the folder again from. The object store's clean-up, the times (`build_times.json`).
+   the folder's record. The object store's clean-up, the times (`build_times.json`).
 6. **Shaders** (`shaders`): the built game run with `--prepare-shaders` (`build_driver::shaders`), in the game's own
-   environment. It never fails a build: a PC whose Vulkan can't, a run silent for 15 minutes, `--no-prepare-shaders`,
+   environment. It never fails a build: a PC whose Vulkan can't, a run silent for 15 minutes, a profile's `prepare_shaders` off, `dev build --no-prepare-shaders`,
    `INHALE_NO_PREPARE`, or a Windows game built on Linux leave the work to the game's first start
    (`shaders_not_prepared`). The build's times are taken before this step, so they stay comparable.
-   It runs only when its key changed (`cache/inhale_prepared_key.txt`, written when a preparation gets to its end): the
-   SHA-1s of the renderer (`inhale_vk.so`, a Windows game's `inhale_vk.dll`), `inhale_shaders.bin` and
-   `inhale_pipeline_states_shipped.bin` (taken again only for
-   a file whose size or write time moved), the Compile shaders level, and the drivers, read with no Vulkan call. On
-   Linux: each Vulkan driver manifest and its library's size and time, NVIDIA's version, the GPUs' vendor and device,
-   the shader store's switch (`INHALE_SHADER_STORE`; not where the drivers keep their caches: a key of what made
-   them, not of their place). On Windows, from the registry: the loader's driver list and each display
-   adapter's driver (name, device, `DriverVersion`, the manifests its `VulkanDriverName` names), each manifest with its
-   library's size and time, whether NVIDIA's and AMD's shader cache folders are there, `INHALE_SHADER_STORE`. A
-   change to the game's code alone keeps it; so does a driver cache emptied by hand, which the game's first start
-   finds and builds again itself.
+   The preparation key covers the renderer binary, shader list, shipped pipeline list, shader compilation level and GPU driver.
+   The builder reads the driver manifests and GPU identifiers without starting Vulkan. Each game folder records a successful
+   preparation in `cache/inhale_prepared_key.txt`. Instances using the same pipeline cache can reuse a completed preparation
+   for the same key. The builder checks the cached artifacts and, for programs backed by a shared SPIR-V pack, checks its
+   generation against the pack and index. Moving that pack preserves its generation. Older compatible cache folders can
+   be reused in place. If a custom store was moved before upgrading, set `INHALE_PREVIOUS_SHADER_STORE` to its original
+   path for the first preparation and `INHALE_SHADER_STORE` to its current path. The old path need no longer exist.
+   Once preparation succeeds, the builder remembers it. A completion record from an older builder applies only to its original game folder. The first
+   matching preparation completed by this builder can then serve other instances. A new renderer binary or driver can require another pipeline pass even when translated shaders are available.
    When the game folder's caches are made from nothing (a first build, or its caches deleted; Linux), the
    preparation starts beside the compile instead (`shaders::Early`): the renderer's units and the preparation's
    driver's go first, both are linked as soon as they are compiled, and once the finish's assets are made the driver
    runs in `<work>/prepare/` (the assets, the renderer and the fetched files linked in) once the build's memory gate,
    the compile's own, has room for it (9.5 GB, at most `INHALE_MEM_LIMIT_GB`) beside the compilers running, or no
    compiler is in it: one limit holds both, and the compile keeps its floor while the preparation runs. The driver is the game's executable without the lifted game (`build_compile::link_prepare`: the
-   host and the lift's runtime, the lifted game's few symbols the host names stood in for), named `inhale` as the
+   host, the game's Rust and the lift's runtime, the lifted game's few symbols the host names stood in for), named `inhale` as the
    game is, since NVIDIA's driver files its shader cache by the program's name; `--prepare-shaders` returns before the
    image and the OS layer, so it runs the game's own code for this. Its lines wait until this step, so its progress
    never shows as the compile's; from the step on they are said as they come while the build waits for its end
@@ -140,9 +138,10 @@ running game holds stays until a build finds it free: Windows removes a file at 
 administrator) and copies in every file whose bytes are not the new build's, so it
 leaves the folder whole.
 
-`inhale-builder update <game folder>` is the same build from the folder's `inhale_build.json`: its game, its
-upscalers; its language is kept (the mods: the profile's, given again by play or `update --profile`). The program players start runs it for a profile
-when its fast check says the folder is out of date ([play](build.md#play-the-version-folder-and-the-profile)). A folder this builder did not build is refused (`not_built_here`).
+A profile's game folder is built again (`build_driver::play::ensure_built`, which play and `build --profile` run) from
+the profile's settings (its game, upscalers, language, shaders' preparation, licenses and mods) when its fast check
+says the folder is out of date ([play](build.md#play-the-version-folder-and-the-profile)); only the units and files
+that changed are made again.
 
 ### The game folder
 
@@ -150,6 +149,7 @@ when its fast check says the folder is out of date ([play](build.md#play-the-ver
 |---|---|
 | `inhale` / `inhale.exe` | The game (a folder built by the old Windows Builder had it in `bin/`, which `host/hos_paths.h` still reads) |
 | `inhale_vk.so` / `inhale_vk.dll` | The renderer, beside the game |
+| `inhale_nvngx.dll_nr.dll` | Windows, a build with NVIDIA's NGX SDK: DLSS 5's forwarder beside the renderer, through which it calls the community FP16 model ([DLSS 5](../../user/dlss5.md)); `gpu/vk/dlss_nr_forwarder.c`, linked by `build-compile`'s `link_forwarder` |
 | `libSDL2-2.0.so.0`, `renhdrum.so` / `SDL2.dll`, `SDL3.dll`, `renhdrum.dll` | The controllers' libraries, beside the game; on Windows a shared FFmpeg's DLLs too |
 | `image.bin` | The game's image: its modules laid out, patched and relocated. Made from the dump: it never leaves the PC |
 | `inhale_romfs.idx` | The romfs's index: where each file of the romfs is in the player's .nup ([below](#the-romfs-read-in-place)) |
@@ -158,7 +158,7 @@ when its fast check says the folder is out of date ([play](build.md#play-the-ver
 | `language.txt`, `inhale_options.ini` | The game's language; the shader preparation's level (`compile_shaders=`) when `--compile-shaders` was given |
 | `inhale_version.txt` | The release (`version=`), the sources' fingerprint (`source=`), the report addresses, the shader caches' stamps. What the game can do (the tree's `game/features.txt`: `profile`) is in the build record, and a launcher asks `inhale-builder info` for it (its `capabilities.game`), never a version. A folder built before still has a `features=` line here, which `info` reads |
 | `exefs_patches.txt` | The mods' ExeFS patches applied, and those refused (the Mods tab reads it) |
-| `inhale_build.json` | The record, one file written whole: what `update` rebuilds from and, built for a profile, the stamp play's fast check compares (`stamp`: [play](build.md#play-the-version-folder-and-the-profile)) (`inhale_builder.json` or `inhale.json` in a folder an earlier development builder made, read when `inhale_build.json` is missing and replaced by it at the next write); and its `files`, what the last finish copied in (each file's SHA-256 and stat, written at the swap, then `inhale_version.txt`'s and `exefs_patches.txt`'s: a file the builder put there and nobody changed is its own to replace or remove, and what `inhale-builder verify` checks the folder against, [the build](build.md#verify-a-game-folder); `romfs/` when a build linked a dump's in). A folder an earlier builder made keeps that note apart, in `.inhale_installed.json`: read while the record has no `files`, and merged into it (the file removed) at the next write. A name in the note outside the folder (absolute, `..`) is not read |
+| `inhale_build.json` | The record, one file written whole: what the folder was built from and, built for a profile, the stamp play's fast check compares (`stamp`: [play](build.md#play-the-version-folder-and-the-profile)) (`inhale_builder.json` or `inhale.json` in a folder an earlier development builder made, read when `inhale_build.json` is missing and replaced by it at the next write); and its `files`, what the last finish copied in (each file's SHA-256 and stat, written at the swap, then `inhale_version.txt`'s and `exefs_patches.txt`'s: a file the builder put there and nobody changed is its own to replace or remove, and what `inhale-builder verify` checks the folder against, [the build](build.md#verify-a-game-folder); `romfs/` when a build linked a dump's in). A folder an earlier builder made keeps that note apart, in `.inhale_installed.json`: read while the record has no `files`, and merged into it (the file removed) at the next write. A name in the note outside the folder (absolute, `..`) is not read |
 | `.inhale-builder.lock`, `.inhale_romfs.json` | One build at a time into this folder; the rules and the .nup the romfs index was made by |
 | `licenses/` | The licences of the vendored code the game folder carries |
 
@@ -202,8 +202,7 @@ and writes gen/. The driver calls it; so does `inhale-builder dev lift`:
 inhale-builder dev lift --work <dir> --repo <checkout> --exefs <dir>/exefs    # <dir>/image read, <dir>/gen written
 ```
 
-`inhale-builder lift --work <dir>` is the same lift as a build runs it (the tree's tables and profile, the lifts'
-store). `inhale-builder dev` with no arguments prints its usage, with the rest: `--profile-generate`, `--profile`, the IR's switches
+`inhale-builder dev` with no arguments prints its usage, with the rest: `--profile-generate`, `--profile`, the IR's switches
 (`--no-polls`, `--no-mark-bitmap`, `--sync-all-at-calls`, `--mark-each`, `--no-simplify`), `--unit-cost`, `--force`.
 
 1. **Discovery** (`cfg`): the entries from the image alone (the modules' symbols, relocations, unwind tables, BL and
@@ -292,7 +291,7 @@ store by that hash (a unit whose key changed but not its text compiles nothing) 
 standard input (`-x ir -`), in the compile's worker under the memory gate. The text names its file inside
 (`source_filename`), so the object is byte for byte the one the file would give, by the same key. After the compile
 the units made are noted in `units.txt` with their content keys: the next build knows every object's key without
-making a text, and an `update` with nothing changed makes none.
+making a text, and a rebuild with nothing changed makes none.
 
 A unit whose text the compiler refused (a compile error, not a compiler the system stopped) has its text made again and
 is tried once more, alone. The lift makes the same text from the same inputs, byte for byte, so a text that comes out
@@ -394,9 +393,9 @@ recompiler, sirit, Dear ImGui, ReShade's FX compiler and zbic's zstd. `cargo run
 
 ## What a release carries
 
-A release's `inhale-builder` (`inhale-builder-<v>-linux-x64`, `inhale-builder-<v>-windows-x64.exe`) carries, packed
-inside it (`builder/crates/build-driver/src/sources.rs`, the pack's one writer and reader; `inhale-builder dev release
-sources` makes the pack):
+A release's `inhale-builder` (`inhale-builder-<v>-linux-x64`, `inhale-builder-<v>-windows-x64.exe`) carries one
+pack at the end of its file (`builder/crates/build-driver/src/sources.rs`, the pack's one writer and reader;
+`inhale-packager release sources` makes the pack):
 
 - **the tree** it builds from: `host/`, `gpu/`, the `third_party/` and `assets/` the build reads, the release's name
   (`VERSION`), the prebuilt third-party objects (`third_party_objects/`), RenHDrum's library;
@@ -407,8 +406,24 @@ or most of whose sources did not change has the same bytes there, and a delta fr
 760 KB for a one-file change). At the first use the tree is unpacked into `<cache>/sources/<the members' hash>/`, each
 file checked against its SHA-256 and the folder renamed into place once whole; each tool once into
 `<cache>/tools/<name>-<hash>/`, linked from there, so a release with the same tool unpacks nothing of it. That takes
-about 2 s. `inhale-builder sources` unpacks it now and prints the folders (a launcher can do it ahead of the first
+about 2 s. `inhale-builder dev sources` unpacks it now and prints the folders (a launcher can do it ahead of the first
 build).
+
+The pack is appended to the linked program, not compiled into it: `inhale-packager release attach <program>
+<pack> --out <file>` writes the program's bytes, then the pack's, then a 64-byte trailer (a magic, its version, the
+pack's offset and length, its SHA-256), and reads the result back to check it. So the program is compiled once per
+platform; what packages it is a program of its own, `inhale-packager`, from the same commit (CI's jobs,
+[releases](releases.md)). The program finds its pack by its own file's last 64 bytes (it maps the file; nothing is
+read whole): past its image (the ELF's segments and sections; on Windows the PE's overlay, which the loader does not
+map). The pack ends at the same place relative to the file's end in every release, so deltas stay as small as they
+were.
+
+A program with no trailer and nothing past its image carries no pack (a developer's build; on Windows, a program that
+keeps its COFF symbols ends its image with the zeros its linker pads the file with after them, up to the PE's
+FileAlignment). One with bytes past its image and no whole trailer (a download cut short), a trailer naming bytes the
+file has not, or a pack whose SHA-256 is not its trailer's (hashed when it is first unpacked, about 0.2 s) is damaged:
+it does nothing but say so (`tools_incomplete`, "Download inhale-builder again"), but for `dev` and its
+usage.
 
 The tree a build uses is, in order: `--root`, `INHALE_ROOT`, the pack the program carries, else the checkout the
 program is in (a developer's build, under `target/`, carries no pack). A program with none of them stops with
@@ -416,19 +431,19 @@ program is in (a developer's build, under `target/`, carries no pack). A program
 
 A builder for a commit with no release (a pull request's head, main's newest commit) is made the same way on the
 player's PC by `inhale-builder from-source` ([a builder from source](build.md#a-builder-from-source)): the commit's
-own builder, compiled with the pack inside.
+own builder, compiled, its pack attached (a commit from before the pack was appended embeds it as it compiles).
 
 ## The stores and the work folder
 
 ```
-<cache>/                       --cache (INHALE_CACHE), else %LOCALAPPDATA%\Inhale\Builder, else $XDG_CACHE_HOME/inhale-builder or ~/.cache/inhale-builder
+<cache>/                       INHALE_CACHE (dev: --cache), else %LOCALAPPDATA%\Inhale\cache\inhale-builder, else $XDG_CACHE_HOME/inhale/inhale-builder on fresh Linux installs (see build.md for existing caches)
   sources/<hash>/              the tree a release's inhale-builder carries, unpacked (above)
   tools/<name>-<hash>/         its build tools, unpacked; each folder here and in sources/ marked used (.used) by each
                                build
   runtimes/                    the upscalers' downloaded runtimes, by SHA-256
   shaders/<translator stamp>/<driver>/   a profile's game folder's shader and pipeline caches, shared by every build
                                of that translator on these drivers (build.md, "Where things are")
-  work/<folder name>-<hash>/   a game folder's work folder (--work names another); <hash>: of the game folder's absolute path
+  work/<folder name>-<hash>/   a game folder's work folder (dev's --work names another); <hash>: of the game folder's absolute path
                                (on Windows both in lower case: one name however the folder's case is typed)
     inhale-builder.lock        one build at a time
     game_folder.txt            the game folder it builds: a work folder whose game folder is gone (no inhale_build.json,
@@ -443,7 +458,7 @@ own builder, compiled with the pack inside.
     build/                     the compile's: obj/, the game, the renderer, compile_state.json (each unit's time)
     build_times.json           the last 20 builds' times
     build.log                  the last build's log
-  store/                       shared by every work folder (--store or INHALE_STORE names another)
+  store/                       shared by every work folder (INHALE_STORE or dev's --store names another)
     compile/v1/objects/, manifests/   the object store, by key (v1: its layout's version; an earlier layout beside it goes
                                after a build)
     lifts/<key>/               whole lifts, hard-linked; .lock while one is saved, pruned or taken; <key>.use held
@@ -460,12 +475,12 @@ No store prunes itself: each marks its entries' last use (an object's time, a li
 work folder's log), and **one budget** over the whole cache lets the least recently used go, whatever their kind,
 never one used in the last hour, one held (a work folder a build holds, a lift a build uses: `<key>.use`, held from
 the lift's key on; a shader cache folder a running game holds) nor the newest of each kind ([the cache's
-budget](build.md#the-caches-budget), `build_driver::storage`; `inhale-builder storage` says each kind's size).
+budget](build.md#the-caches-budget), `build_driver::storage`; `inhale-builder dev storage` says each kind's size).
 Several profiles whose code mods differ, and a version switched back to, find their lifts there: a fixed count of
 three made each switch a lift again (about 5 s, and the units that changed compiled again). A lift's size counts each
 file once: the files a lift left unchanged are links of the last one's. Each is saved, let go or taken holding the
 store's lock, a save under a name of its own (`<key>.<pid>.part`; one a stopped save left goes at the next). After a
-build it also lets go of the object store's earlier layouts, and, in its own cache (not a launcher's `--cache`), by name,
+build it also lets go of the object store's earlier layouts, and, in its own cache (not a launcher's `INHALE_CACHE`), by name,
 what the builders before it left: `sa/`, `objcache/`, `exefs/` and `image/` beside `work/`, and
 `~/.cache/inhale-builder-windows` (Windows: `%LOCALAPPDATA%\InhaleBuilder`), saying what it freed. Deleting a
 work folder (or the whole cache) is always safe; the next build is a first build.
@@ -497,6 +512,19 @@ another clang made them stale, and they said only hot or not of a function.
   `cold` (laid out apart from the code that runs); the hottest, those that hold 95 % of the counted runs (at most
   4,000), in `lifted_hot_*.ll` units built at `RX_HOT_OPT`; the functions it saw never run in `lifted_cold_*.ll` units
   built at `RX_COLD_OPT` (`-O0`). The profile is in the lift's key: a new profile lifts again.
+- **Hot-cold splitting** (on by default, `INHALE_HOT_SPLIT=0` off; `inhale-builder dev lift` reads the switch, `--no-hot-split` over it): in the
+  hot units a branch whose block ran but that the profile never saw taken is weighted 0 (else it has no weights), or 1
+  when it goes to a block that ran through another edge (a join, which must not look cold), and the hot units are
+  compiled with `-hot-cold-split` for blocks behind a weight of 0 alone (`-hotcoldsplit-cold-probability-denom`,
+  `build_compile::hotsplit`). A region of blocks that never ran becomes a `cold` function of its own
+  (`f_<entry>.cold.<n>`) where LLVM can take it out (one way in, few live values); block placement puts the rest after
+  the blocks that ran. A function that calls the host's setjmp is written `noinline`, which the splitting leaves whole.
+  The functions the edits change and those of `INHALE_HOT_SPLIT_SKIP` get no new zero weights; in every function
+  of a hot unit a side that was taken or goes to a block that ran is kept from a probability LLVM takes for cold, and
+  the first branch of a split function's later piece (`passes::split` makes that block at the function's entry
+  address, so the counts there are not its own) has no weights. The flags are the whole unit's, so LLVM can still move
+  out a region of a left-out function at a call of a `cold` helper. The lift's key file says the switch (`hot_split skip ...`), and a `inhale-builder dev compile` on its
+  own refuses a lift made with it otherwise.
 - **Recorded**: [the build](build.md#record-the-guest-profile).
 
 ## What it decodes
@@ -525,6 +553,22 @@ FTZ clear) is the exact result unless the result is a NaN or, with FPCR.FZ, an o
 check is a NaN result or any subnormal (FZ or not: rare, and it keeps the check to an `is.fpclass` per value). Then (a
 branch weighted unlikely) the exact semantics run instead, in a helper written once per unit (`internal`, `noinline`,
 `cold`), taking the operands and FPCR. The semantics check counts both paths and fails unless both ran.
+
+By default (`INHALE_FP_NAN_MID=0` turns it off: [build switches](build.md#build-switches)), the slow path of an add,
+subtract, multiply, divide, FMULX or fused multiply-add in a hot unit has a middle path (`nan_mid` in
+`crates/sem/src/fpfast.rs`, after `simplify`): where no operand lane and no lane of the fast value is subnormal, every
+flush of the exact semantics is the identity, so their value is the NaN choice applied to the host's operation, inline;
+only a subnormal lane takes the helper. A vector with a NaN in one lane (the cloth keeps one in its fourth) so takes a
+few instructions instead of the call. The test reads its values through an empty `asm` so that LLVM keeps it apart
+from the fast path's own classifications, which stay merged (the slow path's code can still make a function save more
+callee-saved registers on Windows: 14 of the 1,470 hot functions at `-march=native` on a Zen 3); the middle path's code
+is the hot units' only (about the size of the fast path again in a float-heavy unit; their compile takes about a third
+longer). The log counts the fast paths given one, of the functions given it. The switch is in the hot units' keys
+alone (with the skip list's entries among each one's functions; a hot unit with all of them on the list keeps its key
+without the option) and in the lift's whole key; the other units' keys do not move. The semantics check runs
+fixed NaN cases without it, with it and with a wrong test (the operands' lanes untested), which must fail under FZ, and
+counts the middle path's runs (`--fp-nan-mid` runs all of it so; `--march x86-64-v2` or `v3` compiles for the shipped
+targets).
 
 ## Building and checking the builder
 

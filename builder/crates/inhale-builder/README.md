@@ -1,6 +1,6 @@
 # inhale-builder
 
-The builder's command: a player's own dump to a game folder. The Inhale Launcher runs `inhale-builder build --output json`;
+The builder's command: a player's own dump to a game folder. The Inhale Launcher runs `inhale-builder build --profile <id> --output json`;
 a release ships this program as one self-contained file per platform, carrying the tree and the build tools it builds
 with. It parses the command line and hands the work to `build-driver`.
 
@@ -9,28 +9,32 @@ with. It parses the command line and hands the work to `build-driver`.
 - [`src/main.rs`](src/main.rs): the commands:
 
   ```
-  inhale-builder build --game <file.nup | dump folder> --out <folder> [options]
-  inhale-builder update <folder> [options]
+  inhale-builder [play] [--profile <id | dir>] [--safe-start] [-- game arguments]
+                                                             (the profile's game folder made current, then the game; by
+                                                             the name Inhale.exe or Inhale.x86_64 with no command:
+                                                             src/play.rs; one game per profile: src/single.rs)
+  inhale-builder build --profile <id | dir> [--game <file.nup | dump folder>] [settings]
+                                                             (the settings written to profile.json, the folder made current)
   inhale-builder check --game <file.nup | dump folder>
-  inhale-builder image | index | lift | compile ...        (developers: one stage at a time)
-  inhale-builder prepare <folder>                          (a built folder's shaders prepared again, supervised)
-  inhale-builder share <folder> [--out <dir>]              (the pipeline list's zip)
-  inhale-builder sources | perf-report | stamps
-  inhale-builder play [--game <copy>] [game arguments]     (the folder beside it updated, then the game; by the name
-                                                             Inhale.exe or Inhale.x86_64 with no command: src/play.rs;
-                                                             one game per profile: src/single.rs)
-  inhale-builder steam-shortcut [--profile <dir>] [--name <text>] [--remove]   (a Steam tile: src/steam_cmd.rs)
-  inhale-builder doctor [--profile <dir>]                  (what could stop Inhale here, with fixes: src/doctor.rs)
+  inhale-builder verify (--profile <id | dir> | --out <folder>) [--repair]
+  inhale-builder doctor [--profile <id | dir>]             (what could stop Inhale here, with fixes: src/doctor.rs)
+  inhale-builder extract-romfs | perf-report | from-source | fetch | info | mod | diagnostics ...
+  inhale-builder dev build --game <file.nup | dump folder> --out <folder> [options]   (a game folder for no profile)
+  inhale-builder dev image | index | compile ...           (developers: one stage at a time)
+  inhale-builder dev prepare <folder>                      (a built folder's shaders prepared again, supervised)
+  inhale-builder dev share <folder> [--out <dir>]          (the pipeline list's zip)
+  inhale-builder dev sources | stamps | storage
   inhale-builder dev discover | sites | lift | profile | site-hooks | words | decode ...   (the lifter's own)
-  inhale-builder dev tools check | install | add | missing | publish | make  (tools.lock: developers, CI, the release)
-  inhale-builder dev release sources | unpack | dry-run | fetch-bases | deltas | files | recomplauncher   (the release's)
+  inhale-builder dev tools check | install | add | make    (tools.lock: developers, CI)
   ```
 
-- [`build.rs`](build.rs): embeds the pack the file `INHALE_SOURCES` names (made by `inhale-builder dev release
-  sources`); a developer's build, with it unset, carries none and builds from `--root` or its checkout.
+- No pack is compiled in: a release's program carries its pack appended after the link
+  ([inhale-packager](../inhale-packager/README.md)'s `release sources` makes it, `release attach` appends it;
+  build-driver's `sources.rs` reads it from the program's own file). A developer's build carries none and builds from
+  `--root` or its checkout.
 - [`src/dev/`](src/dev): `inhale-builder dev`, the lifter and its parts run alone, over a work folder's image, without
-  the rest of a build (players never run it; `inhale-builder lift --work <dir>` is the lift as a build runs it). It is
-  left out of the main usage; `inhale-builder dev --help` lists it:
+  the rest of a build (players never run it), beside the build's own stages under `dev` (main.rs's `DEV_COMMANDS`). It
+  is left out of the main usage; `inhale-builder dev --help` lists it:
   - [`mod.rs`](src/dev/mod.rs): the usage and `decode <hex word> ...`, each word as the decoder sees it;
   - [`discover.rs`](src/dev/discover.rs): `discover --image <dir>`: the image's discovery, its counts and time;
   - [`sites_cmd.rs`](src/dev/sites_cmd.rs): `sites --image <dir> --tables <game>`: the build's hook sites read,
@@ -46,24 +50,16 @@ with. It parses the command line and hands the work to `build-driver`.
     (`tests/sitehooks.py`; docs/dev/reference/builder.md, "Building and checking the builder");
   - [`words.rs`](src/dev/words.rs): `words --in <file> --pc <hex> --out <file.ll> --list <file> [--count-checks]`:
     each word as a function of its own, for `tests/test_lifter_semantics.py`;
-  - [`tools_cmd.rs`](src/dev/tools_cmd.rs): `tools`: `tools.lock`, the build tools the builder carries (over build-driver's
-    `tools::{lock, archive, store}`): `check [--require]`, `install <folder> --system <s>`, `add`, `missing`, `publish`,
-    `make <folder> --out <archive>` (docs/dev/reference/releases.md, "tools.lock");
-  - [`release_cmd.rs`](src/dev/release_cmd.rs): `release`, a release's packaging, run in CI by a builder built first:
-    `sources` (the pack it carries, by build-driver's `sources` writer: the same files give the same bytes), `unpack`
-    (a pack into a plain folder, checked), `dry-run <program>` (a player's build's dry run, with and without AMD FSR 4,
-    checked), `recomplauncher <full file>` (RecompLauncher's zip: the program as `Inhale.exe`, made a windowed
-    program, or `Inhale.x86_64`, stored, the same files giving the same bytes);
-  - [`release_deltas.rs`](src/dev/release_deltas.rs): `fetch-bases` (the channel's last 5 releases' full files, from
-    the release API by curl, each checked against its manifest), `deltas` (`zstd --patch-from` from each, checked to
-    give the full file back, and the manifest), `files` (a release's stamps, bases, deltas and manifest together).
+  - `tools`: `tools.lock`, the build tools the builder carries: `check [--require]`, `install <folder> --system <s>`,
+    `add`, `make <folder> --out <archive>` (build-driver's [`tools/cli.rs`](../build-driver/src/tools/cli.rs), which
+    `inhale-packager tools` runs too; docs/dev/reference/releases.md, "tools.lock").
 
 ## Used by / uses
 
 Used by nothing in the workspace (it is the program); `tests/test_lifter_semantics.py` runs `dev words`, the site tests
-(`tests/sitehooks.py`) `dev site-hooks`; CI's release jobs run `dev tools` and `dev release`. Uses `build-driver`,
-`build-core`, `build-assets` (`share`), `steam` (`steam-shortcut`) and `game-files` (`doctor`'s disk); `dev` uses `a64`, `cfg`, `edits`, `image`, `lift`, `llvm`, `mir`, `passes`,
-`profile` and `sites`, and `dev release` serde_json (the manifest) and crc32fast (the zip).
+(`tests/sitehooks.py`) `dev site-hooks`; CI, tools-check.yml and Release's Inhale tools workflow run `dev tools`. Uses `build-driver`,
+`build-core`, `build-assets` (`dev share`) and `game-files` (`doctor`'s disk); `dev` uses `a64`, `cfg`, `edits`, `image`, `lift`, `llvm`, `mir`, `passes`,
+`profile` and `sites`.
 
 ## Rules it keeps
 
@@ -85,7 +81,7 @@ cargo test -p inhale-builder
 [`tests/cli.rs`](tests/cli.rs) checks the command line's own answers (`--help` is the usage with status 0, `--version`
 says what the program carries). [`tests/panic.rs`](tests/panic.rs) runs the program's `panic-test` command (a debug
 build's, which panics on a worker thread) and checks the `error` event and status 1. The stages are tested in their
-crates, and the build that `inhale-builder build` runs (`build_driver::build::build`) end to end in `synthetic-game`.
+crates, and the build that `inhale-builder build` and `dev build` run (`build_driver::build::build`) end to end in `synthetic-game`.
 
 See [the build](../../../docs/dev/reference/build.md) (how to run it, its switches and its errors),
 [one stage at a time](../../../docs/dev/reference/build.md#one-stage-at-a-time),

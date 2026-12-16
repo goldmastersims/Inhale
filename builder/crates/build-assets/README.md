@@ -16,7 +16,9 @@ exactly its inputs.
 - [`src/census.rs`](src/census.rs): every shader program in the game's archives (`inhale_shaders.bin`).
 - [`src/pipelines.rs`](src/pipelines.rs): the pipeline lists a release ships (`inhale_pipeline_states_shipped.bin`);
   [`src/share.rs`](src/share.rs): a player's list zipped for the "Submit your pipelines" issue (`inhale-builder share`).
-- [`src/icon.rs`](src/icon.rs): the window's icon (`inhale.png`) and the exe's `.ico` and `.res`.
+- [`src/icon.rs`](src/icon.rs): the window's icon (`inhale.png`) and the exe's `.ico` and `.res`;
+  [`examples/inhale_icon.rs`](examples/inhale_icon.rs) makes Inhale's `assets/inhale.png` and `.ico` from one
+  picture (`cargo run -p build-assets --example inhale_icon -- <picture.png>`).
 - [`src/cache.rs`](src/cache.rs): the cache; [`src/romfs.rs`](src/romfs.rs): `Romfs`, where the files are read from.
 - [`src/sarc.rs`](src/sarc.rs), [`src/zs.rs`](src/zs.rs): the game's archives and its dictionary zstd frames;
   [`src/raster.rs`](src/raster.rs), [`src/draw.rs`](src/draw.rs): pictures, drawn and resampled as Pillow does.

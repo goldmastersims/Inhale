@@ -14,15 +14,19 @@ game's paths are [`host/inhale_profile.h`](../../../host/inhale_profile.h).
 <profile>/
   profile.json          which profile it is (below)
   settings.ini          the game's settings (inhale_options.ini's lines)
+  inhale_env.txt      optional game switches shared across builds
   saves/                the saves alone: save/<uid>/slot_NN/, save-work/
 ```
 
+When the profile has no `inhale_env.txt`, the game reads the build's `config/inhale_env.txt`
+(or `inhale_env.txt` at the build root in older layouts). See [switch precedence](switches.md#how-the-game-reads-them).
+
 A launcher names the folders and keeps which one is current in its own settings; the builder's default profile is
-`profile/` beside it. Nothing else of the game's goes in the profile:
+`$XDG_DATA_HOME/inhale/profiles/default` on a fresh Linux installation (usually under `~/.local/share`). Fresh Windows installs use `%LOCALAPPDATA%\Inhale\data\profiles\default`. A marked portable launcher shares `Inhale/data/profiles/default` with its version executables. Standalone versions keep previously populated `profile/` directories. Nothing else of the game's goes in the profile:
 
 | What | Where |
 |---|---|
-| The logs (`inhale_log.txt` and the runs before, the update's log) | The game folder's `logs/` (`builds/<build>/logs/`, `game/game_layout.c`) |
+| The logs (`inhale_log.txt` and the runs before, the update's log) | The game folder's `diagnostics/logs/` (`builds/<build>/diagnostics/logs/`; `logs/` in a folder without `data/image.bin`, `game/game_layout.c`); the update's log in its `logs/` (`inhale_update.log`, `builder/crates/inhale-builder/src/play.rs`) |
 | The shader and pipeline caches | The builder's cache, `<cache>/shaders/<translator stamp>/<driver>/`: made for that shader translator and this PC's drivers, shared by every build and version of that translator, made again by any build ([where things are](build.md#where-things-are)) |
 | The recordings, the mouse's sensitivity, the game's cache storage | The user folder, as for a start without a profile (the per-user place: `%APPDATA%\Inhale`, `~/.local/share/inhale`) |
 | The mods' list (`mods.json`) | Beside the settings file: the profile's folder |
@@ -59,6 +63,8 @@ One JSON object, UTF-8 (a byte order mark before it is read and not written):
 | `copy_of` | The profile it was copied from |
 | `game` | The game copy its builds are made from: a `.nup`, or a dump folder (its `romfs` and `exefs`). A relative path is the profile folder's |
 | `upscalers` | The upscalers its build includes: `"dlss"`, `"fsr4"`, `"xess"` (the builder's `--upscaler` names, [the build](build.md)) |
+| `language` | The game's language its build is made in (the builder's `--language` codes); none, the system's |
+| `prepare_shaders` | `false`: its build leaves the shader preparation to the game's first start. Default `true`; the builder writes it only when `false` |
 | `licenses` | The vendors' licences the player accepted, by the builder's `--accept-licenses` names, each for the pin of the files it covers: `{"nvidia": "9981c63..."}`. The builder writes it (`--accept-licenses` with `--profile`) and downloads a vendor's files only when it holds that vendor at the builder's pin ([the build](build.md#the-upscalers-runtimes)) |
 
 Every key is optional. **What a reader does not know it keeps**: every key it does not know (the Mod API's `mods`
@@ -99,3 +105,12 @@ itself, `mods/`, `saves/save`, `saves/save-work`) and tries each for writing. On
 the `profile_unwritable` error (an event with `--output json`, a message box with `--output user`, exit status 121) names
 the folder and why, and the game is not started. A saves folder the game still can't use is a plain fatal error of the
 game's, never a fall back to another profile's saves.
+
+### Launcher-managed installations
+
+Steam starts the builder in the chosen installation with `play --profile <id>`: a launcher's profile id, `default` or
+`p-` and 8 lowercase hex digits. The launcher writes `launcher-instance.json` beside that executable. Format 1 records
+the absolute `profiles` and `cache` directories and the installation’s `upscalers` array. `--profile <id>` (on `play`,
+`build`, `verify`, `doctor`, `info` and `mod`) reads these on every start and resolves the id to `<profiles>/<id>`,
+which must hold a `profile.json`. The profile directory supplies the game source, saves and player settings.
+`--profile` also takes a profile directory.
