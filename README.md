@@ -114,7 +114,8 @@ In Inhale Builder:
    longer on a smaller one; the window shows the time left. You can stop it: what was compiled is kept for next time.
    The game goes into `builds/default` beside the builder (on Windows the install folder,
    `%LOCALAPPDATA%\Programs\Inhale`; on Linux `~/.local/share/inhale/Inhale`, where the AppImage copies its builder
-   once per version), about 12 GB with the build's cache. There is no folder to choose any more.
+   once per version), about 12 GB. The build's own files are kept in your cache folder (`~/.cache/inhale/inhale-builder` on
+   Linux, `%LOCALAPPDATA%\Inhale\cache\inhale-builder` on Windows) for a quicker next build. There is no folder to choose any more.
 3. **Play.** **Create shortcut** adds the game to the applications menu (Linux) or the desktop (Windows). Play checks
    first that the game is up to date with your copy and this version, and builds it again when it is not.
 
@@ -284,7 +285,8 @@ cargo build --release --locked -p inhale-builder
 
 `--game` takes the .nup, or a dump folder with `exefs/` and `aoc/<title id>/romfs` (the game's files are a data title
 of their own). `build` makes the game in `builds/default` beside the program (`target/release/builds/default` here)
-from the checkout's sources, with its cache in `target/release/cache`; the profile holds the saves and the settings, and
+from the checkout's sources, with its work folder and caches in `~/.cache/inhale-builder` (or
+`~/.cache/inhale/inhale-builder` on a new PC); the profile holds the saves and the settings, and
 `~/.config/Inhale` is the one Inhale Builder and RecompLauncher use. The second line plays it, and builds it again
 first when the checkout or your copy changed. The builder translates and compiles the code, draws the other
 controllers' button icons, lists the game's shaders and places the game's data beside the program; what did not

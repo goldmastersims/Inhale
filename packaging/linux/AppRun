@@ -1,8 +1,8 @@
 #!/bin/sh
 # The Inhale AppImage: the builder's window and its Python, and the release's inhale-builder (packaging/release.sh), which
-# carries the sources and every build tool. inhale-builder keeps the game it builds (builds/default) and its cache beside
-# itself, in a version folder (build_driver::play), and the AppImage is read-only: so it is copied out first, once per
-# version, into $XDG_DATA_HOME/inhale/Inhale (~/.local/share/inhale/Inhale), and run from there.
+# carries the sources and every build tool. inhale-builder keeps the game it builds (builds/default) beside itself, in a
+# version folder (build_driver::play), and the AppImage is read-only: so it is copied out first, once per version, into
+# $XDG_DATA_HOME/inhale/Inhale (~/.local/share/inhale/Inhale), and run from there.
 #   Inhale-x86_64.AppImage                  the window (packaging/gui/inhale_builder.py)
 #   Inhale-x86_64.AppImage --play           the game: inhale-builder plays RecompLauncher's profile, ~/.config/Inhale
 #   Inhale-x86_64.AppImage --cli <args>     inhale-builder itself, e.g. --cli check --game game.nup

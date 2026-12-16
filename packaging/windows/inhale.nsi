@@ -1,7 +1,7 @@
 ; Inhale Builder's installer (NSIS, made on Linux by packaging/windows/build.sh): the folder it staged, copied for this user
 ; alone into %LOCALAPPDATA%\Programs\Inhale, with no administrator rights; shortcuts in the Start menu and on the desktop; an
-; uninstaller in "Apps & features". The folder is inhale-builder's version folder: the game it builds (builds\default) and
-; its cache (cache\) are made there, and the uninstaller asks before it deletes them. Saves and settings are in the
+; uninstaller in "Apps & features". The folder is inhale-builder's version folder: the game it builds (builds\default) is
+; made there, and the uninstaller asks before it deletes it (and a cache\ there, which a portable setup keeps). Saves and settings are in the
 ; profile, %APPDATA%\Inhale, and are kept.
 ;
 ;   makensis -DSTAGE=<folder> -DVERSION=<name> -DVERNUM=<a.b.c.d> -DOUT=<setup.exe> packaging/windows/inhale.nsi

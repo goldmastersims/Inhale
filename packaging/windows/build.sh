@@ -5,7 +5,7 @@
 # in the build image after packaging/release.sh windows: packaging/linux/docker.sh windows runs both.
 #
 # The install folder (packaging/windows/inhale.nsi copies it whole to %LOCALAPPDATA%\Programs\Inhale), a version folder
-# of inhale-builder's (build_driver::play: it builds the game into builds\default and keeps its cache\ beside itself):
+# of inhale-builder's (build_driver::play: it builds the game into builds\default beside itself):
 #   Inhale.exe  recomplauncher.json   the release's inhale-builder, a windowed program (from RecompLauncher's zip), and
 #                                     the launcher's manifest
 #   gui\  python\                     Inhale Builder's window (packaging/gui) and its Python, its icon

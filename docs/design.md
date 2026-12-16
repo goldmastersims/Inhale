@@ -296,17 +296,19 @@ upstream's builder:
   `Inhale.x86_64`, or as `Inhale.exe` made a windowed program, and `packaging/recomplauncher.json`.
 - `Inhale-x86_64.AppImage` (`packaging/linux/appimage.sh`): `usr/python` (CPython 3.12 with tkinter, nothing else:
   `packaging/linux/deps.sh`), the window (`usr/share/inhale/packaging/gui`) and the full `inhale-builder` as
-  `usr/lib/inhale/Inhale.x86_64`. inhale-builder keeps its game and cache beside itself (its version folder), and the
-  image is read-only, so `AppRun` copies it into `$XDG_DATA_HOME/inhale/Inhale` (`~/.local/share/inhale/Inhale`) when
+  `usr/lib/inhale/Inhale.x86_64`. inhale-builder keeps its game beside itself (its version folder), and the image is
+  read-only, so `AppRun` copies it into `$XDG_DATA_HOME/inhale/Inhale` (`~/.local/share/inhale/Inhale`) when
   that copy is missing or of another `VERSION` (written beside it and renamed in, so a game still running from the old
   one keeps its file), then starts the window with `INHALE_BUILDER_PROGRAM` naming the copy. `--play` runs the copy on
   RecompLauncher's profile (`~/.config/Inhale`), `--cli <arguments>` runs it with them; neither takes the AppImage's
   variables (`AppRun` drops the names `packaging/gui/places.py` `DROP` drops).
 - `Inhale-Setup-x64.exe` and `Inhale-Windows-x64.zip` (`packaging/windows/build.sh`, after `release.sh windows`):
-  `Inhale.exe` and `recomplauncher.json` from RecompLauncher's zip, `python\` (with tkinter), `gui\`, `licenses\`.
-  NSIS installs per user into `%LOCALAPPDATA%\Programs\Inhale`, which is the builder's version folder: the game goes
-  into its `builds\default`, the cache into `cache\`. The uninstaller removes only the names it installed, and asks
-  before it deletes `builds\` and `cache\`; saves and settings are in the profile (`%APPDATA%\Inhale`) and stay.
+  `Inhale.exe` and `recomplauncher.json` from RecompLauncher's zip, `python\` (with tkinter), `gui\`, `licenses\`. NSIS
+  installs per user into `%LOCALAPPDATA%\Programs\Inhale`, which is the builder's version folder: the game goes into its
+  `builds\default`; the build's work folder and caches go to the user's cache folder
+  (`build_driver::layout::cache_root`), unless the version folder holds a `cache\` already. The uninstaller removes only
+  the names it installed, and asks before it deletes `builds\` and `cache\`; saves and settings are in the profile
+  (`%APPDATA%\Inhale`) and stay.
 
 **The window** (`packaging/gui/inhale_builder.py`) finds the program (`places.program`: `INHALE_BUILDER_PROGRAM`, the
 install's `Inhale.exe`, a checkout's `target/release/inhale-builder`), runs `check --game` and `build --profile P --game
@@ -3729,3 +3731,49 @@ seen before), the other from present 3000 on.
 
 **Not checked.** A .nup build (no .nup of this game on this PC); Windows; the icons in the game on each face (the
 walk plays with the default face).
+
+### 2026-12-16: the port to upstream 4, milestone 2 (build and play share one path, `8cc807971`)
+
+Upstream's #2762 made `inhale-builder` the program a player starts: it lives in a version folder, builds the game
+into `builds/default` there (`build --profile P --game X`), and plays a profile (`--profile P`), bringing the game up to
+date first by a fast check; RecompLauncher runs it for both (exit codes 120, 121, 123). This fork follows it.
+
+**What moved.**
+
+- `packaging/recomplauncher.json` has upstream's shape (section 10); the packager reads it there (`(inhale)` paths).
+- The player window drives `inhale-builder` (`check`, `build --profile`, play) on RecompLauncher's profile, so the
+  window's game and the launcher's are one; it has no game folder to choose, which ends #45's case. It copies a v0.8
+  Windows game folder's saves into the profile at the first Play; the builder copies v0.8's Linux saves and
+  RecompLauncher's old install's itself.
+- The release (`packaging/release.sh`, section 10) makes upstream's self-contained `inhale-builder` for each system and
+  RecompLauncher's zip; the AppImage and the Windows packages carry it with the window. `nx2/` is removed, and the
+  sync has no stand-in left to keep.
+- Upstream's `694ae5820` (#2769, in the next milestone's range) is brought over early: at `8cc807971` `release dry-run`
+  still called the builder's `sources` and `compile`, which #2762 had moved under `dev`.
+- The rename's slice rule takes a hex start (`f[0x428..0x433]` before a byte string), which upstream's sources pack
+  writes.
+
+**A known upstream bug at this revision: every Play prepares the shaders again.** The fast check
+(`build_driver::play::rebuild_reason`, `shaders::would_prepare`) does not take the preparation the build made, nor the
+one the last start made: each start says "the shaders are to be prepared again" and runs the preparation before the game
+(from the driver's cache, so here about 17 s of a 70 s run; the build's own took 83 s). The build logged its program
+cache in `~/.cache/inhale/shaders/`, the start's preparation its journal under `~/.cache/inhale-builder/shaders/`: not
+looked into further. Upstream's own tests of the fast check fail here and in upstream's tree at `8cc807971`
+(`play::tests::ensure_built_builds_only_when_the_check_says_so`,
+`the_fast_check_says_up_to_date_and_each_change_needs_an_update`), and upstream fixed the fast check's shaders after
+this revision (#2766, #2781, #2889, in milestone 3's range); left as it is here.
+
+**Checked.** The strict suite: 762 passed, 10 skipped, and `tests/test_lifter.py`, which fails on upstream's three cargo
+tests alone (the two above and inhale-builder's `a_player_s_commands_take_the_profile_and_the_environment_s_places`, all
+three failing in upstream's tree at `8cc807971`). `cargo test --workspace`: those three. The rename reports 0;
+`third_party/` is as its notes say. A build from the dump with this tree's builder (`dev build`): 9 hook sites placed.
+The S5 walk on this PC's two GPUs against the v0.8.2 walks: on the RX 7900 XTX the second run 20 of 20 shots, none over
+30 (the first, on a fresh folder, prepared the shaders at its start and reached 12); on the iGPU one run matches
+v0.8.2's second run but for 2 shots (3300 and 3600), the other differs from present 3000 on, the camera a little
+elsewhere on the same picture: the two timing paths of before. `packaging/release.sh linux` on this PC (not in the
+container): the file is checked usable, both dry runs pass; that file built the game from the dump into its own version
+folder in 2 minutes (9 hook sites, the prebuilt game Rust) and played it headless through the builder on a scratch
+profile, 3189 frames in 60 s, the v0.8 Linux saves copied into it.
+
+**Not checked.** `release.sh windows`, the installer and the Windows zip; the AppImage itself and the container build;
+the window on a real desktop; a .nup build; RecompLauncher.
