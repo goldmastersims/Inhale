@@ -22,10 +22,20 @@ stand between the two trees.
 
 ## What was imported
 
-With the same paths as in Longshot: `nx2/`, `host/`, `gpu/`, `third_party/`, `tests/`, `scripts/`, `LICENSE`,
-`requirements.txt`, `.gitattributes`, `.gitignore`, and three documents, `docs/dev/reference/architecture.md`,
-`threads.md` and `build.md`: the code's `doc:` comments name their rules (`tests/test_doc_anchors.py`). Until the
-sync to `v3.1.1` it was one, `docs/compiler-memory-accounting.md`, which Longshot folded into `build.md`.
+With the same paths as in Longshot: `host/`, `gpu/`, `third_party/`, `tests/`, `scripts/`, `LICENSE`,
+`requirements.txt`, `.gitattributes`, `.gitignore`, and Longshot's reference documents, `docs/dev/reference/`: the
+code's `doc:` comments name their rules (`tests/test_doc_anchors.py`), its other comments name the rest, and the
+builder's checks read `build-events.md`. Until the sync to `be663a08a` it was three of them, `architecture.md`,
+`threads.md` and `build.md`; until the sync to `v3.1.1` one, `docs/compiler-memory-accounting.md`, which Longshot
+folded into `build.md`.
+
+From the sync to `be663a08a` on (Longshot 4), its builder and game side too: `builder/`, `game/`, `longshot-rs/`
+(`inhale-rs/` here), the Rust workspace's `Cargo.toml`, `Cargo.lock`, `.cargo/` and `rustfmt.toml`, `tools.lock`, and
+of `assets/` the one file the builder reads that names no game, `assets/addresses.ini`. `nx2/`, the Python builder
+they replace, was imported until then. This fork's own beside them: `assets/inhale.png` and `assets/inhale.ico` (its
+icon, at the path the builder reads Longshot's from), `scripts/release_keys.json` (no release key: this fork's
+packages are not Longshot's updates), and its game's code, tables and checks (`builder/crates/*/src/kirby.rs`,
+`game/kirby_*.c`, `game/sites/395fc326c2e5b1651d937074f8cfd75de63184d9/`, `host/kirby_*.c`, `tests/test_kirby_*.py`).
 
 ## Adapted for this fork's release packages
 
@@ -35,16 +45,17 @@ never touches them. Some of their scripts start from Longshot's, at `9af4808f`, 
 `packaging/linux/deps.sh` (`scripts/linux/deps.sh`, with its `tools` mode), `packaging/linux/appimage.sh`
 (`scripts/linux/appimage.sh`), `packaging/linux/AppRun` (`builder/linux/AppRun`) and `packaging/windows/deps.sh`
 (its dav1d build from `scripts/windows/dav1d.sh`). The versions in `packaging/pins.txt` are the ones Longshot's
-`scripts/linux/deps.sh`, `tools.lock` and `third_party/sdl2/` name at that commit. Longshot's builder, its launcher,
-`tools.lock`, `scripts/tools.py` and its release workflows are not carried: the packages here bring their tools
-inside instead of downloading them.
+`scripts/linux/deps.sh`, `tools.lock` and `third_party/sdl2/` name at that commit. Longshot's launcher,
+`scripts/tools.py` and its release workflows are not carried: the packages here bring their tools inside instead of
+downloading them.
 
 ## What was left out
 
 Whole paths: `.forgejo/`, `.circleci/`, `.chunk/`, `.pre-commit-config.yaml`, `mise.toml`, `mise.lock`, `cliff.toml`,
-`tools.lock`, `website/`, `builder/`, `recomplauncher.json`, `assets/`, `README.md`, `CONTRIBUTING.md`,
+`website/`, `recomplauncher.json`, the rest of `assets/` (its brand art, the other game's pipeline states, profile and
+saves), `README.md`, `CONTRIBUTING.md`,
 `RELEASING.md`, the rest of `docs/`, and Longshot's instruction files for its own development tooling (`AGENTS.md`,
-`.claude/`). They belong to Longshot's releases, its builder and launcher, its website and its team's workflow, or to
+`.claude/`). They belong to Longshot's releases, its launcher, its website and its team's workflow, or to
 the other game. `AGENTS.md` and `.claude/skills/fix-with-test/` here are adapted from Longshot's, without its team's
 tooling; they are not imported files, and a sync does not touch them.
 
@@ -55,22 +66,23 @@ tooling; they are not imported files, and a sync does not touch them.
 The file of that name here is a stand-in written for Inhale, with the same function names and empty tables.
 
 Scripts of Longshot's releases, packaging, team workflow, and of the other game's saves and tour
-(38 files):
+(42 files):
 
 `scripts/builder_package.py`, `scripts/check_guide_screenshots.py`, `scripts/check_pr_description.py`,
-`scripts/check_windows_files.py`, `scripts/ci_secret.sh`, `scripts/cpu_candidates.json`, `scripts/cpu_categories.py`,
+`scripts/check_windows_files.py`, `scripts/ci_cargo_prune.py`, `scripts/ci_git_base.sh`, `scripts/ci_rust.sh`,
+`scripts/ci_secret.sh`, `scripts/ci_tools_publish.py`, `scripts/cpu_candidates.json`, `scripts/cpu_categories.py`,
 `scripts/cpu_functions.json`, `scripts/cpu_report.py`, `scripts/crash_groups.py`, `scripts/dev_build.py`,
 `scripts/dev_packs.py`, `scripts/fetch_commit.sh`, `scripts/forge.py`, `scripts/hardware_report.py`,
 `scripts/job_queue.py`, `scripts/linux/Dockerfile`, `scripts/linux/appimage.sh`, `scripts/linux/check_player_build.sh`,
 `scripts/linux/checks.Dockerfile`, `scripts/linux/checks.sh`, `scripts/linux/deps.sh`, `scripts/linux/docker.sh`,
-`scripts/longshot_saves.py`, `scripts/pipeline_tour.py`, `scripts/release.py`, `scripts/release_bench.py`,
-`scripts/release_keys.json`, `scripts/screenshots/LauncherCapture.cs`, `scripts/screenshots/capture_launcher.py`,
-`scripts/screenshots/capture_menu.py`, `scripts/screenshots/launcher-packages.lock.json`,
-`scripts/screenshots/menu.cpp`, `scripts/setup.py`, `scripts/tested_configurations.py`, `scripts/tooling.py`,
-`scripts/tools.py`, `scripts/website_check.sh`
+`scripts/longshot_saves.py`, `scripts/parity_gates.py`, `scripts/pipeline_tour.py`, `scripts/release.py`,
+`scripts/release_bench.py`, `scripts/screenshots/LauncherCapture.cs`,
+`scripts/screenshots/capture_launcher.py`, `scripts/screenshots/capture_menu.py`,
+`scripts/screenshots/launcher-packages.lock.json`, `scripts/screenshots/menu.cpp`, `scripts/setup.py`,
+`scripts/tested_configurations.py`, `scripts/tooling.py`, `scripts/tools.py`, `scripts/website_check.sh`
 
 Tests and fixtures bound to something left out above, or to the text of the original `nx2/oot_patches.py`
-(164 files):
+(166 files):
 
 `tests/builder_cli/.gitignore`, `tests/builder_cli/BuilderCliTests.csproj`, `tests/builder_cli/NuGet.Config`,
 `tests/builder_cli/Program.cs`, `tests/builder_workers/obj/BuilderWorkersTests.csproj.nuget.dgspec.json`,
@@ -112,25 +124,25 @@ Tests and fixtures bound to something left out above, or to the text of the orig
 `tests/test_no_release_lookup.py`, `tests/test_no_webgpu.py`, `tests/test_ocarina_wait.py`, `tests/test_ocb_hold.py`,
 `tests/test_oot_barrier.py`, `tests/test_oot_cloth_60.py`, `tests/test_oot_cloth_time.py`, `tests/test_oot_damage.py`,
 `tests/test_oot_heap_retry.py`, `tests/test_oot_state_tap.py`, `tests/test_oot_voice_option.py`,
-`tests/test_opening_skip.py`, `tests/test_pass_timing_fallback.py`, `tests/test_patch_hooks_defined.py`,
-`tests/test_perf_report.py`, `tests/test_pipeline_state_sources.py`, `tests/test_pipeline_tour.py`,
-`tests/test_portable_builder_home.py`, `tests/test_portable_builder_startup.py`, `tests/test_portable_setup_paths.py`,
-`tests/test_portable_setup_start.py`, `tests/test_portable_setup_transaction.py`, `tests/test_precompile_save.py`,
-`tests/test_prepare_at_build.py`, `tests/test_present_queue_default.py`, `tests/test_prompts_size_table.py`,
-`tests/test_quick_pipelines.cpp`, `tests/test_quick_pipelines.py`, `tests/test_readme_menu_rows.py`,
-`tests/test_recomplauncher_json.py`, `tests/test_release.py`, `tests/test_renhdrum.py`, `tests/test_routes.py`,
-`tests/test_saved_turn_rate.py`, `tests/test_scarecrow_timing.py`, `tests/test_scene_format.py`,
-`tests/test_settings_table.py`, `tests/test_setup_rename_retry.py`, `tests/test_setup_runtime.py`,
-`tests/test_setup_runtime_paths.py`, `tests/test_setup_tar_diagnostics.py`, `tests/test_setup_tool_merge.py`,
-`tests/test_ship_state_list.py`, `tests/test_shipped_hot_list.py`, `tests/test_skip_title.py`,
-`tests/test_song_note_cue.py`, `tests/test_split_before_draw.py`, `tests/test_sprint.py`,
-`tests/test_stick_dead_zone.py`, `tests/test_target_reuse_memory.py`, `tests/test_tested_configurations.py`,
-`tests/test_tex_compact.py`, `tests/test_text_size.py`, `tests/test_text_speed.py`, `tests/test_texture_ahead.cpp`,
-`tests/test_texture_ahead.py`, `tests/test_third_party_objects.py`, `tests/test_threaded_rendering.py`,
-`tests/test_title_card_strips.py`, `tests/test_tools_lock.py`, `tests/test_vk_pgo.py`,
-`tests/test_vulkan_fixtures_ci.py`, `tests/test_water_substeps.py`, `tests/test_web_floor_steps.py`,
-`tests/test_windows_on_linux.py`, `tests/test_windows_package_frameworks.py`, `tests/test_windows_toolchain.py`,
-`tests/test_xess_sdk.py`
+`tests/test_opening_skip.py`, `tests/test_parity_gates.py`, `tests/test_pass_timing_fallback.py`,
+`tests/test_patch_hooks_defined.py`, `tests/test_perf_report.py`, `tests/test_pipeline_state_sources.py`,
+`tests/test_pipeline_tour.py`, `tests/test_portable_builder_home.py`, `tests/test_portable_builder_startup.py`,
+`tests/test_portable_setup_paths.py`, `tests/test_portable_setup_start.py`, `tests/test_portable_setup_transaction.py`,
+`tests/test_precompile_save.py`, `tests/test_prepare_at_build.py`, `tests/test_present_queue_default.py`,
+`tests/test_prompts_size_table.py`, `tests/test_quick_pipelines.cpp`, `tests/test_quick_pipelines.py`,
+`tests/test_readme_menu_rows.py`, `tests/test_recomplauncher_json.py`, `tests/test_release.py`,
+`tests/test_release_workflow.py`, `tests/test_renhdrum.py`, `tests/test_routes.py`, `tests/test_saved_turn_rate.py`,
+`tests/test_scarecrow_timing.py`, `tests/test_scene_format.py`, `tests/test_settings_table.py`,
+`tests/test_setup_rename_retry.py`, `tests/test_setup_runtime.py`, `tests/test_setup_runtime_paths.py`,
+`tests/test_setup_tar_diagnostics.py`, `tests/test_setup_tool_merge.py`, `tests/test_ship_state_list.py`,
+`tests/test_shipped_hot_list.py`, `tests/test_skip_title.py`, `tests/test_song_note_cue.py`,
+`tests/test_split_before_draw.py`, `tests/test_sprint.py`, `tests/test_stick_dead_zone.py`,
+`tests/test_target_reuse_memory.py`, `tests/test_tested_configurations.py`, `tests/test_tex_compact.py`,
+`tests/test_text_size.py`, `tests/test_text_speed.py`, `tests/test_texture_ahead.cpp`, `tests/test_texture_ahead.py`,
+`tests/test_third_party_objects.py`, `tests/test_threaded_rendering.py`, `tests/test_title_card_strips.py`,
+`tests/test_tools_lock.py`, `tests/test_vk_pgo.py`, `tests/test_vulkan_fixtures_ci.py`, `tests/test_water_substeps.py`,
+`tests/test_web_floor_steps.py`, `tests/test_windows_on_linux.py`, `tests/test_windows_package_frameworks.py`,
+`tests/test_windows_toolchain.py`, `tests/test_xess_sdk.py`
 
 Tests that fail in Longshot's own tree at the base commit on the import machine (Linux, GCC 16 and clang 23, the
 system's Vulkan and SPIR-V headers), most of them because the source they compile or scan has moved on

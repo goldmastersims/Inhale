@@ -38,8 +38,8 @@ PROVENANCE = os.path.join(ROOT, "PROVENANCE.md")
 UPSTREAM = os.path.join(ROOT, "..", "Longshot")   # (the clone of Longshot; scripts/sync_nightly.py fetches it)
 BASE_LINE = re.compile(r"^(\s*upstream-base:\s*)([0-9a-f]{40})\s*$", re.M)
 PATHS = ["nx2", "host", "gpu", "third_party", "tests", "scripts", "LICENSE", "requirements.txt", ".gitattributes",
-         ".gitignore", "docs/dev/reference/architecture.md", "docs/dev/reference/threads.md",
-         "docs/dev/reference/build.md",   # (the documents the code's doc: comments name: PROVENANCE.md)
+         ".gitignore",
+         "docs/dev/reference",   # (the documents the code's comments name, and the builder's checks read: PROVENANCE.md)
          # (Longshot 4's builder, the game's side and their Rust workspace, and the one asset file the builder reads that
          # names no game; its brand art, OoT's pipeline states, profile and saves under assets/ stay out)
          "builder", "game", "longshot-rs", "Cargo.toml", "Cargo.lock", ".cargo", "rustfmt.toml", "tools.lock",
