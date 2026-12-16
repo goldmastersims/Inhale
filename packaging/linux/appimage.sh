@@ -30,7 +30,7 @@ git ls-files -z -- nx2 host gpu scripts third_party assets requirements.txt LICE
 printf '%s\n' "$VERSION" > "$T/VERSION"   # (no git history in here: nx2/version.py reads the release name from it)
 mkdir -p "$T/packaging"
 cp -a packaging/gui "$T/packaging/"
-cp packaging/icons/inhale.png "$T/packaging/gui/inhale.png"
+cp assets/inhale.png "$T/packaging/gui/inhale.png"
 cp -a packaging/licenses "$T/licenses"
 # (the hot list, packaging/profiles/hot_funcs.txt: the game's hottest functions by name, which make_game.py lifts together;
 # CPU time 10% less, docs/design.md S6. Every package carries it, CI's too)
@@ -80,9 +80,9 @@ cp -a "$DEPS/python" "$APPDIR/usr/python"
 cp packaging/linux/AppRun "$APPDIR/AppRun"
 cp packaging/recomplauncher.json "$APPDIR/recomplauncher.json"   # (RecompLauncher reads it at the image's top)
 cp packaging/linux/inhale-builder.desktop "$APPDIR/"
-cp packaging/icons/inhale.png "$APPDIR/inhale-builder.png"
+cp assets/inhale.png "$APPDIR/inhale-builder.png"
 mkdir -p "$APPDIR/usr/share/icons/hicolor/256x256/apps"
-cp packaging/icons/inhale.png "$APPDIR/usr/share/icons/hicolor/256x256/apps/inhale-builder.png"
+cp assets/inhale.png "$APPDIR/usr/share/icons/hicolor/256x256/apps/inhale-builder.png"
 
 OUT=$B/Inhale-x86_64.AppImage
 rm -f "$OUT"

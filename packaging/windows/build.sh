@@ -29,7 +29,7 @@ cp -a "$DEPS/llvm-mingw" "$DEPS/python" "$DEPS/cpm" "$S/"
 mkdir -p "$S/third_party/sdl2" "$S/gui"
 cp "$DEPS/sdl/SDL2.dll" "$DEPS/sdl/SDL3.dll" "$S/third_party/sdl2/"
 cp packaging/gui/*.py "$S/gui/"
-cp packaging/icons/inhale.png packaging/icons/inhale.ico "$S/gui/"
+cp assets/inhale.png assets/inhale.ico "$S/gui/"
 cp -a packaging/licenses "$S/licenses"
 # (the hot list, packaging/profiles/hot_funcs.txt: the game's hottest functions by name, which make_game.py lifts together;
 # CPU time 10% less, docs/design.md S6. Every package carries it, CI's too)

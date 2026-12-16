@@ -218,7 +218,8 @@ pub(crate) mod tests {
 
     #[test]
     fn the_built_in_key_reads() {
-        assert_eq!(keys(&|_| None).len(), 1, "release_keys.json's one key");
+        // (inhale) none: upstream's key signs its own builder releases, which this fork's builder does not install
+        assert_eq!(keys(&|_| None).len(), 0, "release_keys.json's keys");
     }
 
     #[test]

@@ -1,0 +1,4 @@
+{
+  "comment": "(inhale) The keys inhale-builder fetch trusts (builder/crates/release/src/trust.rs): none. Upstream's key signs upstream's builder releases, which this fork does not install; its builds ship through its own releases (README.md).",
+  "keys": []
+}
