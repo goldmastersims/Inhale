@@ -33,6 +33,19 @@ pub fn aoc_romfs(game: &Path) -> Option<PathBuf> {
     kirby::data_romfs(game).filter(|d| d.starts_with(game.join(AOC)))
 }
 
+/// A dump's name, which an unpacked dump does not carry: this game's by the program id of the exefs's `main.npdm`
+/// (its ACI0), kept in `staging` as a .nup's name is, unless a name is kept there already.
+pub fn keep_dump_title(exefs: &Path, staging: &Path) -> Result<()> {
+    if game_files::title::kept(staging).0.is_some() {
+        return Ok(());
+    }
+    let Ok(npdm) = std::fs::read(exefs.join("main.npdm")) else { return Ok(()) };
+    match lift::whole::files::Npdm::parse(&npdm).ok().and_then(|n| kirby::known_name(n.program_id)) {
+        Some(name) => game_files::title::keep(staging, name, None),
+        None => Ok(()),
+    }
+}
+
 /// What a data romfs lacks, said as a player can act on.
 fn check(data: &Path, source: &str) -> Result<()> {
     match kirby::missing(data) {
@@ -140,6 +153,31 @@ mod tests {
 
     fn reporter() -> Reporter {
         Reporter::to(build_core::report::Format::Text, Box::new(std::io::sink()))
+    }
+
+    #[test]
+    fn a_dump_is_named_by_its_program_id() {
+        let d = scratch("title");
+        let (exefs, staging) = (d.join("exefs"), d.join("staging"));
+        std::fs::create_dir_all(&exefs).unwrap();
+        std::fs::create_dir_all(&staging).unwrap();
+        let npdm = |id: u64| {
+            let mut b = vec![0u8; 0x100];
+            b[..4].copy_from_slice(b"META");
+            b[0x70..0x74].copy_from_slice(&0x80u32.to_le_bytes());
+            b[0x74..0x78].copy_from_slice(&0x40u32.to_le_bytes());
+            b[0x80..0x84].copy_from_slice(b"ACI0");
+            b[0x90..0x98].copy_from_slice(&id.to_le_bytes());
+            b
+        };
+        std::fs::write(exefs.join("main.npdm"), npdm(0x0100_0000_0000_1000)).unwrap(); // (another game's)
+        keep_dump_title(&exefs, &staging).unwrap();
+        assert_eq!(game_files::title::kept(&staging).0, None);
+        std::fs::write(exefs.join("main.npdm"), npdm(kirby::TITLE_ID)).unwrap();
+        keep_dump_title(&exefs, &staging).unwrap();
+        let named = format!("{}{}", kirby::NAME, game_files::title::SUFFIX);
+        assert_eq!(game_files::title::kept(&staging).0, Some(named));
+        std::fs::remove_dir_all(d).unwrap();
     }
 
     #[test]

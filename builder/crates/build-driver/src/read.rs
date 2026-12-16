@@ -222,6 +222,7 @@ pub fn read_exefs_of(
             for rel in fsx::files_under(exefs)? {
                 nso::unpack_in_place(&exefs.join(rel))?;
             }
+            crate::kirby::keep_dump_title(exefs, staging)?; // (inhale) a dump's name: src/kirby.rs
         }
     }
     checks::check_modules(exefs)?;

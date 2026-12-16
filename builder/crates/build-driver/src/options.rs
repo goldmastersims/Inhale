@@ -142,7 +142,8 @@ impl CompileShaders {
 }
 
 /// The game's languages: the code language.txt holds, and its name (host/nn_applet.c reads the same codes).
-pub const LANGUAGES: [(&str, &str); 16] = [
+/// (inhale) This game's 13, the folders of its msg/Kirby15: no Portuguese, Polish or Russian.
+pub const LANGUAGES: [(&str, &str); 13] = [
     ("en-US", "English (US)"),
     ("en-GB", "English (UK)"),
     ("fr", "French (France)"),
@@ -151,10 +152,7 @@ pub const LANGUAGES: [(&str, &str); 16] = [
     ("it", "Italian"),
     ("es", "Spanish (Spain)"),
     ("es-419", "Spanish (Latin America)"),
-    ("pt-BR", "Portuguese (Brazil)"),
     ("nl", "Dutch"),
-    ("pl", "Polish"),
-    ("ru", "Russian"),
     ("ja", "Japanese"),
     ("ko", "Korean"),
     ("zh-Hans", "Chinese (Simplified)"),
@@ -185,7 +183,7 @@ pub fn closest_language(locale: &str) -> Option<&'static str> {
     match family.as_str() {
         "zh" => Some(if ["TW", "HK", "MO", "Hant"].iter().any(|t| name.contains(t)) { "zh-Hant" } else { "zh-Hans" }),
         "es" if !name.eq_ignore_ascii_case("es-es") => Some("es-419"),
-        "pt" => Some("pt-BR"),
+        "pt" => LANGUAGES.iter().map(|l| l.0).find(|c| *c == "pt-BR"), // (inhale) where the game has it: this one has none
         _ => LANGUAGES.iter().map(|l| l.0).find(|c| *c == family),
     }
 }
@@ -299,7 +297,9 @@ mod tests {
         assert_eq!(closest_language("zh_CN"), Some("zh-Hans"));
         assert_eq!(closest_language("es_MX"), Some("es-419"));
         assert_eq!(closest_language("es_ES"), Some("es"));
-        assert_eq!(closest_language("pt_PT"), Some("pt-BR"));
+        assert_eq!(closest_language("pt_PT"), None); // (inhale) this game has no Portuguese
+        assert_eq!(closest_language("pl_PL"), None);
+        assert!(language_code("ru").is_err());
         assert_eq!(closest_language("sv_SE"), None);
         let env = |vars: &'static [(&'static str, &'static str)]| {
             move |k: &str| vars.iter().find(|(n, _)| *n == k).map(|(_, v)| v.to_string())
