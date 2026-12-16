@@ -43,7 +43,7 @@ The test and the fix go in one commit, and its message has what the test printed
   A test that passes either way checks nothing.
 - **The changed files whole.** The test compiled a cut, so a fix can pass it and not build (a variable declared
   further down the file, a missing include). Build what changed: the renderer alone needs no game
-  (`RX_VK_ONLY=1 python -I nx2/build.py --standalone --jobs 4`); or compile each changed `.c`/`.cpp` with
+  (`inhale-builder dev compile --work <dir> --only renderer`); or compile each changed `.c`/`.cpp` with
   `-fsyntax-only -Wall -Wextra` and the build's include folders, with the change and without it, and compare the
   warnings. Host files can need headers only the game's lift makes. Say what was compiled and what wasn't.
 - **Both compilers.** C++ tests compile with `-Werror`, and clang warns where g++ doesn't:

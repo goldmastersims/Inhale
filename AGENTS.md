@@ -20,11 +20,11 @@ Longshot moves fast (about 80 commits a day), and `scripts/sync_upstream.py` mer
 line of an imported file that differs here can meet a change of Longshot's and conflict. So:
 
 - **Keep diffs to imported files small.** This game's code goes in files of its own (`host/kirby_*.c`,
-  `nx2/kirby_*.py`), and an imported file gets the few lines that call it.
-- **Mark a change to imported code** with `(inhale)` in its comment, as the tree does (`nx2/lift.py`), and say why
+  `game/kirby_*.c`, `builder/crates/*/src/kirby*`), and an imported file gets the few lines that call it.
+- **Mark a change to imported code** with `(inhale)` in its comment, as the tree does (`builder/crates/lift/src/whole/hle.rs`), and say why
   there. The mark tells the next sync which side of a conflict is this fork's.
 - **The other game's code (`oot_*`) is gated on that game's build id, not deleted.** Those files are Longshot's and
-  keep arriving. `nx2/oot_patches.py` is the one exception: a stand-in written here, which a sync does not touch.
+  keep arriving.
 - **Never rename by hand.** `scripts/rename_full.py` changed Longshot's name to this fork's through the tree, and a
   sync puts Longshot's files through the same rule. Write new code with this fork's names. A name that the rule gets
   wrong is fixed in the rule; `python -I scripts/rename_full.py` must report nothing left to rename.

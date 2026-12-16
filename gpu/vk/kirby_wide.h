@@ -1,6 +1,6 @@
 // (inhale) The pause menu's background, the cutscene bars and the movies on a picture wider than 16:9 (Kirby and the
 // Forgotten Land, Switch 2 Edition):
-// docs/design.md, "issue #20, ultrawide". nx2/kirby_wide.py narrows every layout camera still at 16:9 by 16:9 over the
+// docs/design.md, "issue #20, ultrawide". game/kirby_sites.c narrows every layout camera still at 16:9 by 16:9 over the
 // picture's ratio, so the present's stretch of the 16:9 window texture gives the HUD and menus their own shape in the
 // middle. The pause menu draws its background with such a camera too: a blurred capture of the whole picture (the
 // scene copied, then cut to 320 x 90 at 5120 x 1440 and blurred), a pane over the whole layout. Narrowed, it covers the
@@ -10,7 +10,7 @@
 // frosted panes of the HUD and the menus sample that capture too (228 x 80, 80 x 80): their viewports stay. The
 // background's is widened back by the ratio over 16:9, about its centre. Copy (the one program of every blit, not a
 // layout's) draws the captured scene into the window texture at its whole width already and is left. Every camera here is of one class, its screens driven by the game's
-// scripts: no screen the game side could key, as upstream keys its game's (nx2/oot_wide.py KEEP_VTABLES).
+// scripts: no screen the game side could key, as upstream keys its game's (its wide sites' kept screens).
 //
 // Two more draws, measured on a first start at 5120 x 1440 (docs/design.md, "the cutscene bars and the movies"):
 // - A cutscene's black bars are layout panes, 1920 x 64 at -960, 32, each drawn twice (a 1920 x 64 picture and an 8 x 8
@@ -59,7 +59,7 @@
 // left; and so is the clip of a draw that is widened back (a layer's).
 //
 // A picture narrower than 16:9 (16:10, 4:3; docs/design.md, "16:10 and 4:3: the HUD and menus at their own shape",
-// issue #25): the present squeezes the 16:9 window texture to the picture's width, so nx2/kirby_wide.py scales the
+// issue #25): the present squeezes the 16:9 window texture to the picture's width, so game/kirby_sites.c scales the
 // second row of every layout camera still at 16:9 by the ratio over 16:9 (0.9 at 16:10). The HUD and menus then have
 // their own shape at the picture's whole width, and every layout ends short of the picture's top and bottom (5% of the
 // height each at 16:10). Each rule above has its twin along y (axis): the pause background and a bar are heightened
@@ -117,7 +117,7 @@ inline int axis(float ratio) {
     return ratio > game * 1.01f ? 0 : ratio > 0.0f && ratio < game * 0.99f ? 1 : -1;
 }
 
-/// What nx2/kirby_wide.py scales a layout camera by along that axis: 16:9 over the ratio on a wider picture, the ratio
+/// What game/kirby_sites.c scales a layout camera by along that axis: 16:9 over the ratio on a wider picture, the ratio
 /// over 16:9 on a narrower one (under 1)
 inline float narrowing(float ratio) {
     constexpr float game = 16.0f / 9.0f;
@@ -196,7 +196,7 @@ inline int corner_sides(const float pane[4], const float m[12], int axis) {
     return (on(lo[a], -edge[a]) ? 1 : 0) | (on(hi[a], edge[a]) ? 2 : 0);
 }
 
-/// Whether a camera is a layout's as nx2/kirby_wide.py narrowed it: its projection's m11 over m00 is the picture's
+/// Whether a camera is a layout's as game/kirby_sites.c narrowed it: its projection's m11 over m00 is the picture's
 /// ratio (16:9 before the hook; a perspective layout camera and an orthographic one alike)
 inline bool narrowed(float m00, float m11, float ratio) {
     return m00 != 0.0f && std::fabs(std::fabs(m11 / m00) - ratio) <= ratio * 0.01f;

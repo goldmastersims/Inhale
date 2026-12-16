@@ -6,8 +6,8 @@
    in stubs that answer 0, "no add-on content".
 
    --aoc <folder> (hos_main.c), or HOS_AOC: the folder that holds one folder per add-on content title, named by its title id
-   in 16 hex digits, each with a romfs/ inside. That is what nx2/nup.py unpacks to <dump>/aoc. The index is the id's low 12
-   bits. Nothing is read from the titles but their folders' names. */
+   in 16 hex digits, each with a romfs/ inside. That is what the builder unpacks a .nup's data titles to (build-driver's
+   kirby.rs). The index is the id's low 12 bits. Nothing is read from the titles but their folders' names. */
 #include "hos.h"
 #include <stdio.h>
 #include <stdlib.h>

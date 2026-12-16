@@ -7,18 +7,18 @@ What needs no judgement is done here, and what does is left to Claude (the sync-
   1. upstream's clone is fetched (scripts/sync_upstream.py, UPSTREAM); the target is its origin/main;
   2. a clone of this repository under work/sync/tree is put on a branch `sync/upstream` at this repository's main.
      The work is done there, so the tree a person works in is never in its way, nor it in theirs;
-  3. `claude -p` runs in that clone: scripts/sync_upstream.py, the conflicts, the stand-in, the checks, one commit;
+  3. `claude -p` runs in that clone: scripts/sync_upstream.py, the conflicts, the checks, one commit;
   4. the gate: that commit lands on main only when the clone is clean and one commit past main, PROVENANCE.md
      names the target, the rename, third_party and every game-free check pass, and the game starts. The gate is run
      here, not by the agent, so a tree that fails it cannot reach main whatever the agent reports;
   5. main takes the commit by fast-forward, or not at all, and is pushed to origin.
 
-The game's part of the gate, when this repository has the game's files (nx2/kit.py, DUMP): the clone's lift, its
-build, and SECONDS of the game with no window, sound or movies. It passes when the game is still running at the end
-and has presented FRAMES frames (half of 60 a second; 3301 in 60 s were measured). It has a work folder of its own,
-work/sync/game, so the lift and the build a person works with stay theirs, and a user folder of its own, so no save
-is touched. No hot list and no profiles: it asks whether the game starts, not how fast. Without the game's files that
-part is left out, and the log says so.
+The game's part of the gate, when this repository has the game's files (DUMP: INHALE_DUMP, else the first line of
+work/dump.txt): the clone's inhale-builder, its build of a game folder (`inhale-builder dev build`), and SECONDS of
+the game with no window, sound or movies. It passes when the game is still running at the end and has presented
+FRAMES frames (half of 60 a second; 3301 in 60 s were measured). It has a work folder of its own, work/sync/game, so
+the build a person works with stays theirs, and a profile of its own (INHALE_PROFILE), so no save is touched. It asks
+whether the game starts, not how fast. Without the game's files that part is left out, and the log says so.
 
 A night that stops leaves the clone as it is and is never discarded: uncommitted work there stops every later run
 until a person settles it, and a commit that did not land goes through the gate again on the next run, with nothing
@@ -42,13 +42,25 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sync_upstream  # noqa: E402
 from sync_upstream import ROOT, git  # noqa: E402
-sys.path.insert(0, os.path.join(ROOT, "nx2"))
-import kit  # noqa: E402
 
 WORK = os.path.join(ROOT, "work", "sync")
 TREE = os.path.join(WORK, "tree")
 GAME = os.path.join(WORK, "game")
 SECONDS, FRAMES = 60, 1800
+
+
+def dump_root():
+    """The game's files: INHALE_DUMP, else the first line of work/dump.txt that is not a comment"""
+    if os.environ.get("INHALE_DUMP"):
+        return os.environ["INHALE_DUMP"]
+    try:
+        with open(os.path.join(ROOT, "work", "dump.txt"), encoding="utf-8") as f:
+            return next((line.strip() for line in f if line.strip() and not line.startswith("#")), None)
+    except OSError:
+        return None
+
+
+DUMP = dump_root()
 REPORT = os.path.join(TREE, "work", "report.md")
 BRANCH = "sync/upstream"
 BUDGET = "50"   # (dollars: where a night's agent stops whatever it is doing)
@@ -93,17 +105,21 @@ def checks(tree, log):
         return r
 
     def game():
-        env = dict(os.environ, INHALE_WORK=GAME, INHALE_DUMP=kit.DUMP, HOS_HEADLESS="1", HOS_AUDIO="0", HOS_NO_MOVIES="1")
-        if (run("nx2/lift.py", "--standalone", "--write", env=env).returncode
-                or run("nx2/build.py", "--standalone", "--jobs", str(os.cpu_count()), env=env).returncode):
-            return False
-        sa, user = os.path.join(GAME, "sa"), os.path.join(GAME, "user")
-        os.makedirs(user, exist_ok=True)
+        env = dict(os.environ, HOS_HEADLESS="1", HOS_AUDIO="0", HOS_NO_MOVIES="1",
+                   INHALE_PROFILE=os.path.join(GAME, "profile"))
+        folder = os.path.join(GAME, "folder")
+        builder = os.path.join(tree, "target", "release", "inhale-builder")
+        for cmd in (["cargo", "build", "--release", "--locked", "-p", "inhale-builder"],
+                    [builder, "dev", "build", "--game", DUMP, "--out", folder, "--work", os.path.join(GAME, "work"),
+                     "--output", "text"]):
+            r = subprocess.run(cmd, cwd=tree, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+            log.write(r.stdout)
+            log.flush()
+            if r.returncode:
+                return False
         try:
-            r = subprocess.run([os.path.join(sa, "build", "inhale"), os.path.join(sa, "image", "image.bin"),
-                                "--romfs", os.path.join(kit.DUMP, "romfs"), "--aoc", os.path.join(kit.DUMP, "aoc"),
-                                "--user", user],
-                               cwd=GAME, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=SECONDS)
+            r = subprocess.run([os.path.join(folder, "inhale")], cwd=folder, env=env, stdout=subprocess.PIPE,
+                               stderr=subprocess.STDOUT, timeout=SECONDS)
         except subprocess.TimeoutExpired as running:
             out = running.stdout or b""
             log.write(out)
@@ -115,8 +131,8 @@ def checks(tree, log):
     them = [("scripts/rename_full.py", lambda: run("scripts/rename_full.py").stdout.decode("utf-8", "replace").rstrip().endswith(ZERO)),
             ("scripts/check_third_party.py", lambda: run("scripts/check_third_party.py").returncode == 0),
             ("tests/run_all.py", lambda: run("-B", "tests/run_all.py").returncode == 0)]
-    if kit.DUMP and os.path.isdir(kit.DUMP):
-        them.append(("the game (lift, build, %d s with no window)" % SECONDS, game))
+    if DUMP and os.path.isdir(DUMP):
+        them.append(("the game (inhale-builder, its build, %d s with no window)" % SECONDS, game))
     else:
         log.write(b"the game's files are not here: the gate has no run of the game\n")
     return them

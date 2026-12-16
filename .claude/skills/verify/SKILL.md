@@ -11,7 +11,7 @@ runs (which counted fence stalls in the log) and still drew the scene black on e
 
 ## When
 
-- **Before every push** of a change that reaches the game (`host/`, `gpu/`, `nx2/`, a sync): this PC's two GPUs.
+- **Before every push** of a change that reaches the game (`host/`, `gpu/`, `game/`, `builder/`, a sync): this PC's two GPUs.
 - **Before a release** (a tag and its push): this PC's two GPUs, the Windows PC's two and the Intel PC's integrated one.
 - Not for a push of documents or checks alone, and not after each edit: the walks cost minutes.
 

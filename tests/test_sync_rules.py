@@ -9,9 +9,8 @@ made here: no clone of Longshot, no game.
   - the marks on Longshot's changes stay, with a version before the name too, and so does the text of a file kept
     whole (the script that holds the shader text its compiled headers are checked against), and a check's regular
     expression for a mark;
-  - what a sync applies: a file of the other game (oot_*) is taken like any file, new or changed, and only the
-    stand-in nx2/oot_patches.py is not, nor a file Longshot removed and this fork changed; the names Longshot's
-    file gained that the stand-in lacks are found;
+  - what a sync applies: a file of the other game (oot_*) is taken like any file, new or changed, and a file Longshot
+    removed and this fork changed is not, nor a change to a file not tracked here;
   - the paths a sync takes: Longshot 4's builder, game side and Rust workspace, and none of its brand art or the
     other game's assets;
   - the Rust workspace's lock file put back in cargo's order after the rename (packages and dependencies, versions by
@@ -108,24 +107,17 @@ def main():
     assert rename_full.map_bytes("scripts/shaders.py", shader) == shader
     assert rename_full.map_bytes("scripts/ffx_sdk.py", shader) == shader.replace(b"Longshot", b"Inhale")
 
-    tracked = {"nx2/lift.py", "nx2/oot_shadow.py", "host/oot_fov.c", "nx2/oot_patches.py", "scripts/inhale_ctl.py"}
+    tracked = {"nx2/lift.py", "nx2/oot_shadow.py", "host/oot_fov.c", "scripts/inhale_ctl.py"}
     changes = [("A", "nx2/oot_new.py"), ("M", "nx2/oot_shadow.py"), ("D", "host/oot_fov.c"), ("M", "nx2/oot_patches.py"),
-               ("A", "nx2/oot_patches.py"), ("M", "scripts/longshot_ctl.py"), ("M", "scripts/forge.py"), ("M", "nx2/lift.py")]
+               ("M", "scripts/longshot_ctl.py"), ("M", "scripts/forge.py"), ("M", "nx2/lift.py")]
     take, skip = sync_upstream.split(changes, tracked)
     assert take == ["nx2/oot_new.py", "nx2/oot_shadow.py", "host/oot_fov.c", "scripts/longshot_ctl.py", "nx2/lift.py"], take
-    assert skip == [("nx2/oot_patches.py", "a stand-in here"), ("nx2/oot_patches.py", "a stand-in here"),
-                    ("scripts/forge.py", "not tracked here")], skip
+    assert skip == [("nx2/oot_patches.py", "not tracked here"), ("scripts/forge.py", "not tracked here")], skip
     # (a file Longshot removed and this fork changed: a removal git cannot apply stops the whole apply, so it is left
     # out and listed; one removed with no change here is applied)
     take, skip = sync_upstream.split([("D", "host/oot_fov.c"), ("D", "nx2/lift.py")], tracked, {"nx2/lift.py"})
     assert take == ["host/oot_fov.c"], take
     assert skip == [("nx2/lift.py", "removed in Longshot, changed here")], skip
-
-    old = "import re\nA = 1\ndef f(s):\n    B = 2\n    return s\n"
-    new = old + "C = [\n]\ndef g(s, n=0):\n    return s\ndef h():\n    pass\nD: int = 3\n"
-    here = "A = None\n\n\ndef f(s):\n    return s\n\n\ndef h():\n    pass\n"
-    assert sync_upstream.names_lacking(old, new, here) == ["C", "g"], sync_upstream.names_lacking(old, new, here)
-    assert sync_upstream.names_lacking(old, "", here) == []   # (Longshot removed its file)
 
     # (the paths a sync takes: Longshot 4's Rust trees, and none of its brand art or the other game's assets)
     def taken(path):
@@ -150,7 +142,7 @@ def main():
     assert rename_full.map_bytes("Cargo.lock", got.encode()).decode() == want
     assert rename_full.map_bytes("game/x.lock", lock.encode()).decode() == rename_full.map_text(lock)   # (that file alone)
     folder_rename()
-    print("sync rules: %d texts through the rename, twice; what a sync applies; the stand-in's missing names; the paths it takes; the lock file's order; a folder renamed" % len(TEXTS))
+    print("sync rules: %d texts through the rename, twice; what a sync applies; the paths it takes; the lock file's order; a folder renamed" % len(TEXTS))
 
 
 if __name__ == "__main__":

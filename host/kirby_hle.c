@@ -1,7 +1,8 @@
 /* (inhale) SDK functions Kirby and the Forgotten Land (Switch 2 Edition, SDK 19.3.7) calls that the runtime taken from
    upstream leaves to the lifted SDK, where they end in a system service this runtime does not have. Each note says what the
    lifted function did and where the game calls it from. Nothing here reads a guest address of the game's own: these are SDK
-   names, found at lift time (nx2/standalone.py), so they need no build id gate. */
+   names, found at lift time (the lift's HLE scan, builder/crates/lift/src/whole/hle.rs), so they need no build id
+   gate. */
 #include "hos.h"
 
 void imp__ZN2nn2os19GenerateRandomBytesEPvm(Ctx *c);   /* nn_os_sync.c */
@@ -70,8 +71,9 @@ HLE(_ZN2nn3hid21GetSixAxisSensorStateEPNS0_18SixAxisSensorStateERKNS0_19SixAxisS
    every 100 ms until the answer is true, before it draws anything. The lifted one asks a system service this runtime does
    not have. BuiltInFontDataOunce is 0x18 bytes (read from the lifted sdk, +0x4fc650): the type in byte 0, a flag in byte 1,
    the TrueType data's address at 8 and its size at 16; the game hands those two to its font texture cache. Every type gets
-   the bundled Libertinus Sans (nx2/ui_fonts.py; nx2/build.py compiles it into the program): Latin, Greek and Cyrillic, no
-   CJK and none of the console's button glyphs. The game draws its texts with fonts of its own. */
+   the bundled Libertinus Sans (the renderer's ui_fonts.cpp, which build-compile also compiles into the program):
+   Latin, Greek and Cyrillic, no CJK and none of the console's button glyphs. The game draws its texts with fonts of its
+   own. */
 extern const unsigned char inhale_font_body[];
 extern const unsigned inhale_font_body_size;
 HLE(_ZN2nn2pl21GetBuiltInFontDataSetEPiPNS0_20BuiltInFontDataOunceEPKNS0_20BuiltInFontTypeOunceEiNS_8settings12LanguageCodeEb) {

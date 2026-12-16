@@ -4,7 +4,7 @@ picture's edges, while its HUD and menus are narrowed (gpu/vk/kirby_wide.h, gpu/
 "issue #20, ultrawide"). On a picture narrower than 16:9 the same along y (docs/design.md, "16:10 and 4:3: the HUD and
 menus at their own shape", issue #25).
 
-nx2/kirby_wide.py narrows every layout camera still at 16:9 on a picture wider than 16:9. The pause menu's background, a
+game/kirby_sites.c narrows every layout camera still at 16:9 on a picture wider than 16:9. The pause menu's background, a
 blurred capture of the whole picture drawn by such a camera, then covered only the middle 16:9, and so did the black
 bars of a cutscene; a full-screen movie, drawn with no layout camera, stayed stretched over the whole width. The block
 of draw() that sets the dynamic state is cut out of vk_draw.cpp and compiled with the header and stand-ins, and run
@@ -46,7 +46,7 @@ up to the pane) under a narrowed camera:
   constants, a camera not narrowed, the other game;
 - the stage's name on the loading screen (a 1920 x 120 pane of text the GPU drew, a bar's shape): left.
 
-At 16:10 and 4:3 nx2/kirby_wide.py lowers every layout camera still at 16:9 (its second row by the ratio over 16:9), so
+At 16:10 and 4:3 game/kirby_sites.c lowers every layout camera still at 16:9 (its second row by the ratio over 16:9), so
 the layouts keep their shape at the picture's whole width and end short of its top and bottom. The same draws, along y:
 
 - the pause background and a cutscene bar: the viewport higher by 16:9 over the ratio about its centre (the bar is

@@ -30,12 +30,13 @@ builder's checks read `build-events.md`. Until the sync to `be663a08a` it was th
 folded into `build.md`.
 
 From the sync to `be663a08a` on (Longshot 4), its builder and game side too: `builder/`, `game/`, `longshot-rs/`
-(`inhale-rs/` here), the Rust workspace's `Cargo.toml`, `Cargo.lock`, `.cargo/` and `rustfmt.toml`, `tools.lock`, and
-of `assets/` the one file the builder reads that names no game, `assets/addresses.ini`. `nx2/`, the Python builder
-they replace, was imported until then. This fork's own beside them: `assets/inhale.png` and `assets/inhale.ico` (its
-icon, at the path the builder reads Longshot's from), `scripts/release_keys.json` (no release key: this fork's
-packages are not Longshot's updates), and its game's code, tables and checks (`builder/crates/*/src/kirby.rs`,
-`game/kirby_*.c`, `game/sites/395fc326c2e5b1651d937074f8cfd75de63184d9/`, `host/kirby_*.c`, `tests/test_kirby_*.py`).
+(`inhale-rs/` here), the Rust workspace's `Cargo.toml`, `Cargo.lock`, `.cargo/` and `rustfmt.toml`, `tools.lock`, and of
+`assets/` the one file the builder reads that names no game, `assets/addresses.ini`. `nx2/`, the Python builder they
+replace, was imported until then and removed at the sync to `8cc80797`, when this fork's packages left it too. This
+fork's own beside them: `assets/inhale.png` and `assets/inhale.ico` (its icon, at the path the builder reads Longshot's
+from), `scripts/release_keys.json` (no release key: this fork's packages are not Longshot's updates), and its game's
+code, tables and checks (`builder/crates/*/src/kirby.rs`, `game/kirby_*.c`,
+`game/sites/395fc326c2e5b1651d937074f8cfd75de63184d9/`, `host/kirby_*.c`, `tests/test_kirby_*.py`).
 
 ## Adapted for this fork's release packages
 
@@ -62,9 +63,9 @@ tooling; they are not imported files, and a sync does not touch them.
 `packaging/recomplauncher.json` is this fork's own, written for this game from the shape of Longshot's root
 `recomplauncher.json` (left out above), with `tests/test_recomplauncher_inhale.py` in place of its check. Upstream's
 code that reads the root one (`inhale-packager release recomplauncher` and two tests) reads it there instead.
-
-`nx2/oot_patches.py`: Longshot's file holds text matched against the lifted code of another game. It is not carried.
-The file of that name here is a stand-in written for Inhale, with the same function names and empty tables.
+`packaging/release.sh` is this fork's too: it makes the release's `inhale-builder` and RecompLauncher's zip with
+Longshot's own tools (`scripts/inhale_builder.py`, `inhale-packager`) in the order of Longshot's release jobs
+(`docs/dev/reference/releases.md`), less what needs Longshot's signing key and channel (deltas, manifests, uploads).
 
 Scripts of Longshot's releases, packaging, team workflow, and of the other game's saves and tour
 (46 files):
@@ -226,19 +227,19 @@ the whole Rust workspace
 ## Files changed at import
 
 - `host/discord_rpc.c`: no default Discord application id (Longshot's id named Longshot's application).
-- `host/hos_crash_dialog.h`, `gpu/vk/vk_bug_report.cpp`, `gpu/vk/pipeline_share.h`, `nx2/pipeline_share.py`: the report
-  links name a host that never resolves, not Longshot's tracker. Inhale's problems are not Longshot's to receive.
-  The rule of `scripts/rename_full.py` does it (TRACKER), there and in the menu's texts (`gpu/vk/vk_menu.cpp`,
-  `gpu/vk/menu_i18n.h`), so a sync brings Longshot's later texts over with the same host. By hand: the two report
-  forms' template name, and a comment on three of the lines.
+- `host/hos_crash_dialog.h`, `gpu/vk/vk_bug_report.cpp`, `gpu/vk/pipeline_share.h` (and `nx2/pipeline_share.py` while it
+  was here): the report links name a host that never resolves, not Longshot's tracker. Inhale's problems are not
+  Longshot's to receive. The rule of `scripts/rename_full.py` does it (TRACKER), there and in the menu's texts
+  (`gpu/vk/vk_menu.cpp`, `gpu/vk/menu_i18n.h`), so a sync brings Longshot's later texts over with the same host. By
+  hand: the two report forms' template name, and a comment on three of the lines.
 - `gpu/vk/menu_i18n.h` is Longshot's file after the rename, with no other change: the menu's texts that are this
   fork's own are in `gpu/vk/menu_i18n_inhale.h`, which `gpu/vk/vk_menu_i18n.cpp` reads after it. A text this fork
   reworded or removed keeps its row in Longshot's tables and is listed there as retired.
-- `nx2/addresses.ini` (new in Longshot at `v3.0.0-rc.7`): every key is empty. Longshot's values are its own services,
-  where the crash window's Send and the performance statistics post. With a key empty nothing is sent, which the
-  file itself provides for.
-- `nx2/make_game.py`, `nx2/nup.py`: messages about incomplete or unreadable game files no longer tell the user how
-  to obtain the files. The builder's messages that replace them (`builder/`) say nothing of it either.
+- `assets/addresses.ini` (`nx2/addresses.ini` before Longshot 4, new at `v3.0.0-rc.7`): every key is empty. Longshot's
+  values are its own services, where the crash window's Send and the performance statistics post. With a key empty
+  nothing is sent, which the file itself provides for.
+- The builder's messages about incomplete or unreadable game files (`builder/crates/game-files`, `build-driver`) do not
+  tell the user how to obtain the files, as `nx2/make_game.py` and `nx2/nup.py`'s did not while they were here.
 - `host/control.c`, `scripts/longshot_ctl.py`, `tests/run_all.py`, `tests/test_doc_anchors.py`,
   `tests/test_switches_removed.py`: comments reworded, and the last one's list of scanned paths cut to those that
   exist here.

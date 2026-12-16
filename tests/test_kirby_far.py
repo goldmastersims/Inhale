@@ -1,7 +1,7 @@
 """Far animated objects at the frame rate (game/sites/395fc326.../, game/kirby_sites.c), game-free.
 
 The game sorts each animated object into an update level by its distance to the camera (f_80901dc0: level 1 every
-second frame, level 2 one in four). Three branches change, as nx2/kirby_far.py changed their words before the builder
+second frame, level 2 one in four). Three branches change, as v3's nx2/kirby_far.py changed their words before the builder
 moved to Rust (docs/design.md, "far objects at 30 and 15 updates a second"):
 
   main+0x8e21a0  b.mi  (past step 1, no step 2: level 1)   never taken   (an allow site whose callback answers 0)

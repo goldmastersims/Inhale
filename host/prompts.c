@@ -59,13 +59,14 @@ int rx_option(int id, int otherwise);   /* rx_backend.c: the Insert menu's rows 
 #define TEXTURES_PATH "ui/layout2archive/common.product.100.nin_ounce_nvn2.bntx.zs"
 #define LAYOUTS_PATH "ui/layout2archive/common.product.100.nin_ounce_nvn2.blarc.zs"
 #define SIZES_PATH "system/resource/resourcesizetable."   /* (then the version, ".rsizetable.zs") */
-/* Kirby's button-icon labels (nx2/kirby_prompts.py ARCHIVES): redrawn for each face, in prompts/<face>/ under these paths, each
-   with its variants beside it (.var for .cmp: each label's texture with the icon of every pad input, kirby_prompts.redraw).
+/* Kirby's button-icon labels (build-assets kirby/prompts.rs ARCHIVES): redrawn for each face, in prompts/<face>/ under
+   these paths, each with its variants beside it (.var for .cmp: each label's texture with the icon of every pad input,
+   kirby/prompts.rs redraw).
    (inhale) The common layout's and four more: each of those holds a BtnIconA^t of its own, which its layout draws (issue #14) */
 static const char *const icon_archives[] = {"lyt/Cmn/BtnIcon/Parts.arc.cmp", "lyt/Wmap/MarkerDlcStage/Body.arc.cmp",
                                             "lyt/Arena/Entry/Parts.arc.cmp", "lyt/Cmn/HeroPanel/Parts.arc.cmp",
                                             "lyt/MgameBall/Game/Parts.arc.cmp"};
-/* the text font holding the inline button icons (nx2/kirby_prompts.py FONT), likewise in prompts/<face>/ */
+/* the text font holding the inline button icons (kirby/prompts.rs FONT), likewise in prompts/<face>/ */
 #define TEXT_FONT_PATH "font/region/std/ext-operation.bffnt.cmp"
 #define TEXT_FONT_FILE "font/Region/STD/Ext-Operation.bffnt.cmp"   /* (its variants beside it, .bffnt.var) */
 #define FONT_DATA (0x1000 + 4096)   /* (the font sheet's pixels: its BNTX at 0x1000, the BNTX's data 4096 in) */
@@ -1528,8 +1529,8 @@ static int build(char *out, size_t cap) {
 
 /* mods.c: the file for a RomFS path the prompts replace (key: lower case, '/'), 1 with one. mod: a mod's file for it, or NULL.
    A mod's own wins, but for the size table: that gets our entries merged in (sizes) */
-/* a stored .cmp (nx2/kirby_prompts.py wrap): its size, 7 bytes of frame header, then 64 KiB blocks each behind 4 bytes, so byte d of
-   its data is at ICONS_HEAD + (d >> 16) * (ICONS_BLOCK + 4) + 4 + (d & 0xFFFF) */
+/* a stored .cmp (build-assets kirby/mod.rs wrap_stored): its size, 7 bytes of frame header, then 64 KiB blocks each
+   behind 4 bytes, so byte d of its data is at ICONS_HEAD + (d >> 16) * (ICONS_BLOCK + 4) + 4 + (d & 0xFFFF) */
 #define ICONS_HEAD 11
 #define ICONS_BLOCK 65536
 

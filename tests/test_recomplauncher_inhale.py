@@ -61,7 +61,7 @@ class RecompLauncherInhaleTests(unittest.TestCase):
         self.assertFalse(rows["discord_status"], "host/kirby_menu_rows.c no longer read: Discord status is shown")
         keys = {key for setting in m["settings"] for choice in setting["choices"] for key in choice["set"]}
         self.assertTrue(keys)
-        # (Compile shaders: no menu row, read by the preparation and the game, nx2/make_game.py and vk_draw.cpp compile_all)
+        # (Compile shaders: no menu row, read by the preparation and the game, vk_draw.cpp compile_all)
         elsewhere = {"compile_shaders"} if '"compile_shaders="' in read("gpu", "vk", "vk_draw.cpp") else set()
         self.assertEqual(keys - set(rows) - elsewhere, set())
         # (a row hidden for this game is one its code never reads: docs/design.md, "The in-game menu")

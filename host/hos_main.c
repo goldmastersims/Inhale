@@ -1317,10 +1317,10 @@ static int game_main(int argc, char **argv) {
         /* An output of a shape of its own (the Insert menu's Aspect ratio: 21:9, 16:10, 4:3, a 32:9 surround...) asks for that
            shape, over HOS_ASPECT and Ultrawide, even if the OS reports one monitor (host/hos_wide_size.h) */
         if (hos_output_own_shape(output_w, output_h)) want = (float)output_w / (float)output_h;
-        /* (inhale) Only the other game draws a picture of another shape (nx2/oot_wide.py's hooks, in its image alone). Any
+        /* (inhale) Only the other game draws a picture of another shape (its wide sites, in its image alone). Any
            other game keeps its own 16:9 picture, which the window shows whole, with bars on a screen of another shape:
            told the screen's shape, the renderer stretched the 16:9 picture to it (gpu/vk/vk_present_rect.h). This fork's game
-           takes the shape too where nx2/kirby_wide.py hooks its cameras (host/kirby_wide.c): its picture is then drawn for the
+           takes the shape too where its wide sites hook its cameras (host/kirby_wide.c): its picture is then drawn for the
            screen's ratio and stretched to it */
         int kirby_wide_ok(void);
         if (!hos_game_is_oot() && !kirby_wide_ok()) want = 0.0f;

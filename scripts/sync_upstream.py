@@ -10,10 +10,8 @@ This clone carries the project's name changed through the tree (scripts/rename_f
 diff are put through that same rule first, file names and text, so the diff that is applied is between two renamed
 trees: it merges with the renamed files here, and what is new in Longshot arrives renamed.
 
-Not applied, and listed:
-  - nx2/oot_patches.py: the file here is a stand-in, and Longshot's holds text made from the other game. When
-    Longshot changed its file, the top-level names it gained and the stand-in lacks are printed: the lift calls them.
-    The other game's other files (oot_*) are Longshot's own, gated here, and are applied as any file;
+Not applied, and listed (the other game's files, oot_* and game/, are Longshot's own, gated here, and are applied as
+any file):
   - a change or a removal of a file this clone does not track (left out at the import, or removed since);
   - a removal of a file this clone changed (its text here is not Longshot's at the base, renamed): git cannot apply
     it, and one such removal stops the whole apply. Listed: `git rm` it, or keep what this fork needs of it.
@@ -60,24 +58,12 @@ def read_base(text):
     return m.group(2)
 
 
-STAND_IN = "nx2/oot_patches.py"
-TOP_NAME = re.compile(r"^(?:def (\w+)|(\w+) =)", re.M)
-
-
-def names_lacking(old, new, here):
-    """Three texts of a Python file -> the top-level names (def x, X =) `new` has and neither `old` nor `here` has"""
-    names = [{a or b for a, b in TOP_NAME.findall(text)} for text in (old, new, here)]
-    return sorted(names[1] - names[0] - names[2])
-
-
 def split(changes, tracked, changed_here=()):
     """changes: (status letter, path) of the upstream diff; changed_here: the removed paths whose text here differs.
     -> (paths to apply, [(path, why not)])"""
     take, skip = [], []
     for status, path in changes:
-        if path == STAND_IN:
-            skip.append((path, "a stand-in here"))
-        elif status == "D" and path in changed_here:
+        if status == "D" and path in changed_here:
             skip.append((path, "removed in Longshot, changed here"))
         elif status != "A" and rename_full.map_path(path) not in tracked:
             skip.append((path, "not tracked here"))
@@ -136,13 +122,6 @@ def main():
     print("Longshot %s..%s: %d files changed, %d to apply, %d not applied" % (base[:8], to[:8], len(changes), len(take), len(skip)))
     for path, why in skip:
         print("  not applied (%s): %s" % (why, path))
-    if any(path == STAND_IN for _, path in changes):
-        old, new = (git(a.upstream, "show", "%s:%s" % (rev, STAND_IN), check=False).stdout.decode("utf-8", "replace")
-                    for rev in (base, to))
-        with open(os.path.join(ROOT, STAND_IN), encoding="utf-8") as f:
-            lacking = names_lacking(old, new, f.read())
-        print("  %s: Longshot's gained %s" % (STAND_IN, "these names, which the stand-in lacks: " + ", ".join(lacking)
-                                               if lacking else "no name that the stand-in lacks"))
     if a.list:
         for path in take:
             print("  to apply: %s" % path)

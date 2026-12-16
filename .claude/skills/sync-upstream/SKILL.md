@@ -37,7 +37,7 @@ take Longshot's change and put this fork's lines back on it. The usual places:
   Longshot's members first, then this fork's, with its comment's version changed to the new number, and keep the
   same order in the table of `host/rx_backend.c` and in the names of `tests/test_audio_output_devices.py`. That
   check and `tests/test_microphone_test_gain.py` assert the version and conflict with it: take Longshot's lines.
-- **`nx2/addresses.ini`**: the addresses of Longshot's own services (crash reports, performance statistics). Every
+- **`assets/addresses.ini`**: the addresses of Longshot's own services (crash reports, performance statistics). Every
   key stays empty here, which turns each use off; a key Longshot adds arrives filled, so empty it.
 - **`gpu/vk/menu_i18n.h`** has nothing of this fork's and merges clean: this fork's rows are in
   `gpu/vk/menu_i18n_inhale.h`. Keep it so; never settle anything by writing a row of this fork's there.
@@ -46,19 +46,18 @@ take Longshot's change and put this fork's lines back on it. The usual places:
   text of Longshot's that this fork's menu does not show (its row stays; add the text to `kRetired`).
 - **`gpu/vk/vk_menu.cpp`**: this fork hides or rewords rows; keep its side of those rows on Longshot's new code, and
   run the checks that read the file (`git grep -l vk_menu.cpp tests`).
-- **`nx2/make_game.py`, `nx2/nup.py`**: the messages about game files were reworded at the import (`PROVENANCE.md`,
-  *Files changed at import*). Keep this fork's wording, and keep the builder's messages (`builder/`) from saying how to obtain the files.
+- **The builder's messages about game files** (`builder/crates/game-files`, `build-driver`): keep this fork's wording
+  (`PROVENANCE.md`, *Files changed at import*), and keep them from saying how to obtain the files.
 
 `git add` each file once its marks are gone. A conflict that needs a decision about this game's behaviour is the
 person's to make: stop and ask.
 
-## 4. The stand-in
+## 4. The other game's files
 
-`nx2/oot_patches.py` is never applied: Longshot's file holds text made from the other game, and the one here is a
-stand-in with the same names and empty tables. When Longshot changed its file, the sync prints the top-level names it
-gained that the stand-in lacks. For each one the tree uses (`git grep -n "oot_patches\.<name>" nx2`), add a table
-that is empty or a function with Longshot's arguments that changes nothing, as the ones there. Read Longshot's file
-for the signature only; none of its text is copied.
+Longshot's game side (`game/`, its sites, mods and patches) arrives whole and stays gated on that game's build id. A
+file of it that held text made from the other game (decoded instructions beyond a signature's few, data copied out
+of its files) would need a stand-in here with the same names and nothing of that text; at the port's first milestone
+none did (`docs/design.md`, 2026-12-16). Look at a new file of `game/` with that in mind.
 
 ## 5. Check
 
@@ -72,9 +71,9 @@ for the signature only; none of its text is copied.
   tell Longshot's own failures from this tree's, run Longshot's suite at the same revision in a checkout under
   `work/` (`git clone -s --no-checkout ../Longshot work/up`, `git -C work/up read-tree -u --reset <rev>`, then
   `tests/run_all.py` there): a check that fails in both is Longshot's (step 6), one that fails only here is this
-  fork's to repair. A check of this fork that names Longshot's text (`nx2/test_kirby_far.py` names the lift's call)
+  fork's to repair. A check of this fork that names Longshot's text (`tests/test_kirby_far.py` names the sites' call)
   breaks when Longshot rewords it: repair the check.
-- With the game's files at hand, the lift and a build (`README.md`): the checks run no game.
+- With the game's files at hand, a build (`inhale-builder dev build`, `README.md`): the checks run no game.
 - Then the [verify skill](../verify/SKILL.md): S5's walk on every GPU, its shots compared with the last good build's.
   A sync brings upstream's new defaults, laid out for its game: the v3.1.1 sync's guest page table loads drew this
   game's scene black on every GPU, and every check passed (issues #18 and #19).
@@ -83,7 +82,7 @@ for the signature only; none of its text is copied.
 
 A file new in Longshot is applied whatever it is. About one in five belongs to something this fork left out
 (`PROVENANCE.md`, *What was left out*): scripts of Longshot's releases, packaging and team workflow, tests bound to
-those or to the text of Longshot's `nx2/oot_patches.py`, and tests that fail in Longshot's own tree at that
+those or to the other game's data, and tests that fail in Longshot's own tree at that
 revision, new ones and ones that passed before alike (Longshot's source moves on without some of its checks).
 `git status --short` shows the new files as `A`. For each that belongs to a kind left out: `git rm -f` it and add it
 to that kind's list in `PROVENANCE.md` (the lists are sorted, and each names its count). Longshot's later changes to
@@ -92,7 +91,7 @@ it are then skipped as "not tracked here".
 ## 7. Commit
 
 When the person asks: one commit for the sync, with the revision in its message, holding the applied changes, the
-settled conflicts, the stand-in's new names and `PROVENANCE.md` (the base line and the lists).
+settled conflicts and `PROVENANCE.md` (the base line and the lists).
 
 ## 8. Unattended (the nightly run)
 
@@ -113,9 +112,9 @@ whole order). When its prompt sends you here, the steps above change in these wa
   settles it there, and no later night starts until they have.
 - **Write `work/report.md`** in the clone either way. Its first line is the outcome in one sentence (it goes into a
   desktop notification): the reason for a stop, or the revision synced to. Then the conflicts and how each was
-  settled, the files removed in step 6, the stand-in's new names, and the last lines of each check.
+  settled, the files removed in step 6, and the last lines of each check.
 
 Your commit does not reach `main` by itself. The script then runs its gate on the clone (a clean tree, one commit,
 `PROVENANCE.md` at the revision, the rename, `third_party`, every check, and where the game's files are at hand the
-lift, the build and a minute of the game with no window), and `main` takes the commit only when all of it passes.
+builder, its build and a minute of the game with no window), and `main` takes the commit only when all of it passes.
 So do not weaken a check to get through, and do not report a pass you did not see.
