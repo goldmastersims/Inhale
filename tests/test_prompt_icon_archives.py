@@ -4,12 +4,14 @@ arena's entry, the hero panel and the ball minigame carry a BtnIconA^t of their 
 (lyt/Cmn/BtnIcon/Parts.arc.cmp), and their layouts draw that copy: served only the common archive, the DLC stage bubble
 showed the Switch's "A". Each key (lower case, as mods.c asks) gets the face's file at its own path, its variants read
 from beside it (.var for .cmp), and two archives on the same controls get two cache files. The text font, a mod's own
-file and another path are served as before. And the list is nx2/kirby_prompts.py ARCHIVES, the files the build writes.
+file and another path are served as before. And the list is the
+builder's (builder/crates/build-assets/src/kirby/prompts.rs ARCHIVES), the files the build writes.
 
 python -I -B tests/test_prompt_icon_archives.py [--cc gcc]
 """
 import argparse
 import os
+import re
 import struct
 import subprocess
 import sys
@@ -127,9 +129,12 @@ def main():
         check(len(set(cached)) == len(cached), "two archives on the same controls share one cache file: %s" % cached)
         check(out[len(keys)] == "0", "a mod's own marker archive: the prompts' served in its place")
         check(out[len(keys) + 1] == "0", "another archive of the marker's folder served")
-    sys.path.insert(0, str(ROOT / "nx2"))
-    import kirby_prompts
-    check(getattr(kirby_prompts, "ARCHIVES", None) == ARCHIVES, "nx2/kirby_prompts.py ARCHIVES is not the list served here")
+    rs = (ROOT / "builder/crates/build-assets/src/kirby/prompts.rs").read_text(encoding="utf-8")
+    m = re.search(r"pub const ARCHIVES: \[&str; \d+\] = \[(.*?)\];", rs, re.S)
+    built = (["lyt/Cmn/BtnIcon/Parts.arc.cmp"] if m and m.group(1).lstrip().startswith("PARTS") else []) + \
+        re.findall(r'"([^"]+)"', m.group(1) if m else "")
+    check('pub const PARTS: &str = "lyt/Cmn/BtnIcon/Parts.arc.cmp";' in rs and built == ARCHIVES,
+          "the builder's ARCHIVES (build-assets src/kirby/prompts.rs) is not the list served here")
     print("ok: %d archives with a label served at their own paths, %d cache files apart; the font, a mod and another path"
           % (len(ARCHIVES), len(cached)))
 
