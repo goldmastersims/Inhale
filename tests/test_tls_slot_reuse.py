@@ -9,7 +9,8 @@ own data in the game's slot, and at its end the game's context destructor took t
 
 Run as the SDK has it, Initialize allocates its slot with nn::os::SdkAllocateTlsSlot (slots 31 down to 17) and Finalize
 frees it with nn::os::FreeTlsSlot, so each movie after a Finalize takes the slot again. That needs:
-- the lift to leave the three nn::movie functions lifted (nx2/standalone.py, hle_set), checked here on fake modules;
+- the lift to leave the three nn::movie functions lifted (builder/crates/build-driver/src/kirby.rs LIFTED: read here;
+  build-driver's own test runs the lift's choice on fake modules);
 - SdkAllocateTlsSlot on the runtime's slot table (host/hos_thread.c), as FreeTlsSlot, GetTlsValue and SetTlsValue
   are: lifted, it took slots from the lifted TlsManager's table, which the runtime's FreeTlsSlot never cleared, so the
   15 SDK slots ran out after 13 movies;
@@ -22,19 +23,14 @@ The TLS slot section of host/hos_thread.c is cut out (tests/srccut.py) and compi
     python -I -B tests/test_tls_slot_reuse.py --cc cc
 """
 import argparse
-import contextlib
-import importlib.util
-import io
+import re
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
-from types import SimpleNamespace
-from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tests'))
-sys.path.insert(0, str(ROOT / 'nx2'))   # (python -I leaves it off the path: standalone.py imports kit and toolchain)
 from srccut import between
 
 RUN_ALL_ARGS = ["--cc", "{cc}"]
@@ -148,25 +144,18 @@ int main(void) {
 
 
 def lift_check():
-    spec = importlib.util.spec_from_file_location("standalone_under_test", ROOT / "nx2" / "standalone.py")
-    assert spec and spec.loader
-    standalone = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(standalone)
-    names = MOVIE + [OTHER, SDK_ALLOC]
-    sym = lambda name, defined: {"name": name, "defined": defined, "type": "func"}
-    modules = [SimpleNamespace(name="main", symbols=[sym(n, False) for n in MOVIE + [OTHER]]),
-               SimpleNamespace(name="sdk", symbols=[sym(n, True) for n in names])]
-    real = standalone.implemented()   # (the runtime's HLE functions, from host/*.c as the lift reads them)
-    with mock.patch.object(standalone, "implemented", lambda host=None: real), \
-            contextlib.redirect_stdout(io.StringIO()):
-        hle, stubbed = standalone.hle_set(modules)
+    rs = (ROOT / "builder/crates/build-driver/src/kirby.rs").read_text(encoding="utf-8")
+    m = re.search(r"pub const LIFTED: \[&str; \d+\] = \[(.*?)\];", rs, re.S)
+    keep = set(re.findall(r'"([^"]+)"', m.group(1))) if m else set()
+    hle = {n for f in sorted((ROOT / "host").glob("*.c")) for n in re.findall(r"^HLE\((\w+)\)", f.read_text(encoding="utf-8"), re.M)}
     fails = 0
     for what, ok in [
-            ("nn::movie::Initialize, IsInitialized and Finalize stay lifted (not stubbed)",
-             not any(n in stubbed for n in MOVIE)),
+            ("nn::movie::Initialize, IsInitialized and Finalize stay lifted (build-driver's LIFTED)", all(n in keep for n in MOVIE)),
             ("and are not hooked", not any(n in hle for n in MOVIE)),
-            ("another free function of nn::movie is still stubbed", OTHER in stubbed),
-            ("nn::os::SdkAllocateTlsSlot is hooked to the runtime's", SDK_ALLOC in hle)]:
+            ("another free function of nn::movie is still stubbed", OTHER not in keep),
+            ("nn::os::SdkAllocateTlsSlot is hooked to the runtime's", SDK_ALLOC in hle),
+            ("hle.rs's stubbed imports leave LIFTED out",
+             "!crate::kirby::LIFTED.contains(" in (ROOT / "builder/crates/build-driver/src/hle.rs").read_text(encoding="utf-8"))]:
         print("%s: %s" % ("ok" if ok else "FAIL", what))
         fails += not ok
     return fails

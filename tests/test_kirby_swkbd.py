@@ -22,7 +22,8 @@ window's typed text and the clock:
 - ShowKeyboard's own HLE: 0 and the text on Enter, nn::swkbd::ResultCanceled (0x29F, which the game tests for) on Escape,
   and HOS_SWKBD answering for nobody;
 - GetRequiredStringBufferSize's answer, which the game allocates its string with, holds those 0x17F units;
-- nx2/standalone.py hooks both functions instead of stubbing them, which is what the game got before;
+- the lift hooks both functions instead of stubbing them, which is what the game got before: each is an HLE of host/
+  (build-driver's hle.rs takes those first), and neither is in build-driver's LIFTED;
 - the renderer gives its two functions: fill_replay_table (gpu/vk/vk_replay.cpp) or init_body sets every function of
   MkwVkRenderer, so the keyboard's frame is not NULL, which the host answers as a cancel at once, as before the fix;
 - the overlay (gpu/vk/kirby_swkbd.cpp, compiled whole with stand-ins for the renderer and Dear ImGui): no window
@@ -35,9 +36,7 @@ window's typed text and the clock:
 python -I -B tests/test_kirby_swkbd.py [--cc gcc] [--cxx g++]
 """
 import argparse
-import contextlib
-import io
-import importlib.util
+import re
 import os
 from pathlib import Path
 import shutil
@@ -345,23 +344,14 @@ def run_c(cc: str) -> str:
 
 
 def check_wiring() -> None:
-    """nx2/standalone.py hooks the two, and leaves the three that only write a config stubbed"""
-    from types import SimpleNamespace
-
-    sys.path.insert(0, str(ROOT / "nx2"))   # (python -I: standalone.py imports kit and toolchain)
-    spec = importlib.util.spec_from_file_location("standalone_under_test", ROOT / "nx2" / "standalone.py")
-    standalone = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(standalone)
-    imported = [SHOW, SIZE, PRESET]
-    symbol = lambda name, defined: {"name": name, "defined": defined, "type": "func"}   # noqa: E731
-    modules = [SimpleNamespace(name="main", symbols=[symbol(n, False) for n in imported]),
-               SimpleNamespace(name="sdk", symbols=[symbol(n, True) for n in imported])]
-    with contextlib.redirect_stdout(io.StringIO()):   # (hle_set lists every module's symbols: not this check's output)
-        hooked, stubbed = standalone.hle_set(modules)
+    """The lift hooks the two (an HLE of host/, which build-driver's hle.rs takes before it stubs an OS-facing import),
+    and leaves MakePreset, which only writes a config, stubbed (no HLE, not kept lifted)"""
+    hle = {n for f in sorted((ROOT / "host").glob("*.c")) for n in re.findall(r"^HLE\((\w+)\)", f.read_text(encoding="utf-8"), re.M)}
+    lifted = (ROOT / "builder/crates/build-driver/src/kirby.rs").read_text(encoding="utf-8")
     for name, what in ((SHOW, "nn::swkbd::ShowKeyboard"), (SIZE, "nn::swkbd::GetRequiredStringBufferSize")):
-        if name not in hooked or name in stubbed:
+        if name not in hle:
             raise SystemExit("FAIL: %s is still a stub (host/kirby_swkbd.c's HLE does not answer it)" % what)
-    if PRESET not in stubbed:
+    if PRESET in hle or PRESET in lifted:
         raise SystemExit("FAIL: nn::swkbd::MakePreset is no longer a stub")
 
 

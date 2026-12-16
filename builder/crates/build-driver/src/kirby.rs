@@ -119,4 +119,40 @@ mod tests {
             assert!(crate::hle::os_facing(name), "{name}");
         }
     }
+
+    /// A module importing `imports` (functions), the way the image's discovery reads one.
+    fn module(name: &str, symbols: Vec<game_files::nso::Symbol>) -> game_files::nso::Nso {
+        let seg = |name| game_files::nso::Segment { name, offset: 0, size: 0 };
+        game_files::nso::Nso {
+            name: name.into(),
+            build_id: String::new(),
+            bss_size: 0,
+            segments: [seg(".text"), seg(".rodata"), seg(".data")],
+            image: Vec::new(),
+            mod0: 0,
+            bss: (0, 0),
+            dynamic: Default::default(),
+            symbols,
+            relocs: Vec::new(),
+            eh_funcs: Vec::new(),
+        }
+    }
+
+    fn symbol(name: &str, defined: bool) -> game_files::nso::Symbol {
+        game_files::nso::Symbol { name: name.into(), kind: 2, bind: 1, defined, value: 0, size: 0 }
+    }
+
+    #[test]
+    fn the_lift_leaves_them_lifted_and_stubs_the_rest() {
+        // (main imports the five and another OS-facing function; the sdk defines them all; the host has none)
+        let other = "_ZN2nn3hid10InitializeEv";
+        let main = module("main", LIFTED.iter().chain([&other]).map(|n| symbol(n, false)).collect());
+        let sdk = module("sdk", LIFTED.iter().chain([&other]).map(|n| symbol(n, true)).collect());
+        let host = lift::whole::host::Host::default();
+        let set = crate::hle::hle_set(&[main, sdk], &host);
+        assert!(set.symbols.contains(other), "an OS-facing import is stubbed");
+        for name in LIFTED {
+            assert!(!set.symbols.contains(name), "{name} stubbed: the game needs the SDK's own");
+        }
+    }
 }
