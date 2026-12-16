@@ -3689,3 +3689,57 @@ before the fix (the endpoint opened). With the line made unconditional, upstream
 **Not checked.** A DualSense in the game: the 44 against 58 frames a second are the sync's measurement with
 `HOS_PAD_SPEAKER=0`, which this fix matches when no headphones are plugged in. Upstream's HD Haptics stream
 (`host/rumble_renhdrum.c`) does not depend on the speaker and is not touched.
+
+### 2026-12-16: the port to upstream 4, milestone 1 (the Rust builder and the game side, `be663a08a`)
+
+Upstream 4 replaced `nx2/` with a Rust builder (`builder/`, `inhale-builder`) and moved its game's code into `game/`
+behind `game.h`. Branch `port/v4` follows it in milestones (the plan: M1 `be663a08a`, M2 `8cc807971` and on to
+`v4.1.0`); `main` stays on upstream 3.2.0 until the last one passes the release checks. This is M1.
+
+**Where this game's pieces went.**
+
+- The read stage: `game-files/src/kirby.rs` (the data title, its name by title id, what its romfs must hold) and
+  `build-driver/src/kirby.rs` (a dump's `aoc/` linked into the game folder, a .nup's data titles unpacked there, a
+  dump named by its `main.npdm` program id). `SUPPORTED_BUILD` is this game's `395fc326`; upstream's game no longer
+  builds with this builder. `language.txt` offers the game's 13 languages, not upstream's 16.
+- The lift: the five SDK functions that stay lifted (`LIFTED`: the vibration file reader, issue #2; `nn::movie`'s
+  three, issue #43) are left out of the stubbed imports by one `(inhale)` line in `hle.rs`; `hos_system_resource_size`
+  comes from the NPDM in `lift/src/whole/files.rs`.
+- The hooks: `nx2/kirby_far.py`'s three patched branch words and `nx2/kirby_wide.py`'s six after-hooks are sites of
+  this game's own table, `game/sites/395fc326.../sites.toml` and `locations.toml` (each placed by a masked signature,
+  two by `in`), with their callbacks in `game/kirby_sites.c`. The far sites are now a call into the host for each far
+  object where v3 changed a word: in a 70 s profile of the S5 walk their function and callbacks took 35 of 727K samples
+  (17 ms). `builder/crates/sites` reads a build's own `sites.toml` beside its locations and drops another build's
+  outcome lines (two `(inhale)` changes). On this game's image no core site of upstream's is placed, and upstream's
+  text patches (`edits/src/patches.rs`, gated on `e0f3ccfa`) place none: they are a few decoded instructions a patch,
+  as signatures are, so they need no stand-in as v3's `nx2/oot_patches.py` did.
+- The shader list: `build-assets/src/kirby/census.rs`, a child of upstream's census that reads its BNSH walk, with
+  this game's NDSR and its `.cmp` files (a u32 size and an LZ4 frame, `kirby/mod.rs`). On this game's files it writes
+  v3's `inhale_shaders.bin` byte for byte (54264 programs from 66064 stages) in 11 s.
+- The button icons: `build-assets/src/kirby/prompts.rs` (v3's `nx2/kirby_prompts.py`), drawn with upstream's icon code
+  (`prompts::icons`; the keyboard's icons through one `(inhale)` constructor). Every file has v3's size and layout. The
+  glyphs are upstream's rasterizer's, not FreeType's, so the pixels differ at the icons' rims: a mean of 0.2 to 0.4 of
+  255 in the labels, 0.4 to 0.9 in the font cells. The keyboard's variants have a few icons fewer, because upstream's
+  key table maps some keys to icons v3's did not.
+- Both assets are kept while what they are made from keeps its hash: a second build of the same folder takes 1 s.
+
+**Not ported at M1: the packaging.** `packaging/gui/inhale_builder.py` and the release scripts drive
+`nx2/make_game.py`, which no longer imports here (the sync took the modules it reads), and upstream's launcher flow
+changes again at M2 (`8cc807971`: build and play share one path, the launcher owns updates). The player window, the
+release scripts, `packaging/recomplauncher.json`, the builder-folder refusal of #45, and the removal of `nx2/` move
+to M2. Until then three checks fail for that reason alone: `tests/test_make_game_builder_folder.py`,
+`tests/test_packaging_env.py` and, in `tests/test_lifter.py`, inhale-builder's two tests that read a root
+`recomplauncher.json`. A release's `inhale-builder` unpacks its sources into the user's cache, so its tools folder
+is never the install folder, and upstream's own refusal of a game folder inside the tools folder does not meet #45's
+case: the player window's `Inhale.exe` beside the game's `inhale.exe` is the packaging's to keep apart.
+
+**Checked.** The strict suite: 727 passed, 8 skipped, and the three failures above. `cargo test --workspace`: those two
+tests and `tests/release_recomplauncher.rs` (the same file) fail, the rest pass; the census, prompts, sites, read
+stage and title each have tests made from v3's checks; those of the census, the prompts, the kept-lifted functions and
+the sites fail with their rule broken. A build from the dump:
+9 hook sites placed, no patch, the shader list and the five faces' icons made. The S5 walk on this PC's two GPUs against the v0.8.2 walks: on the RX 7900 XTX
+both runs 21 of 21 shots, none over 30; on the iGPU each run matches one of v0.8.2's two runs (the two timing paths
+seen before), the other from present 3000 on.
+
+**Not checked.** A .nup build (no .nup of this game on this PC); Windows; the icons in the game on each face (the
+walk plays with the default face).
