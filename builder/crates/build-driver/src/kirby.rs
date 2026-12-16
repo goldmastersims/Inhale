@@ -113,6 +113,67 @@ pub fn place_nup(n: &Nup, out: &Path, r: &Reporter) -> Result<bool> {
 mod tests {
     use super::*;
 
+    fn scratch(name: &str) -> PathBuf {
+        let d = std::env::temp_dir().join(format!("kirby-place-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        d
+    }
+
+    /// A dump of this game: exefs, and its files in a data title's `aoc/<title id>/romfs` (`complete`: with all of
+    /// [`kirby::NEEDED`]).
+    fn dump(d: &Path, complete: bool) -> PathBuf {
+        let data = d.join("dump").join(AOC).join("01004d300c5af001").join("romfs");
+        std::fs::create_dir_all(d.join("dump").join("exefs")).unwrap();
+        for (name, dir) in &kirby::NEEDED[..if complete { 3 } else { 2 }] {
+            let p = data.join(name);
+            if *dir {
+                std::fs::create_dir_all(&p).unwrap();
+                std::fs::write(p.join("x.bin"), b"x").unwrap();
+            } else {
+                std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+                std::fs::write(p, b"x").unwrap();
+            }
+        }
+        d.join("dump")
+    }
+
+    fn reporter() -> Reporter {
+        Reporter::to(build_core::report::Format::Text, Box::new(std::io::sink()))
+    }
+
+    #[test]
+    fn a_dumps_data_title_is_linked_into_the_game_folder() {
+        let d = scratch("dump");
+        let (dump, out, staging) = (dump(&d, true), d.join("game"), d.join("staging"));
+        std::fs::create_dir_all(&staging).unwrap();
+        std::fs::write(staging.join("romfs.idx"), b"an earlier .nup's").unwrap();
+        let placed = place_dump(&dump, &out, &staging, &["romfs.idx"], &reporter()).unwrap().unwrap();
+        assert_eq!(placed.files, 3);
+        assert!(!staging.join("romfs.idx").exists()); // (the builder's file of a .nup's build: gone)
+        assert!(out.join("romfs").is_dir() && std::fs::read_dir(out.join("romfs")).unwrap().next().is_none());
+        // (the game folder's data is the dump's: host/hos_main.c finds it beside the image)
+        let data = aoc_romfs(&out).unwrap();
+        assert!(data.ends_with("aoc/01004d300c5af001/romfs") && data.join("fdg/Archive.dat").is_file());
+        std::fs::remove_dir_all(d).unwrap();
+    }
+
+    #[test]
+    fn a_dump_short_of_the_games_files_is_refused_and_one_with_its_own_romfs_is_upstreams() {
+        let d = scratch("short");
+        let (dump, out) = (dump(&d, false), d.join("game"));
+        let e = place_dump(&dump, &out, &d, &[], &reporter()).unwrap_err();
+        assert_eq!(e.code(), "romfs_incomplete");
+        assert!(e.to_string().contains("fdg/Archive.dat"), "{e}");
+        assert!(!out.join(AOC).exists());
+        // (a dump whose own romfs holds files: upstream's way, nothing placed here)
+        std::fs::create_dir_all(dump.join("romfs")).unwrap();
+        std::fs::write(dump.join("romfs").join("a.bin"), b"a").unwrap();
+        assert!(place_dump(&dump, &out, &d, &[], &reporter()).unwrap().is_none());
+        assert!(aoc_romfs(&out).is_none());
+        std::fs::remove_dir_all(d).unwrap();
+    }
+
     #[test]
     fn the_lifted_ones_are_os_facing_and_would_be_stubbed() {
         for name in LIFTED {

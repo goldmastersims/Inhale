@@ -47,7 +47,7 @@ take Longshot's change and put this fork's lines back on it. The usual places:
 - **`gpu/vk/vk_menu.cpp`**: this fork hides or rewords rows; keep its side of those rows on Longshot's new code, and
   run the checks that read the file (`git grep -l vk_menu.cpp tests`).
 - **`nx2/make_game.py`, `nx2/nup.py`**: the messages about game files were reworded at the import (`PROVENANCE.md`,
-  *Files changed at import*). Keep this fork's wording; `tests/test_make_game_cache.py` expects it.
+  *Files changed at import*). Keep this fork's wording, and keep the builder's messages (`builder/`) from saying how to obtain the files.
 
 `git add` each file once its marks are gone. A conflict that needs a decision about this game's behaviour is the
 person's to make: stop and ask.

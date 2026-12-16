@@ -222,7 +222,7 @@ on without them, with the C++ files two of them compile, and two new ones (`test
   where the crash window's Send and the performance statistics post. With a key empty nothing is sent, which the
   file itself provides for.
 - `nx2/make_game.py`, `nx2/nup.py`: messages about incomplete or unreadable game files no longer tell the user how
-  to obtain the files (`tests/test_make_game_cache.py` expects the new text).
+  to obtain the files. The builder's messages that replace them (`builder/`) say nothing of it either.
 - `host/control.c`, `scripts/longshot_ctl.py`, `tests/run_all.py`, `tests/test_doc_anchors.py`,
   `tests/test_switches_removed.py`: comments reworded, and the last one's list of scanned paths cut to those that
   exist here.
