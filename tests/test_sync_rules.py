@@ -11,7 +11,9 @@ made here: no clone of Longshot, no game.
     expression for a mark;
   - what a sync applies: a file of the other game (oot_*) is taken like any file, new or changed, and only the
     stand-in nx2/oot_patches.py is not, nor a file Longshot removed and this fork changed; the names Longshot's
-    file gained that the stand-in lacks are found.
+    file gained that the stand-in lacks are found;
+  - the paths a sync takes: Longshot 4's builder, game side and Rust workspace, and none of its brand art or the
+    other game's assets.
 
     python -I -B tests/test_sync_rules.py
 """
@@ -108,8 +110,18 @@ def main():
     here = "A = None\n\n\ndef f(s):\n    return s\n\n\ndef h():\n    pass\n"
     assert sync_upstream.names_lacking(old, new, here) == ["C", "g"], sync_upstream.names_lacking(old, new, here)
     assert sync_upstream.names_lacking(old, "", here) == []   # (Longshot removed its file)
+
+    # (the paths a sync takes: Longshot 4's Rust trees, and none of its brand art or the other game's assets)
+    def taken(path):
+        return any(path == p or path.startswith(p + "/") for p in sync_upstream.PATHS)
+    for path in ("builder/crates/sites/src/lib.rs", "game/mods/fog/sites.toml", "longshot-rs/Cargo.toml", "Cargo.lock",
+                 ".cargo/config.toml", "tools.lock", "assets/addresses.ini"):
+        assert taken(path), "a sync does not take %s" % path
+    for path in ("assets/longshot.png", "assets/longshot.ico", "assets/branding/longshot-hero.png",
+                 "assets/pipeline_states/README.md", "assets/profiles/guest.profile.xz", "assets/saves/a.sav"):
+        assert not taken(path), "a sync takes %s" % path
     folder_rename()
-    print("sync rules: %d texts through the rename, twice; what a sync applies; the stand-in's missing names; a folder renamed" % len(TEXTS))
+    print("sync rules: %d texts through the rename, twice; what a sync applies; the stand-in's missing names; the paths it takes; a folder renamed" % len(TEXTS))
 
 
 if __name__ == "__main__":
