@@ -32,7 +32,8 @@ def read(*parts):
 
 def menu_keys():
     """{ini key: hidden for this game} for each menu row with a value (vk_menu.cpp rows, ini_key, is_oot_row; and since
-    upstream's #1633 the rows its modules describe, gpu/vk/menu/*.cpp, each with its own key)"""
+    upstream's #1633 the rows its modules describe, gpu/vk/menu/*.cpp, each with its own key; and since upstream 4 the
+    game's rows, game/menu/rows.c, of which this game shows those host/kirby_menu_rows.c keeps)"""
     menu = read("gpu", "vk", "vk_menu.cpp")
     special = dict((field, key) for field, key in
                    re.findall(r'if \(r\.value == &opts\.(\w+)\) return "([a-z_0-9]+)";',
@@ -45,6 +46,9 @@ def menu_keys():
         field = re.fullmatch(r"&opts\.(\w+)", row.get("value", ""))
         if field and "key" in row:
             keys[row["key"].strip('"')] = field.group(1) in hidden
+    kept = set(re.findall(r'"([a-z_0-9]+)"', block(read("host", "kirby_menu_rows.c"), "static const char *const kirby_keys[] = {")))
+    for key in re.findall(r'\.key = "([a-z_0-9]+)"', read("game", "menu", "rows.c")):
+        keys[key] = key not in kept
     return keys
 
 
@@ -54,7 +58,8 @@ class RecompLauncherInhaleTests(unittest.TestCase):
         self.assertEqual(m["format"], 1)
         rows = menu_keys()
         self.assertIn("frame_generation", rows)
-        self.assertTrue(rows["text_speed"], "is_oot_row no longer read: Text speed is a hidden row")
+        self.assertTrue(rows["text_speed"], "game/menu/rows.c no longer read: Text speed is a hidden row")
+        self.assertFalse(rows["discord_status"], "host/kirby_menu_rows.c no longer read: Discord status is shown")
         keys = {key for setting in m["settings"] for choice in setting["choices"] for key in choice["set"]}
         self.assertTrue(keys)
         # (Compile shaders: no menu row, read by the preparation and the game, nx2/make_game.py and vk_draw.cpp compile_all)

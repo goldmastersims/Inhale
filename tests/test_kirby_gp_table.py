@@ -27,12 +27,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def fixture():
     main_c = (ROOT / "host/hos_main.c").read_text(encoding="utf-8")
-    defaults = between(main_c, "    hos_options_choose(argc, argv);\n", "        const char *protect_hearts")
-    defaults = defaults[len("    hos_options_choose(argc, argv);\n"):].rstrip()
-    if not defaults.endswith("{"):
-        raise SystemExit("host/hos_main.c: the defaults after hos_options_choose no longer end where the HOS_OOT_PROTECT_HEARTS "
-                         "block opens")
-    defaults = defaults[:-1]
+    defaults = between(main_c, "    hos_options_choose();\n", "    game_init();")
+    defaults = defaults[len("    hos_options_choose();\n"):].rstrip()
     coopmat = (ROOT / "gpu/vk/vk_coopmat.cpp").read_text(encoding="utf-8")
     wanted = block(coopmat, "int table_loads_wanted(")
     return r'''
@@ -40,7 +36,6 @@ def fixture():
 #include <cstdlib>
 #include <cstring>
 ''' + wanted + r'''
-void hos_oot_heap_test_init() {}   // (the other game's allocation test, which the defaults start: nothing here)
 static void defaults() {
 ''' + defaults + r'''
 }

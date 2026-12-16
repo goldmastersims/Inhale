@@ -79,6 +79,7 @@ pub fn hle_set(modules: &[Nso], host: &Host) -> HleSet {
         .filter(|m| m.name != "sdk" && m.name != "rtld") // (every game module: main and the subsdk* the exefs has)
         .flat_map(|m| m.symbols.iter())
         .filter(|s| !s.defined && !s.name.is_empty() && os_facing(&s.name))
+        .filter(|s| !crate::kirby::LIFTED.contains(&s.name.as_str())) // (inhale) src/kirby.rs
         .filter(|s| function.get(s.name.as_str()).copied().unwrap_or(true) && !hle.contains(&s.name))
         .map(|s| s.name.clone())
         .collect();

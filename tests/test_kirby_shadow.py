@@ -126,8 +126,8 @@ def check_source():
     menu = (ROOT / "gpu/vk/vk_menu.cpp").read_text(encoding="utf-8")
     assert "opts.shadow_res" not in block(menu, "bool is_oot_row(const Row& r) {"), \
         "is_oot_row: Shadow resolution must show for this game"
-    oot_game = block(menu, "if (id == HOS_OPT_OOT_GAME) {")
-    kirby_row = between(oot_game, "else if (r.value == &opts.shadow_res)", ";")
+    other_game = block(menu, "if (id == HOS_OPT_OOT_GAME) {")
+    kirby_row = between(other_game, "else if (r.value == &opts.shadow_res)", ";")
     assert "r.help = kShadowHelpKirby, r.hint = hn_shadow_res_kirby" in kirby_row, \
         "menu_option_set: the Shadow resolution row does not take this game's help and hints"
     help_kirby = between(menu, "const char* const kShadowHelpKirby =", "MODULE_HINTS(hn_shadow_res_kirby, 0,")

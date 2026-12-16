@@ -241,7 +241,7 @@ int pad_confirm = 0, pad_back = 1;   // (the face buttons that confirm and go ba
 int pad_paste = 3;   // (longshot: the one that pastes into a text field while it has the keyboard: menu_keys::paste)
 std::string gpu_saved_card;           // (the GPU device row's card as the options file saved it, gpu_device_id=: gpu_choice.h)
 bool gpu_card_missing = false;        // (that card is not among this run's GPUs: menu_set_gpu_count)
-// (inhale) the same where the other game's rows are hidden (oot_rows): what a preset sets of the rows left, and the Quality
+// (inhale) the same where the other game's rows are hidden (other_rows): what a preset sets of the rows left, and the Quality
 // preset's and the weak laptop row's help without the Render resolution, the Upscaler and the Shadow resolution. The rows
 // take them when the host says which game runs (menu_option_set)
 MODULE_HINTS(hn_preset_plain, 0, "Each row as you set it. Changing most rows yourself comes back to Custom.",
@@ -936,16 +936,15 @@ bool is_laptop_row(const Row& r) { return !r.value && r.tab == TAB_DEBUG && !str
 // menu_option_set): 0 hides them, here and so in the tabs' counts and the control bridge; until it says (-1: a menu built
 // alone) they all show. The microphone rows are the other game's ocarina input streams (host/nn_audio_in.c): this game
 // imports the SDK's input-stream API but no game code calls it, and the Test row is the only way a stream starts
-std::atomic<int> oot_game{-1};
-bool oot_rows() { return oot_game.load(std::memory_order_relaxed) != 0; }
+std::atomic<int> other_game{-1};
+bool other_rows() { return other_game.load(std::memory_order_relaxed) != 0; }
 bool is_oot_row(const Row& r) {
     const int* v = r.value;
     return r.cheat >= 0 || v == &opts.mic || v == &opts.microphone_gain ||
            (r.tab == TAB_AUDIO && !v && !strcmp(r.name, "Test microphone")) ||
            v == &opts.debug_tools || v == &opts.transition_autosave || v == &opts.damage_taken ||
-           v == &opts.fov || v == &opts.wide_menus || v == &opts.hud_layout ||   // (inhale: not Shadow resolution, kirby_shadow.c)
-           v == &opts.text_speed || v == &opts.text_size || v == &opts.camera_speed || v == &opts.skip_title ||
-           v == &opts.skip_opening || v == &opts.resolution || v == &opts.dlss || v == &opts.dlss_model ||
+           v == &opts.hud_layout ||   // (inhale: not Shadow resolution, kirby_shadow.c; the game's rows: host/kirby_menu_rows.c)
+           v == &opts.camera_speed || v == &opts.resolution || v == &opts.dlss || v == &opts.dlss_model ||
            v == &opts.fps_cap || v == &opts.realtime || v == &opts.disable_camera_centering ||
            // (not the Aspect ratio: this game's cameras take the screen's ratio too, host/kirby_wide.c)
            // (Frame generation by: DLSS FG makes its frames from the temporal Upscaler's picture, which only the other game has)
@@ -960,7 +959,7 @@ bool is_oot_row(const Row& r) {
            (!v && !strcmp(r.name, "Simulated turf")) ||
            (v >= &opts.pad_speaker[0] && v < &opts.pad_speaker[0] + sizeof opts.pad_speaker / sizeof *opts.pad_speaker);
 }
-// (inhale) the rows made for this game: hidden only while the other game runs (oot_game 1)
+// (inhale) the rows made for this game: hidden only while the other game runs (other_game 1)
 bool kirby_row(const Row& r) {
     return r.value == &opts.dof || r.value == &opts.scene_size || r.value == &opts.kirby_dynres ||
            r.value == &opts.centre_front || r.value == &opts.queue_order || r.value == &opts.kirby_fps ||
@@ -976,8 +975,8 @@ bool is_share_row(const Row& r) { return !r.value && r.tab == TAB_DEBUG && !strc
 bool row_shown(int i) {
     const int* v = rows[i].value;
     // (inhale: Save my pipeline list is hidden, its issue's tracker does not exist: pipeline_share.h kIssueUrl)
-    return (oot_rows() || !is_oot_row(rows[i])) && !is_share_row(rows[i]) &&
-           (!kirby_row(rows[i]) || oot_game.load(std::memory_order_relaxed) != 1) &&   // (inhale)
+    return (other_rows() || !is_oot_row(rows[i])) && !is_share_row(rows[i]) &&
+           (!kirby_row(rows[i]) || other_game.load(std::memory_order_relaxed) != 1) &&   // (inhale)
            ((rows[i].cheat < 0 && v != &opts.damage_taken) || cheats_on()) &&
            // (longshot) who makes the frames only with Frame generation on; the CRT raster only with a CRT filter
            (v != &opts.framegen_by || opts.framegen != 0) &&
@@ -1050,7 +1049,7 @@ struct EnvOverride {
     int* value;
     int saved, forced;
 };
-EnvOverride env_overrides[40];   // (inhale: 40, room for each hidden row held at its default too: oot_rows_hold)
+EnvOverride env_overrides[40];   // (inhale: 40, room for each hidden row held at its default too: other_rows_hold)
 int env_override_count = 0;
 void env_override(int* value, int v) {
     for (int i = 0; i < env_override_count; i++)
@@ -1073,7 +1072,7 @@ int saved_value(int* value) {
     return *value;
 }
 } // namespace   // (#1633: asked by the modules too, menu_module.h's "what modules ask the renderer")
-bool menu_oot_rows() { return oot_rows(); }   // (inhale) menu_module.h: a module's text for the one game or the other
+bool menu_oot_rows() { return other_rows(); }   // (inhale) menu_module.h: a module's text for the one game or the other
 /// The menu set the row (the player or a preset): its value is saved from now on, even where it is the
 /// one the environment forced
 void env_release(const int* value) {
@@ -1674,11 +1673,11 @@ const Control controls[] = {{HOS_SW_A, "A"}, {HOS_SW_B, "B"}, {HOS_SW_X, "X"}, {
                             {HOS_KEY_TOGGLE_HUD, "Toggle HUD"}};
 constexpr int kControls = sizeof controls / sizeof controls[0];   // (then "Reset to defaults")
 // (inhale) the controls the page lists, then "Reset to defaults": all of them, or without the ocarina's notes and Toggle HUD,
-// the table's last, when the game that runs is not theirs (oot_rows; Toggle HUD hides the other game's HUD alone:
+// the table's last, when the game that runs is not theirs (other_rows; Toggle HUD hides the other game's HUD alone:
 // host/hos_wide_ui.c hos_gameplay_hud_screen)
 int controls_shown() {
     int n = kControls;
-    while (!oot_rows() && n > 0 && ((controls[n - 1].button >= HOS_KEY_OC_NOTE_L && controls[n - 1].button <= HOS_KEY_OC_NOTE_X) ||
+    while (!other_rows() && n > 0 && ((controls[n - 1].button >= HOS_KEY_OC_NOTE_L && controls[n - 1].button <= HOS_KEY_OC_NOTE_X) ||
                                     controls[n - 1].button == HOS_KEY_TOGGLE_HUD)) n--;
     return n;
 }
@@ -3031,7 +3030,7 @@ void draw_controls(ui::Ctx& c) {
                              "selected input and Delete clears it. Confirming a conflict removes the previous binding. "
                              "The game's button icons follow after a restart.";
     const char* hint = page_row ? (page_row->hint ? page_row->hint(*page_row->value, -1) : nullptr)
-                       : !oot_rows() ? "Gamepad: the D-pad moves, A binds, B goes back."   // (inhale: no note rows to speak of)
+                       : !other_rows() ? "Gamepad: the D-pad moves, A binds, B goes back."   // (inhale: no note rows to speak of)
                                 : "Gamepad: the D-pad moves, A binds, B goes back. Ocarina note keys are only notes while "
                                   "the ocarina waits for one; away from it they do their other jobs.";
     float bottom = std::min(c.h - c.safe, bar_top) - 10 * s;   // (the rows end above the prompts)
@@ -4748,7 +4747,7 @@ bool fps_take(int64_t now, int64_t shown, int64_t game, int64_t* next, int64_t* 
 // (the game's) and the control bridge's menu_setting and menu_setting_set (its own thread). Recursive: a setter reached from
 // inside menu_tick's frame on the same thread does not lock itself out
 std::recursive_mutex menu_mu;
-// (inhale) While the other game's rows are hidden (oot_rows), what they set is held at its default, the value of a file
+// (inhale) While the other game's rows are hidden (other_rows), what they set is held at its default, the value of a file
 // without the row: the player can neither see nor undo a saved one there, and a few still reach this game (a frame rate cap
 // of 30 is half speed without the other game's time step; an Upscaler chosen moves the textures' LOD bias). For this run
 // only, as the environment's switches (env_override): save() goes on writing the file's own value, which is the other
@@ -4756,7 +4755,7 @@ std::recursive_mutex menu_mu;
 // longer one of these rows, host/kirby_wide.c). A restart row held is what the run started with, so no restart is asked for it. Called when the
 // host says which game runs, before the first frame, and again at each of the replay's windows (menu_hold_oot_rows): a
 // preset chosen since sets the Upscaler and the Render resolution among its rows
-void oot_rows_hold() {
+void other_rows_hold() {
     static const Options defaults{};
     for (Row& r : rows) {
         if (!r.value || !is_oot_row(r) || r.value == &opts.ultrawide) continue;
@@ -4777,9 +4776,9 @@ void oot_rows_hold() {
     if (opts.hdr == 2) env_override(&opts.hdr, 1);
 }
 bool menu_hold_oot_rows() {
-    if (oot_rows()) return false;
+    if (other_rows()) return false;
     std::lock_guard lk(menu_mu);
-    oot_rows_hold();
+    other_rows_hold();
     return true;
 }
 
@@ -4805,8 +4804,8 @@ static void menu_output_rebuilt(uint32_t width, uint32_t height) {
 }
 
 void menu_option_set(int id, int value) {
-    if (id == HOS_OPT_OOT_GAME) {   // (inhale: which game runs, once, before the first frame: row_shown's oot_rows)
-        oot_game.store(value != 0, std::memory_order_relaxed);
+    if (id == HOS_OPT_OOT_GAME) {   // (inhale: which game runs, once, before the first frame: row_shown's other_rows)
+        other_game.store(value != 0, std::memory_order_relaxed);
         if (value) return;
         std::lock_guard lk(menu_mu);
         for (Row& r : rows) {   // (the help that spoke of the rows now hidden)
@@ -4819,7 +4818,7 @@ void menu_option_set(int id, int value) {
             else if (r.value == &opts.hdr_contrast)
                 r.help = kHdrContrastHelpKirby;
         }
-        oot_rows_hold();
+        other_rows_hold();
         return;
     }
     if (id == HOS_OPT_SHADOW_RES) {   // (inhale: the size host/kirby_shadow.c applied, the row's start value for its restart)
@@ -5417,7 +5416,7 @@ void menu_tick() {
     }
     const bool home_debug = !comparing && press[15] && (!open_now.load() || (quick_debug && page == 0));
     // (inhale: not where the other game's rows are hidden: the tools' overlay would open empty)
-    if ((press[17] || home_debug) && oot_rows() && !editing && !listening && !debug_warning && page != 5) {
+    if ((press[17] || home_debug) && other_rows() && !editing && !listening && !debug_warning && page != 5) {
         if (home_debug) press[15] = false;
         if (open_now.load() && quick_debug && page == 0) press[5] = true;
         else {

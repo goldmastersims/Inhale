@@ -304,6 +304,11 @@ fn prepare(o: &Options, r: &Reporter) -> Result<Prepared> {
     } else {
         None
     };
+    if !renderer {
+        // (inhale) the fonts for the game's own unit too (plan.rs, host/kirby_hle.c), when the renderer is not built
+        let fonts = generated::fonts_cpp(&o.root.join("third_party/fonts/libertinus"))?;
+        generated::write(&l.made.join("ui_fonts.cpp"), fonts.as_bytes())?;
+    }
 
     // ---- the compilers, and the plan
     let mut compilers = HashMap::new();

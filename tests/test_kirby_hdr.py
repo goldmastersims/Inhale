@@ -11,7 +11,7 @@ This checks, with no game and no GPU:
   UNORM format and not called sRGB; a UNORM picture and Native's RGB10A2 one are read as they were;
 - what the HDR pass makes of mid grey (sRGB 0.5) through that view: hdr_encode.comp's sRGB decode, once, about 0.214 of
   the paper white;
-- the rows (is_oot_row, env_override, saved_value, oot_rows_hold and menu_option_set's HOS_OPT_OOT_GAME branch, cut out by
+- the rows (is_oot_row, env_override, saved_value, other_rows_hold and menu_option_set's HOS_OPT_OOT_GAME branch, cut out by
   their text): with this game the HDR row stops at Expanded, a saved Native is held at Expanded for the run (the file keeps
   its value), the tone mapper is held at Vanilla, and the HDR and HDR contrast rows take help that does not speak of
   Native; with the other game all of it is as it was.
@@ -107,7 +107,7 @@ const char* const kPresetHelpPlain = "";
 const char* const kLaptopHelpPlain = "";
 const char* const kShadowHelpKirby = "";
 bool is_laptop_row(const Row&) { return false; }
-std::atomic<int> oot_game{-1};
+std::atomic<int> other_game{-1};
 /* ACTUAL */
 void option_set(int id, int value) { /* BRANCH */ }
 #define CHECK(name, cond) do { if (!(cond)) { std::printf("FAIL: %s (line %d)\n", name, __LINE__); return 1; } } while (0)
@@ -139,7 +139,7 @@ int run(int game) {
     opts.hdr = 0;   // (Off chosen in the menu: the player's from now on)
     CHECK("this game: Off chosen is saved as Off", saved_value(&opts.hdr) == 0);
     opts.hdr = 1;
-    oot_rows_hold();   // (again, at the replay's next window: Expanded stays the player's)
+    other_rows_hold();   // (again, at the replay's next window: Expanded stays the player's)
     CHECK("this game: Expanded chosen stays Expanded", opts.hdr == 1 && saved_value(&opts.hdr) == 1);
     return 0;
 }
@@ -202,8 +202,8 @@ def check_rows(cxx, tmp):
         between(menu, "struct EnvOverride {", "/// The value save() writes"),
         block(menu, "int saved_value(int* value) {"),
         block(menu, "bool env_holds(const int* value) {"),
-        block(menu, "void oot_rows_hold() {"),
-        "bool oot_rows() { return oot_game.load(std::memory_order_relaxed) != 0; }",
+        block(menu, "void other_rows_hold() {"),
+        "bool other_rows() { return other_game.load(std::memory_order_relaxed) != 0; }",
     ])
     branch = block(menu, "if (id == HOS_OPT_OOT_GAME) {")
     fields = sorted(set(re.findall(r"opts\.(\w+)", actual + branch)) | {"hdr", "hdr_contrast", "hdr_tonemap"})

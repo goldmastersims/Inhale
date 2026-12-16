@@ -15,6 +15,7 @@
 
 pub mod checks;
 pub mod disk;
+pub mod kirby; // (inhale) this fork's game: src/kirby.rs
 mod le;
 pub mod mod_layout;
 pub mod nso;

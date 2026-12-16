@@ -82,7 +82,7 @@ bool host_screen_size(uint32_t*, uint32_t*) { return false; }
 std::string monitor_shape() { return {}; }
 int ultrawide_read = 1, aspect_started = -1;
 bool aspect_follows_host(int) { return false; }
-bool oot_rows() { return true; }   // (inhale: which game's rows, menu_oot_rows: not what this checks)
+bool other_rows() { return true; }   // (inhale: which game's rows, menu_oot_rows: not what this checks)
 // (the game's rows' values, game/menu/rows.c: Skip opening's alone is read by the overrides, HOS_SKIP_OPENING)
 static int skip_opening_value;
 int* menu_game_value(int id) { return id == HOS_OPT_SKIP_OPENING ? &skip_opening_value : nullptr; }

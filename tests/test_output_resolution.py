@@ -60,7 +60,7 @@ bool host_screen_size(uint32_t* w, uint32_t* h) {
 namespace mkwvk {
 int up_now = 0;   // (the Upscaler shown: 0 the game's own, 1 DLSS, 2 DLAA)
 int upscaler() { return up_now; }
-bool oot_now = true;   // (inhale: the other game runs, vk_menu.cpp oot_rows; false: this fork's game)
+bool oot_now = true;   // (inhale: the other game runs, vk_menu.cpp other_rows; false: this fork's game)
 bool menu_oot_rows() { return oot_now; }
 }
 #include "gpu/vk/upscaler_rows.h"

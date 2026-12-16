@@ -144,6 +144,8 @@ pub struct Npdm {
     pub core: u8,
     /// The program id (0 without an ACI0).
     pub program_id: u64,
+    /// (inhale) The system resource size (+0x14): not 0 turns on the SDK's virtual address memory (host/hos_svc.c).
+    pub system_resource_size: u64,
 }
 
 impl Npdm {
@@ -159,7 +161,14 @@ impl Npdm {
             (Some(b"ACI0"), Some(id)) => u64::from_le_bytes(id.try_into().expect("8 bytes")),
             _ => 0,
         };
-        Ok(Npdm { stack: u64::from(u32_at(0x1C).unwrap_or(0)), priority: b[0xE], core: b[0xF], program_id })
+        let system_resource_size = u64::from(u32_at(0x14).unwrap_or(0)); // (inhale)
+        Ok(Npdm {
+            stack: u64::from(u32_at(0x1C).unwrap_or(0)),
+            priority: b[0xE],
+            core: b[0xF],
+            program_id,
+            system_resource_size,
+        })
     }
 }
 
@@ -190,6 +199,8 @@ pub fn image_c(image: &Image, npdm: &Npdm) -> String {
     let _ = writeln!(s, "const uint64_t hos_entry_nnMain = {:#x}ULL;", ex("nnMain"));
     let _ = writeln!(s, "const uint64_t hos_program_id = {:#x}ULL;", npdm.program_id);
     let _ = writeln!(s, "const char hos_main_build_id[] = \"{}\";", main.map(|m| m.build_id.as_str()).unwrap_or(""));
+    // (inhale) svcGetInfo 16's total: main.npdm's (host/hos_svc.c)
+    let _ = writeln!(s, "const uint64_t hos_system_resource_size = {:#x}ULL;", npdm.system_resource_size);
     match main {
         Some(m) => {
             let ro = m.segments.iter().find(|s| s.name == ".rodata").map(|s| s.addr).unwrap_or(m.base + m.size);

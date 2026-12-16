@@ -32,7 +32,7 @@ def main():
     missing = [name for name, hidden in rows if not hidden]
     if missing:
         raise SystemExit("FAIL: the menu shows for this game: " + ", ".join(missing))
-    if "oot_rows() || !is_oot_row(rows[i])" not in function(menu, "bool row_shown(int i) {"):
+    if "other_rows() || !is_oot_row(rows[i])" not in function(menu, "bool row_shown(int i) {"):
         raise SystemExit("FAIL: row_shown no longer hides is_oot_row's rows")
     print("mic rows: hidden for this game")
 

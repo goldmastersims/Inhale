@@ -9,7 +9,8 @@ use build_core::{Error, IoContext, Result};
 use std::path::Path;
 
 /// The build of the game the patches, the site tables and the profiles were made for (main's build id, its start).
-pub const SUPPORTED_BUILD: &str = "e0f3ccfa";
+/// (inhale) this fork's game's (src/kirby.rs): upstream's e0f3ccfa is not built here, its code kept for its build alone
+pub const SUPPORTED_BUILD: &str = crate::kirby::BUILD;
 
 /// Every module of an exefs is one the builder can read: an NSO (main.npdm aside, and a `.part` an unpack left).
 pub fn check_modules(exefs: &Path) -> Result<()> {
@@ -319,7 +320,7 @@ mod tests {
         // (the synthetic main's id is e0 and zeros: not the supported build)
         let e = check_supported_build(&d).unwrap_err();
         assert_eq!(e.code(), "unsupported_build");
-        assert_eq!(e.to_string(), "This is build e0000000. Inhale supports build e0f3ccfa.");
+        assert_eq!(e.to_string(), "This is build e0000000. Inhale supports build 395fc326."); // (inhale)
         assert_eq!(exefs_problem(&d).as_deref(), Some("another build of the game"));
         check_build_in(&d, &["e000"]).unwrap();
         assert_eq!(check_build_in(&d, &["e0f3", "e1"]).unwrap_err().code(), "unsupported_build");

@@ -319,8 +319,7 @@ pub fn plan(i: &Inputs) -> Result<Plan> {
         let cc = &tc.cc;
         if st.tracy {
             p.notes.push(
-                "the game: with the Tracy profiler's client (INHALE_TRACY: 127.0.0.1 only, a developer's build)"
-                    .into(),
+                "the game: with the Tracy profiler's client (INHALE_TRACY: 127.0.0.1 only, a developer's build)".into(),
             );
             let mut f = base.clone();
             f.extend(s(&["-std=c++17", "-O2", "-g0", "-DNDEBUG", "-Wno-everything"]));
@@ -338,6 +337,20 @@ pub fn plan(i: &Inputs) -> Result<Plan> {
             u.third_party = false; // (Tracy builds are a developer's: not in the release's set)
             p.units.push(u);
         }
+        // (inhale) the console's built-in fonts, which this game waits for at boot (nn::pl, host/kirby_hle.c): the bundled
+        // Libertinus (the renderer's ui_fonts.cpp) in the program too, since the renderer does not export its copy.
+        // Compiled as C (the file is valid C too), so the names are the plain ones under every ABI
+        let mut ff = tc.target.clone();
+        ff.extend(s(&["-O0", "-g0", "-w", "-x", "c"]));
+        p.units.push(unit(
+            "ui_fonts.cpp (game)".into(),
+            Module::Game,
+            Kind::Generated,
+            cc,
+            l.made.join("ui_fonts.cpp"),
+            "host_ui_fonts.o",
+            ff,
+        ));
         // (libopus 1.5.2: nn::codec's Opus decoder, host/nn_codec.c)
         let opus = l.r("third_party/opus");
         let mut of = [tc.target.clone(), tp_cpu.clone()].concat();
@@ -654,7 +667,7 @@ fn plan_renderer(i: &Inputs, p: &mut Plan, tracy_flags: &[String], _dirs: &[Path
         "-DIMGUI_DISABLE_DEMO_WINDOWS",
         "-DIMGUI_DISABLE_DEBUG_TOOLS",
     ]));
-    let imgui_users = ["vk_imgui.cpp", "vk_menu.cpp", "reshade.cpp"];
+    let imgui_users = ["vk_imgui.cpp", "vk_menu.cpp", "reshade.cpp", "kirby_swkbd.cpp"]; // (inhale: the keyboard's overlay)
     let vu = |name: String, kind, cc: &Path, src: PathBuf, obj: String, flags: Vec<String>, tp: bool| Unit {
         name,
         module: Module::Renderer,

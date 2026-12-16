@@ -59,6 +59,7 @@ uint64_t nvn_tex_level_offset(const nvn_texdesc *d, unsigned level);
 int nvn_fmt_bpb(int format, int *bw, int *bh);
 int nvn_depth_minus_w(void);
 int nvn_origin_lower_left(void);
+const GameMenuRow *kirby_game_menu_rows(int *count);   /* (inhale) host/kirby_menu_rows.c */
 int hos_gpu_pools(uint64_t (*out)[2], int max);
 uint32_t hos_gpu_maps_generation(void);
 uint32_t nvn_vmap_generation(void);
@@ -526,7 +527,7 @@ static const MkwVkHost vk_host = {
     NULL,
 #endif
     host_romfs_read, host_romfs_free,   /* (version 46, inhale: the RomFS through host/romfs.h; 47: its only way) */
-    game_menu_rows,   /* (version 48, inhale: the game's Insert menu rows, game/menu/) */
+    kirby_game_menu_rows,   /* (version 48, inhale: the game's Insert menu rows, game/menu/; (inhale) this game's of them: host/kirby_menu_rows.c) */
     nvn_origin_lower_left,
 };
 

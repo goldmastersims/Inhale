@@ -55,8 +55,9 @@ def main():
         top, rest = path.split("\\", 1)
         if top not in staged:
             failures.append("inhale.nsi names %s, not under a folder build.sh stages" % path)
-        elif top == "gui" and not (ROOT / "packaging" / ("icons" if rest.endswith((".ico", ".png")) else "gui") / rest).is_file():
-            failures.append("inhale.nsi names gui\\%s, which packaging/ does not have" % rest)
+        # (the icons are the builder's, assets/inhale.ico and .png: build.sh copies them into gui/)
+        elif top == "gui" and not ((ROOT / "assets" / rest) if rest.endswith((".ico", ".png")) else (ROOT / "packaging/gui" / rest)).is_file():
+            failures.append("inhale.nsi names gui\\%s, which the tree does not have" % rest)
         elif top == "python" and rest not in ("pythonw.exe", "python.exe"):
             failures.append("inhale.nsi names python\\%s" % rest)
     # (the hot list every package carries: function names only, f_<guest address>, as nx2/lift.py reads A64_HOT_FUNCS)

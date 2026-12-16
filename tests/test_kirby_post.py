@@ -67,7 +67,7 @@ def main():
     assert "int dof = 1;" in (ROOT / "gpu/vk/vk_menu.h").read_text(encoding="utf-8")
     assert "bool kirby_row(const Row& r) {\n    return r.value == &opts.dof ||" in menu
     shown = block(menu, "bool row_shown(int i) {")
-    assert "(!kirby_row(rows[i]) || oot_game.load(std::memory_order_relaxed) != 1)" in shown, \
+    assert "(!kirby_row(rows[i]) || other_game.load(std::memory_order_relaxed) != 1)" in shown, \
         "row_shown: the Depth of field row is not hidden for the other game"
     assert "v == &opts.dof" not in block(menu, "bool is_oot_row(const Row& r) {"), "the row must not be one of the other game's"
 

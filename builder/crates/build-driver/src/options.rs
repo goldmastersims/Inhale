@@ -31,7 +31,8 @@ impl GameSource {
         }
         if path.is_dir() {
             let (romfs, exefs) = (path.join("romfs"), path.join("exefs"));
-            if romfs.is_dir() && exefs.is_dir() {
+            // (inhale) or an exefs and this game's aoc/ alone: its romfs is empty, and a dump of it may have none
+            if exefs.is_dir() && (romfs.is_dir() || game_files::kirby::data_romfs(&path).is_some()) {
                 return Ok(GameSource::Folder { romfs, exefs });
             }
             return Err(Error::player(

@@ -355,7 +355,7 @@ const char* hn_ultrawide(int v, int variant) {
         "The game's own shape.",
         "Wider than 16:9: the camera sees more at the sides. The HUD and menus keep the middle 16:9.",
         "Narrower than 16:9: the picture keeps its height, and the HUD fills its width.",
-        // (inhale) this fork's game stretches its HUD and menus with the picture (host/kirby_wide.c), told by oot_rows()
+        // (inhale) this fork's game stretches its HUD and menus with the picture (host/kirby_wide.c), told by other_rows()
         "Your monitor's own shape: the picture fills it. The HUD and menus are stretched with it.",
         "Wider than 16:9: the camera sees more at the sides. The HUD and menus are stretched with the picture."};
     if (variant >= 0) return variant < (int)std::size(t) ? t[variant] : nullptr;

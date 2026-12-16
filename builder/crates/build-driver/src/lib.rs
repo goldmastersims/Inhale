@@ -22,6 +22,7 @@ pub mod channel;
 pub mod clashes;
 pub mod folder;
 pub mod hle;
+pub mod kirby; // (inhale) this fork's game: src/kirby.rs
 pub mod layout;
 pub mod log;
 pub mod modhook;

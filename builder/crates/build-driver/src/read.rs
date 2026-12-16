@@ -91,7 +91,13 @@ impl GameFiles for ReadStage {
                     r.log("romfs: the index is of this .nup, made by these rules: kept");
                 }
                 let index = romfs::Index::open(&staging.join(romfs::INDEX_FILE))?;
-                checks::check_game_romfs(&checks::Romfs::Index(&index), &format!("Your .nup file {}", p.display()))?;
+                // (inhale) this game's files are data titles, unpacked into the game folder's aoc/ (src/kirby.rs)
+                if !crate::kirby::place_nup(&n, out, r)? {
+                    checks::check_game_romfs(
+                        &checks::Romfs::Index(&index),
+                        &format!("Your .nup file {}", p.display()),
+                    )?;
+                }
                 let note = staging.join(checks::DAMAGED_NOTE);
                 if done.stand_ins.is_empty() {
                     fsx::remove_file(&note)?;
@@ -118,6 +124,10 @@ impl GameFiles for ReadStage {
                 })
             }
             GameSource::Folder { romfs: from, .. } => {
+                // (inhale) this game's files are a data title's: the dump's aoc/ (src/kirby.rs)
+                if let Some(placed) = crate::kirby::place_dump(from.parent().unwrap_or(from), out, staging, &own, r)? {
+                    return Ok(placed);
+                }
                 checks::check_romfs_folder(from)?;
                 checks::refuse_dump_links(from)?;
                 // (a folder's romfs: no index read over it, staged or in the game folder, where it goes at the swap)

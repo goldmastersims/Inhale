@@ -51,8 +51,8 @@ static int env_on(const char *n) { const char *e = getenv(n); return e && *e && 
 static void *hos_guest_range(uint64_t a, uint64_t n) { (void)n; return GP(a); }
 static int hos_commit(uint64_t a, uint64_t n) { (void)a; (void)n; return 1; }
 int hos_mods_romfs(const char *rel, char *out, size_t cap) { (void)rel; (void)out; (void)cap; return 0; }
-int hos_mods_dir_extras(const char *rel, const char *base_dir, void (*fn)(void *, const char *, int, uint64_t), void *arg) {
-    (void)rel; (void)base_dir; (void)fn; (void)arg; return 0;
+int hos_mods_dir_extras(const char *rel, int all, void (*fn)(void *, const char *, int, uint64_t), void *arg) {
+    (void)rel; (void)all; (void)fn; (void)arg; return 0;
 }
 int hos_blank_cached_icon(const char *guest, const char *host) { (void)guest; (void)host; return 0; }
 int hos_ultrawide_redirect(const char *guest, char *out, size_t cap) { (void)guest; (void)out; (void)cap; return 0; }
@@ -62,6 +62,13 @@ void kirby_read_done(const char *guest, int64_t off, uint8_t *buf, uint64_t n) {
 
 MAIN = r'''
 #include <sys/stat.h>
+/* (no RomFS here: the save's paths never reach it) */
+int hos_romfs_stat(const char *rel, uint64_t *size) { (void)rel; (void)size; return 0; }
+int hos_romfs_list(const char *rel, HosRomfsVisit fn, void *arg) { (void)rel; (void)fn; (void)arg; return 0; }
+HosRomfsFile *hos_romfs_open(const char *rel) { (void)rel; return NULL; }
+uint64_t hos_romfs_file_size(const HosRomfsFile *f) { (void)f; return 0; }
+int64_t hos_romfs_file_read(HosRomfsFile *f, uint64_t off, void *buf, uint64_t n) { (void)f; (void)off; (void)buf; (void)n; return -1; }
+void hos_romfs_file_close(HosRomfsFile *f) { (void)f; }
 #define CHECK(x) do { if (!(x)) { fprintf(stderr, "FAIL:%d %s\n", __LINE__, #x); return 1; } } while (0)
 #define UID "00000000000000020000000000000001"
 static int file_says(const char *path, const char *want) {
@@ -129,7 +136,7 @@ def main():
         src = tmp / "fixture.c"   # (beside the stand-in hos.h, so that nn_fs.c's #include "hos.h" finds it)
         src.write_text(fs + "\n" + block(kirby, "HLE(_ZN2nn2fs14CommitSaveDataEPKc)") + "\n" + MAIN, encoding="utf-8")
         exe = tmp / "fixture"
-        subprocess.run([args.cc, "-std=gnu11", "-I", str(tmp), "-I", str(ROOT / "host/posix"), "-Wno-unused-function",
+        subprocess.run([args.cc, "-std=gnu11", "-I", str(tmp), "-I", str(ROOT / "host"), "-I", str(ROOT / "host/posix"), "-Wno-unused-function",
                         str(src), str(ROOT / "host/posix/win32_posix.c"), "-o", str(exe), "-pthread"], check=True)
         user = tmp / "user"
         user.mkdir()

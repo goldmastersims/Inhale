@@ -40,7 +40,7 @@
 #include "oot_area_names.h"
 #include "oot_heart_containers.h"
 
-#define INHALE_DISCORD_APP_ID_DEFAULT "1570559772111933578"   /* (the Inhale application's id, digits) */
+#define INHALE_DISCORD_APP_ID_DEFAULT ""   /* (inhale) this fork has no Discord application: no id, the thread stays idle */
 
 void hos_log(const char *fmt, ...);
 int rx_option(int id, int otherwise);

@@ -23,7 +23,7 @@ const NAME: u32 = 5;
 /// The names as the games write them, by title id: a .nup's names are fit for a file name (its dumper drops what
 /// Windows refuses in one, so the colon of the name the game shows is gone).
 fn known_name(id: u64) -> Option<&'static str> {
-    (id == 0x0400_4860_24DE_C000).then_some("The Legend of Zelda: Ocarina of Time")
+    (id == 0x0400_4860_24DE_C000).then_some("The Legend of Zelda: Ocarina of Time").or(crate::kirby::known_name(id)) // (inhale)
 }
 
 /// A title's metadata records, by kind (the first of each); what does not parse ends the list.

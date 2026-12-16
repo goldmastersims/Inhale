@@ -503,7 +503,9 @@ impl Nup {
     /// The title `want` names (its index, version or title id), or the newest (the update over the base).
     pub fn pick_title(&self, want: Option<&str>) -> Result<&Title> {
         let Some(want) = want else {
-            return Ok(self.titles.iter().max_by_key(|t| t.version).unwrap_or(&self.titles[0]));
+            // (inhale) of the titles with code: a data title (src/kirby.rs) has none, and may be the newer
+            let code = self.titles.iter().filter(|t| !crate::kirby::is_data_title(t));
+            return Ok(code.max_by_key(|t| t.version).unwrap_or(&self.titles[0]));
         };
         self.titles
             .iter()

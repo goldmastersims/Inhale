@@ -42,6 +42,9 @@ pub const MADE: [&str; 5] =
 
 /// The game's romfs: the staged index, else the game folder's linked folder.
 fn open(at: &AssetPlaces<'_>) -> Result<Box<dyn Romfs>> {
+    if let Some(data) = crate::kirby::aoc_romfs(at.out) {
+        return Ok(Box::new(Folder::new(&data)?)); // (inhale) this game's files, a data title's (src/kirby.rs)
+    }
     let idx = at.into.join(INDEX_FILE);
     if idx.is_file() {
         let head = std::fs::read(&idx).map_err(|e| Error::io(&idx, e))?;
