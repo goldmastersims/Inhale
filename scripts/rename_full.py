@@ -34,7 +34,7 @@ the name sort under the new one, and a build that runs cargo without --locked wo
 A length written after a string that holds the name, as in memcpy(path + n, "<name>_env.txt", 17) or
 strstr(line, "] <name> ") ... at + 11), follows the string's new length (LENGTH): the two names are not as long as
 each other. So does a Rust slice's end before a byte string in the same statement, as in
-&b[..19] != b"<name> running 1\0" (SLICE).
+&b[..19] != b"<name> running 1\0" or f[0x428..0x433].copy_from_slice(b"<name>\0") (SLICE).
 
 Tracked and untracked files are both covered (ignored ones are not). A tracked file is renamed with `git mv`, which
 stages the rename and nothing else. Standard library and git only.
@@ -77,8 +77,9 @@ CASES = {OLD: NEW, OLD.capitalize(): NEW.capitalize(), OLD.upper(): NEW.upper()}
 # (a string, then in the same statement the first number that ends an argument or a sum before a closing bracket: taken
 # for the string's length where it is that length, with or without the end's zero)
 LENGTH = re.compile(r'"((?:[^"\\\n]|\\.)*)"([^;"\n]*?[,+]\s*)(\d+)(?=\s*\))')
-# (a Rust slice [..n], then in the same statement a byte string of n characters: n is taken for its length)
-SLICE = re.compile(r'\[\.\.(\d+)\]([^;"\n]*?)b"((?:[^"\\\n]|\\.)*)"')
+# (a Rust slice [..n] or [a..n], a and n decimal or hex, then in the same statement a byte string of n - a characters: n
+# is taken for its end)
+SLICE = re.compile(r'\[(0x[0-9A-Fa-f]+|\d+)?\.\.(0x[0-9A-Fa-f]+|\d+)\]([^;"\n]*?)b"((?:[^"\\\n]|\\.)*)"')
 
 
 LOCK = "Cargo.lock"
@@ -144,12 +145,19 @@ def map_text(text, count=None):
         return '"%s"%s%d' % (old, m.group(2), int(m.group(3)) - (len(old) - len(new)))
 
     def slice_end(m):
-        old, new = m.group(3), RULE.sub(one_quiet, m.group(3))
-        if new == old or int(m.group(1)) != len(re.sub(r"\\.", "x", old)):
+        old, new = m.group(4), RULE.sub(one_quiet, m.group(4))
+        start, end = int(m.group(1) or "0", 0), int(m.group(2), 0)
+        if new == old or end - start != len(re.sub(r"\\.", "x", old)):
             return m.group(0)
         if count is not None:
             count["a length after a string"] += 1
-        return '[..%d]%sb"%s"' % (int(m.group(1)) - (len(old) - len(new)), m.group(2), old)
+        end -= len(old) - len(new)
+        written = m.group(2)
+        if written.startswith("0x"):
+            written = "0x%x" % end if written[2:] == written[2:].lower() else "0x%X" % end
+        else:
+            written = "%d" % end
+        return '[%s..%s]%sb"%s"' % (m.group(1) or "", written, m.group(3), old)
 
     def one_quiet(m):
         if m.group("keep"):

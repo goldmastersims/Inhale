@@ -62,6 +62,10 @@ TEXTS = [
     # and a Rust slice's end before a byte string of that length (crash/src/store.rs reads the run's marker so)
     (r'if &b[..19] != b"Longshot running 1\0" {', r'if &b[..17] != b"Inhale running 1\0" {'),
     (r'b[..19].copy_from_slice(b"Longshot running 1\0");', r'b[..17].copy_from_slice(b"Inhale running 1\0");'),
+    # with a start, in hex (build-driver/src/sources.rs writes a PE string table so), and not when it is not the length
+    (r'f[0x428..0x431].copy_from_slice(b"longshot\0");', r'f[0x428..0x42f].copy_from_slice(b"inhale\0");'),
+    (r'f[3..12].copy_from_slice(b"longshot\0");', r'f[3..10].copy_from_slice(b"inhale\0");'),
+    (r'f[0..12].copy_from_slice(b"longshot\0");', r'f[0..12].copy_from_slice(b"inhale\0");'),
     # the marks on Longshot's changes: they say whose change it is
     ("/* (longshot) the Longshot log */", "/* (longshot) the Inhale log */"),
     ("// (longshot-amd) a second scratch", "// (longshot-amd) a second scratch"),
