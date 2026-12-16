@@ -26,7 +26,7 @@ fn the_command_zips_the_checkout_s_recomplauncher_json() {
     let zip = Path::new(String::from_utf8(out.stdout).unwrap().trim()).to_path_buf();
     assert_eq!(zip, d.join("inhale-builder-v3.2.0-linux-x64-recomplauncher.zip"));
     let bytes = std::fs::read(&zip).unwrap();
-    let json = std::fs::read(checkout.join("recomplauncher.json")).unwrap();
+    let json = std::fs::read(checkout.join("packaging/recomplauncher.json")).unwrap(); // (inhale) this fork's (PROVENANCE.md)
     // (a stored zip: each member's name and bytes as they are)
     let has = |what: &[u8]| bytes.windows(what.len()).any(|w| w == what);
     assert!(has(b"Inhale.x86_64") && has(b"the program"), "the program players start");

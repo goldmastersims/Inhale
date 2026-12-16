@@ -6,7 +6,7 @@
   "inputs": [
     {
       "id": "game",
-      "label": "Your copy of Kirby and the Forgotten Land, Nintendo Switch 2 Edition + Star-Crossed World (build 395fc326): the .nup file, or the folder that holds its extracted exefs and aoc folders.",
+      "label": "Your copy of Kirby and the Forgotten Land, Nintendo Switch 2 Edition + Star-Crossed World (build 395fc326): the .nup file, or the folder that holds its extracted exefs and aoc folders. The game reads it where it is: keep it there.",
       "role": "game",
       "formats": [
         {
@@ -23,27 +23,37 @@
   ],
   "start": {
     "program": [
-      "Inhale-x86_64.AppImage",
-      "Inhale.exe"
+      "Inhale.exe",
+      "Inhale.x86_64"
     ],
     "args": [
-      "--play",
-      "{install}/Inhale"
+      "--profile",
+      "{config}/Inhale"
     ]
   },
   "prepare": {
     "program": [
-      "Inhale-x86_64.AppImage",
-      "Inhale.exe"
+      "Inhale.exe",
+      "Inhale.x86_64"
     ],
     "args": [
-      "--cli",
-      "--prepare",
-      "--game={input:game}",
-      "--out",
-      "{install}/Inhale"
+      "build",
+      "--game",
+      "{input:game}",
+      "--profile",
+      "{config}/Inhale",
+      "--output",
+      "recomplauncher"
+    ],
+    "done": [
+      "{install}/builds/default/inhale_build.json"
     ],
     "label": "Building the game from your copy (a few minutes with 12 to 16 cores, longer with fewer)"
+  },
+  "exit_codes": {
+    "120": "Inhale isn't built yet. Set it up with Easy Setup on the game's page, which builds it from your copy of the game.",
+    "121": "Inhale couldn't build or update the game, or start it. The reason is in builds/default/logs/inhale_update.log in the game's folder.",
+    "123": "Inhale is already running for this profile. Close the game, or wait for its build to end, then start it again."
   },
   "config": [
     {
@@ -51,33 +61,42 @@
       "format": "ini",
       "file": [
         {
-          "path": "{install}/Inhale/inhale_options.ini"
+          "path": "{config}/Inhale/settings.ini"
         }
       ]
     }
   ],
   "saves": [
-    "{local}/inhale",
-    "{install}/Inhale/user"
+    "{config}/Inhale/saves/save",
+    "{install}/Inhale/user/save",
+    "{local}/inhale/save"
   ],
   "folders": {
     "saves": [
       {
-        "path": "{install}/Inhale/user",
-        "if": "{install}/Inhale/user"
+        "path": "{config}/Inhale/saves/save",
+        "if": "{config}/Inhale/saves/save"
       },
       {
-        "path": "{local}/inhale"
+        "path": "{install}/Inhale/user/save",
+        "if": "{install}/Inhale/user/save"
+      },
+      {
+        "path": "{local}/inhale/save",
+        "if": "{local}/inhale/save"
+      },
+      {
+        "path": "{config}/Inhale/saves"
       }
     ],
     "game": [
       {
-        "path": "{install}/Inhale"
+        "path": "{install}/builds/default"
       }
     ],
     "logs": [
       {
-        "path": "{install}/Inhale/logs"
+        "path": "{install}/builds/default/logs"
       }
     ]
   },

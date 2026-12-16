@@ -592,7 +592,7 @@ fn run_parsed(a: &Args) -> Result<(), String> {
             rd::files(&f, &Net::curl(), &mut say)
         }
         "recomplauncher" => {
-            let manifest = checkout(a.one("--root"))?.join("recomplauncher.json");
+            let manifest = checkout(a.one("--root"))?.join("packaging/recomplauncher.json"); // (inhale) this fork's (PROVENANCE.md)
             let to = recomplauncher(Path::new(&a.words[0]), a.one("--out").map(Path::new), &manifest)?;
             console::stdout(format_args!("{}", to.display()));
             Ok(())
@@ -745,7 +745,7 @@ mod tests {
         // (tests/test_recomplauncher_json.py's, which checked the Python this replaces)
         let d = scratch("recomplauncher");
         let checkout = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
-        let manifest = checkout.join("recomplauncher.json");
+        let manifest = checkout.join("packaging/recomplauncher.json"); // (inhale) this fork's (PROVENANCE.md)
         for (platform, exe) in rd::PLATFORMS {
             let full = d.join(format!("inhale-builder-v3.2.0-{platform}{exe}"));
             let program = if exe.is_empty() { b"the program".to_vec() } else { fake_pe(3) };

@@ -1432,7 +1432,8 @@ mod tests {
     /// tick of its options at once, and says RecompLauncher's progress lines.
     #[test]
     fn recomplauncher_s_build_step_is_a_command_line_it_takes() {
-        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../recomplauncher.json");
+        // (inhale) this fork's manifest, packaging/recomplauncher.json (PROVENANCE.md: upstream's root one is left out)
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../packaging/recomplauncher.json");
         let m: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
         let fill = |v: &serde_json::Value| -> Vec<String> {
             v.as_array()
@@ -1445,13 +1446,15 @@ mod tests {
                 .collect()
         };
         let mut line = fill(&m["prepare"]["args"]);
-        for o in m["prepare"]["options"].as_array().unwrap() {
+        let none = Vec::new(); // (inhale) this fork's manifest offers no upscaler ticks
+        let options = m["prepare"]["options"].as_array().unwrap_or(&none);
+        for o in options {
             line.extend(fill(&o["args"]));
         }
         let a = parse(&line, false).ok().unwrap_or_else(|| panic!("{line:?} is not taken"));
         assert_eq!((a.command.as_str(), a.profile.as_deref()), ("build", Some("/c/Inhale")));
         assert_eq!(format(&a), Format::Lines);
-        assert_eq!(a.upscalers.map(|u| u.len()), Some(m["prepare"]["options"].as_array().unwrap().len()));
+        assert_eq!(a.upscalers.map_or(0, |u| u.len()), options.len()); // (inhale) none given, none taken
         let programs: Vec<&str> =
             m["prepare"]["program"].as_array().unwrap().iter().map(|p| p.as_str().unwrap()).collect();
         assert_eq!(programs, play::NAMES, "the names the release's zip holds it by");
