@@ -50,6 +50,10 @@ TEXTS = [
     # the repository itself: stays
     ("upstream: https://%s.git" % UP, "upstream: https://%s.git" % UP),
     ('REMOTE = "%s"' % UP.lower(), 'REMOTE = "%s"' % UP.lower()),
+    # upstream's mod repository's list, a real address: whole (a repository list elsewhere follows the rename)
+    ('url: "https://git.magicbean.dev/MagicBeanDev/LongshotMods/raw/branch/main/longshot-repo.json",',
+     'url: "https://git.magicbean.dev/MagicBeanDev/LongshotMods/raw/branch/main/longshot-repo.json",'),
+    ('"https://site.example/longshot-repo.json"', '"https://site.example/inhale-repo.json"'),
     # the name beside it is still renamed, and a length after a string follows the string
     ('longshot_log("Open %s/issues");' % UP, 'inhale_log("Open %s/issues");' % NEW),
     ('memcpy(p, "%s/issues", %d)' % (UP, len(UP) + 7), 'memcpy(p, "%s/issues", %d)' % (NEW, len(NEW) + 7)),

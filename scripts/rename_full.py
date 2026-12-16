@@ -22,7 +22,8 @@ Kept as they are:
     the code it took from others and to the renderer's interface: they say whose change it is, and they stay true; and
     such a mark escaped in a check's regular expression, so the check still finds it;
   - the two variables the vendored a64-kit reads by name;
-  - upstream's repository, the issues and pull requests a comment names, and launcher issue references.
+  - upstream's repository, the address of its mod repository's list, the issues and pull requests a comment names,
+    and launcher issue references.
 Two spans have an answer of their own. The window's application id, which is under upstream's domain (FIXED). And
 upstream's tracker where the program shows it or opens it (TRACKER): in a text for the player, which has no
 `https://` before it, in a link that starts a string, and in a link that opens a new report. It becomes a host that
@@ -55,6 +56,7 @@ KEEP_TEXT = [r"\(longshot(?=[):, -])",                      # the marks on upstr
              r"\(version \d+, longshot\)",                  # the same on a member of the renderer's interface
              r"\\\(version \d+, longshot\\\)",              # that mark in a check's regular expression
              r"LONGSHOT_MINGW", r"LONGSHOT_LIGHT_PASSES",   # read by third_party/a64-kit
+             r"(?i:magicbeandev/longshotmods/raw/branch/main/longshot-repo\.json)",   # upstream's mod repository's list
              r"(?i:magicbeandev/longshot)",                 # upstream's repository and tracker
              r"LongshotLauncher#\d+"]                       # an issue of upstream's launcher
 # (whole spans with an answer of their own. The window's application id is under upstream's domain, and this fork has
