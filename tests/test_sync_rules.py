@@ -13,7 +13,9 @@ made here: no clone of Longshot, no game.
     stand-in nx2/oot_patches.py is not, nor a file Longshot removed and this fork changed; the names Longshot's
     file gained that the stand-in lacks are found;
   - the paths a sync takes: Longshot 4's builder, game side and Rust workspace, and none of its brand art or the
-    other game's assets.
+    other game's assets;
+  - the Rust workspace's lock file put back in cargo's order after the rename (packages and dependencies, versions by
+    number).
 
     python -I -B tests/test_sync_rules.py
 """
@@ -124,8 +126,21 @@ def main():
     for path in ("assets/longshot.png", "assets/longshot.ico", "assets/branding/longshot-hero.png",
                  "assets/pipeline_states/README.md", "assets/profiles/guest.profile.xz", "assets/saves/a.sav"):
         assert not taken(path), "a sync takes %s" % path
+    # (the lock file back in cargo's order: a crate with the name sorts under the new one, and its dependencies too)
+    lock = ('version = 4\n\n[[package]]\nname = "image"\nversion = "0.10.0"\n\n[[package]]\nname = "image"\n'
+            'version = "0.9.1"\n\n[[package]]\nname = "longshot-builder"\nversion = "0.1.0"\ndependencies = [\n'
+            ' "image 0.10.0",\n "image 0.9.1",\n "longshot-game",\n "lz4",\n]\n\n[[package]]\nname = "longshot-game"\n'
+            'version = "0.1.0"\n\n[[package]]\nname = "lz4"\nversion = "1.0.0"\n')
+    want = ('version = 4\n\n[[package]]\nname = "image"\nversion = "0.9.1"\n\n[[package]]\nname = "image"\n'
+            'version = "0.10.0"\n\n[[package]]\nname = "inhale-builder"\nversion = "0.1.0"\ndependencies = [\n'
+            ' "image 0.9.1",\n "image 0.10.0",\n "inhale-game",\n "lz4",\n]\n\n[[package]]\nname = "inhale-game"\n'
+            'version = "0.1.0"\n\n[[package]]\nname = "lz4"\nversion = "1.0.0"\n')
+    got = rename_full.map_bytes("Cargo.lock", lock.encode()).decode()
+    assert got == want, got
+    assert rename_full.map_bytes("Cargo.lock", got.encode()).decode() == want
+    assert rename_full.map_bytes("game/x.lock", lock.encode()).decode() == rename_full.map_text(lock)   # (that file alone)
     folder_rename()
-    print("sync rules: %d texts through the rename, twice; what a sync applies; the stand-in's missing names; the paths it takes; a folder renamed" % len(TEXTS))
+    print("sync rules: %d texts through the rename, twice; what a sync applies; the stand-in's missing names; the paths it takes; the lock file's order; a folder renamed" % len(TEXTS))
 
 
 if __name__ == "__main__":

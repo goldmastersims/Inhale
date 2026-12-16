@@ -2298,6 +2298,44 @@ dependencies = [
 ]
 
 [[package]]
+name = "inhale-builder"
+version = "0.1.0"
+dependencies = [
+ "a64",
+ "build-assets",
+ "build-compile",
+ "build-core",
+ "build-driver",
+ "cfg",
+ "crash",
+ "crc32fast",
+ "edits",
+ "flate2",
+ "game-files",
+ "image 0.1.0",
+ "lift",
+ "llvm",
+ "lzma-rs",
+ "mir",
+ "passes",
+ "profile",
+ "release",
+ "serde",
+ "serde_json",
+ "sha2",
+ "sites",
+ "steam",
+ "ui",
+]
+
+[[package]]
+name = "inhale-rs"
+version = "0.1.0"
+dependencies = [
+ "oot",
+]
+
+[[package]]
 name = "itertools"
 version = "0.13.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2552,44 +2590,6 @@ name = "log"
 version = "0.4.35"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
-
-[[package]]
-name = "inhale-builder"
-version = "0.1.0"
-dependencies = [
- "a64",
- "build-assets",
- "build-compile",
- "build-core",
- "build-driver",
- "cfg",
- "crash",
- "crc32fast",
- "edits",
- "flate2",
- "game-files",
- "image 0.1.0",
- "lift",
- "llvm",
- "lzma-rs",
- "mir",
- "passes",
- "profile",
- "release",
- "serde",
- "serde_json",
- "sha2",
- "sites",
- "steam",
- "ui",
-]
-
-[[package]]
-name = "inhale-rs"
-version = "0.1.0"
-dependencies = [
- "oot",
-]
 
 [[package]]
 name = "lyon_algorithms"

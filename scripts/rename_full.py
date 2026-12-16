@@ -28,6 +28,9 @@ Two spans have an answer of their own. The window's application id, which is und
 upstream's tracker where the program shows it or opens it (TRACKER): in a text for the player, which has no
 `https://` before it, in a link that starts a string, and in a link that opens a new report. It becomes a host that
 never resolves: this fork has no tracker, and its problems are not upstream's to receive.
+The Rust workspace's lock file (Cargo.lock) is put back in cargo's order after the rename (sort_lock): the crates with
+the name sort under the new one, and a build that runs cargo without --locked would write it again in that order.
+
 A length written after a string that holds the name, as in memcpy(path + n, "<name>_env.txt", 17) or
 strstr(line, "] <name> ") ... at + 11), follows the string's new length (LENGTH): the two names are not as long as
 each other.
@@ -73,6 +76,36 @@ CASES = {OLD: NEW, OLD.capitalize(): NEW.capitalize(), OLD.upper(): NEW.upper()}
 # (a string, then in the same statement the first number that ends an argument or a sum before a closing bracket: taken
 # for the string's length where it is that length, with or without the end's zero)
 LENGTH = re.compile(r'"((?:[^"\\\n]|\\.)*)"([^;"\n]*?[,+]\s*)(\d+)(?=\s*\))')
+
+
+LOCK = "Cargo.lock"
+
+
+def _version_key(version):
+    return [(0, int(p)) if p.isdigit() else (1, p) for p in re.split(r"[.+-]", version)]
+
+
+def _dependency_key(line):
+    """A lock's dependency entry, `"name"` or `"name version"` or `"name version (source)"`: by name, then version"""
+    words = line.strip().rstrip(",").strip('"').split(" ")
+    return words[0], _version_key(words[1]) if len(words) > 1 else []
+
+
+def sort_lock(text):
+    """A Cargo.lock's packages sorted as cargo writes them, by name then version, and each one's dependencies the same"""
+    head, *blocks = text.split("\n[[package]]\n")
+
+    def dependencies(m):
+        entries = sorted((line for line in m.group(2).split("\n") if line.strip()), key=_dependency_key)
+        return m.group(1) + "\n".join(entries) + "\n" + m.group(3)
+
+    def package_key(block):
+        name = re.search(r'^name = "([^"]*)"', block, re.M)
+        version = re.search(r'^version = "([^"]*)"', block, re.M)
+        return (name.group(1) if name else "", _version_key(version.group(1)) if version else [])
+    blocks = sorted((re.sub(r"(dependencies = \[\n)(.*?\n)(\])", dependencies, b, flags=re.S) for b in blocks),
+                    key=package_key)
+    return "\n[[package]]\n".join([head] + blocks)
 
 
 def kept_file(path):
@@ -124,9 +157,10 @@ def map_bytes(path, data):
     if kept_file(path) or b"\0" in data:
         return data
     try:
-        return map_text(data.decode("utf-8")).encode("utf-8")
+        text = map_text(data.decode("utf-8"))
     except UnicodeDecodeError:
         return data
+    return (sort_lock(text) if path == LOCK else text).encode("utf-8")
 
 
 def git_files(*args):
@@ -148,7 +182,7 @@ def main():
             continue
         with open(full, "rb") as f:
             data = f.read()
-        if RULE.search(path) or re.search(OLD.encode(), data, re.I):
+        if RULE.search(path) or re.search(OLD.encode(), data, re.I) or path == LOCK:
             try:
                 text = None if b"\0" in data else data.decode("utf-8")
             except UnicodeDecodeError:
@@ -157,7 +191,8 @@ def main():
                 if re.search(OLD.encode(), data, re.I):
                     not_text.append(path)
             else:
-                new = map_text(text, count).encode("utf-8")
+                new = map_text(text, count)
+                new = (sort_lock(new) if path == LOCK else new).encode("utf-8")
                 if new != data:
                     changed.append(path)
                     if a.write:
