@@ -70,6 +70,10 @@ impl Assets for FinishAssets {
     }
 
     fn prompts(&self, at: &AssetPlaces<'_>, r: &Reporter) -> Result<()> {
+        if let Some(data) = crate::kirby::aoc_romfs(at.out) {
+            // (inhale) this game's button icons (build-assets src/kirby/prompts.rs)
+            return build_assets::kirby::prompts::make(&data, at.root, &at.into.join("prompts"), at.work, r);
+        }
         with(at, |f| f.prompts(r))
     }
 

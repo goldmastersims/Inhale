@@ -70,6 +70,11 @@ impl Icons {
         Ok(Icons { outlines, upem: f64::from(f.units_per_em()) })
     }
 
+    /// (inhale) Icons of glyphs found elsewhere, one a selector: this game's keyboard face (src/kirby/prompts.rs).
+    pub(crate) fn of(outlines: Vec<Option<Outline>>, upem: f64) -> Icons {
+        Icons { outlines, upem }
+    }
+
     /// Whether the face has an icon for pad input `pad` (a number of [`PADS`]).
     pub fn has(&self, pad: usize) -> bool {
         self.outlines[pad].is_some()
