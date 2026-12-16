@@ -1,6 +1,7 @@
-"""The builder window's parser of nx2/make_game.py's output (packaging/gui/protocol.py): every @@ form and the plain "shaders
-were not prepared" line become the right event, and the @@ forms make_game.py's docstring lists are exactly the ones the
-parser knows, so a change of the protocol upstream fails here instead of showing as log lines in the window.
+"""The builder window's parser of inhale-builder's `--output json` events (packaging/gui/protocol.py): each event it
+shows becomes the right one, a line of another event, another version or no JSON is a log line, and the events it reads
+are ones docs/dev/reference/build-events.md lists, so an event upstream renames fails here instead of showing as a log
+line in the window.
 
     python -I -B tests/test_packaging_protocol.py
 """
@@ -12,23 +13,28 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "packaging" / "gui"))
 import protocol  # noqa: E402
 
+UNIT = '{"v":1,"type":"unit","name":"lifted_7101a2c0.ll","seconds":41.2,"result":"compiled"}'
 CASES = [
-    ("@@stage lift Translating the code", ("stage", ("lift", "Translating the code"))),
-    ("@@progress 0.25", ("progress", 0.25)),
-    ("@@progress 1.7", ("progress", 1.0)),
-    ("@@plan 12 340", ("plan", (12, 340))),
-    ("@@file lifted_0012.c 41.5 new", ("file", ("lifted_0012.c", 41.5, "new"))),
-    ("@@eta 610", ("eta", 610.0)),
-    ("@@times 2400 1800 2500", ("times", (2400.0, 1800.0, 2500.0))),
-    ("@@times 2400 1800 -1", ("times", (2400.0, 1800.0, None))),
-    ("@@check ok Kirby, version 1.0.0 (395fc326)", ("check", (True, "Kirby, version 1.0.0 (395fc326)"))),
-    ("@@check bad This is not the right game", ("check", (False, "This is not the right game"))),
-    ("@@done /home/p/Games/Inhale", ("done", "/home/p/Games/Inhale")),
-    ("@@error The disk is full.\n", ("error", "The disk is full.")),
-    ("the shaders were not prepared now (no GPU): the game prepares them at its first start",
-     ("not_prepared", "the shaders were not prepared now (no GPU): the game prepares them at its first start")),
+    ('{"v":1,"type":"stage","stage":"compile","text":"Compiling the game"}', ("stage", ("compile", "Compiling the game"))),
+    ('{"v":1,"type":"progress","stage":"compile","fraction":0.5,"overall":0.565}', ("progress", 0.565)),
+    ('{"v":1,"type":"progress","stage":"shaders","fraction":0.5,"overall":1.7}', ("progress", 1.0)),
+    ('{"v":1,"type":"build_progress","fraction":0.4,"seconds":610}', ("eta", 610.0)),
+    ('{"v":1,"type":"build_progress","fraction":0.1,"seconds":0}', ("eta", 0.0)),
+    ('{"v":1,"type":"eta","seconds":90.5}', ("eta", 90.5)),
+    ('{"v":1,"type":"check","ok":true,"build":"395fc326","text":"supported (build 395fc326)"}',
+     ("check", (True, "supported (build 395fc326)"))),
+    ('{"v":1,"type":"check","ok":false,"build":"e0000000","text":"This is build e0000000."}',
+     ("check", (False, "This is build e0000000."))),
+    ('{"v":1,"type":"warning","code":"slow_disk","text":"The disk is slow."}', ("warning", "The disk is slow.")),
+    ('{"v":1,"type":"error","code":"disk_full","text":"The disk is full."}\n', ("error", "The disk is full.")),
+    ('{"v":1,"type":"done","folder":"/v/builds/default","seconds":812.0,"compile_seconds":530.4,"previous_seconds":null}',
+     ("done", "/v/builds/default")),
+    ('{"v":1,"type":"log","text":"compiling 3 of 40","level":"info"}', ("log", "compiling 3 of 40")),
+    (UNIT, ("log", UNIT)),
+    ('{"v":2,"type":"done","folder":"/x"}', ("log", '{"v":2,"type":"done","folder":"/x"}')),
+    ('{"v":1,"type":"check","ok":"yes","text":"t"}', ("check", (False, "t"))),
     ("compiling 3 of 40", ("log", "compiling 3 of 40")),
-    ("@@whatever 1", ("log", "@@whatever 1")),
+    ("[1, 2]", ("log", "[1, 2]")),
 ]
 
 
@@ -38,15 +44,13 @@ def main():
         got = protocol.parse(line)
         if got != want:
             failures.append("parse(%r) = %r, expected %r" % (line, got, want))
-    doc = (ROOT / "nx2" / "make_game.py").read_text(encoding="utf-8").split('"""')[1]
-    listed = tuple(re.findall(r"^\s+@@(\w+) ", doc, re.M))
-    if listed != protocol.KINDS:
-        failures.append("make_game.py's docstring lists %s; protocol.KINDS is %s: teach packaging/gui/protocol.py the change"
-                        % (listed, protocol.KINDS))
-    src = (ROOT / "nx2" / "make_game.py").read_text(encoding="utf-8")
-    m = re.search(r'^NOT_PREPARED = "([^"]+)"', src, re.M)
-    if not m or m.group(1) != protocol.NOT_PREPARED:
-        failures.append("make_game.py's NOT_PREPARED is %r, protocol.NOT_PREPARED %r" % (m and m.group(1), protocol.NOT_PREPARED))
+    doc = (ROOT / "docs" / "dev" / "reference" / "build-events.md").read_text(encoding="utf-8")
+    listed = set(re.findall(r"^\| `(\w+)` \|", doc, re.M))
+    missing = [k for k in protocol.KINDS if k not in listed]
+    if missing:
+        failures.append("build-events.md lists no %s: teach packaging/gui/protocol.py the change" % missing)
+    if not re.search(r'Every event has `"v"` \(the format\'s version, now `%d`\)' % protocol.VERSION, doc):
+        failures.append("build-events.md's version is not protocol.VERSION %d" % protocol.VERSION)
     for f in failures:
         print("FAIL:", f)
     print("%d cases, %d failures" % (len(CASES), len(failures)))
