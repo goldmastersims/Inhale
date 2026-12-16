@@ -77,8 +77,9 @@ jobs:
 
   rust:
     # (upstream's Rust workspace, from upstream 4 on: the builder's crates and inhale-rs, as upstream's "rust" job runs
-    # them. Until a sync brings Cargo.toml the job says so and passes. Rust is tools.lock's version, the one upstream's
-    # mise.toml pins too, through the runner's rustup, which checks what it downloads against the release's manifest.
+    # them. Until a sync brings Cargo.toml the job says so and passes. Rust is scripts/renhdrum.py's RUST_VERSION, the
+    # one upstream's mise.toml pins too (its pins test checks the two), through the runner's rustup, which checks what it
+    # downloads against the release's manifest.
     # build-compile's compile_link test needs clang and ld.lld, a64's llvm_mc test llvm-mc)
     name: Rust workspace (cargo test)
     runs-on: ubuntu-24.04
@@ -100,7 +101,7 @@ jobs:
             echo "present=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          rust=$(awk '$1 == "tool" && $2 == "rust" { print $3; exit }' tools.lock)
+          rust=$(sed -n 's/^RUST_VERSION = "\([0-9.]*\)"$/\1/p' scripts/renhdrum.py)
           test -n "$rust"
           rustup toolchain install "$rust" --profile minimal --component rustfmt,clippy
           rustup default "$rust"
@@ -113,8 +114,10 @@ jobs:
           command -v llvm-mc > /dev/null || sudo ln -sf "$(find /usr/lib -path '/usr/lib/llvm-*/bin/llvm-mc' | sort -V | tail -1)" /usr/bin/llvm-mc
       - name: cargo test
         if: steps.rust.outputs.present == 'true'
-        # (modtool apart: it runs the game's crates on host-sys's fake host, which one invocation would unify into the
-        # game's crates, as upstream's job says)
+        # (modtool apart, once a sync brings it: it runs the game's crates on host-sys's fake host, which one invocation
+        # would unify into the game's crates, as upstream's job says)
         run: |
           cargo test --workspace --exclude modtool --locked
-          cargo test -p modtool --locked
+          if grep -q '"name":"modtool"' <<< "$(cargo metadata --format-version 1 --no-deps --locked)"; then
+            cargo test -p modtool --locked
+          fi

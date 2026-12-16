@@ -202,8 +202,7 @@ fn defender_read_only_and_explained() {
     let cache = Path::new(r"C:\Games\Inhale\cache");
     let off = Defender { present: true, realtime_off: true, exclusions: None };
     assert_eq!(defender_check(&off, cache).status, "ok");
-    let excluded =
-        Defender { present: true, realtime_off: false, exclusions: Some(vec![r"c:\games\inhale\".into()]) };
+    let excluded = Defender { present: true, realtime_off: false, exclusions: Some(vec![r"c:\games\inhale\".into()]) };
     assert_eq!(defender_check(&excluded, cache).status, "ok");
     let other = Defender { present: true, realtime_off: false, exclusions: Some(vec![r"C:\Games\Long".into()]) };
     let c = defender_check(&other, cache);

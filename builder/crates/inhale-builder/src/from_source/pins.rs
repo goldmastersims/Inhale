@@ -199,9 +199,7 @@ mod tests {
         let p = rust_pins(&text).unwrap();
         assert_eq!(p.for_host(false).unwrap().len(), 3);
         assert_eq!(p.for_host(true).unwrap().len(), 3);
-        let mise = std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../mise.toml"))
-            .unwrap();
-        assert_eq!(mise_rust(&mise), Some(p.version), "mise.toml and scripts/renhdrum.py pin one Rust");
+        // (inhale) no mise.toml here (PROVENANCE.md): CI installs scripts/renhdrum.py's Rust itself
     }
 
     #[test]

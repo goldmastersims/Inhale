@@ -472,9 +472,7 @@ fn third_party_objects(src: &Path, fs: &Path, cache: &Path, jobs: usize, r: &Rep
         .stderr(std::process::Stdio::piped());
     for (k, _) in std::env::vars_os() {
         let k = k.to_string_lossy();
-        if k.starts_with("RX_")
-            || k.starts_with("A64_")
-            || (k.starts_with("INHALE_") && !k.starts_with("INHALE_MEM_"))
+        if k.starts_with("RX_") || k.starts_with("A64_") || (k.starts_with("INHALE_") && !k.starts_with("INHALE_MEM_"))
         {
             c.env_remove(&*k);
         }

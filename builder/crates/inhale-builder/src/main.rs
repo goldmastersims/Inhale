@@ -975,10 +975,7 @@ fn main() -> ExitCode {
             Some(c) => build_driver::set_flag("INHALE_CACHE", c),
             None => {
                 return usage_error(
-                    format!(
-                        "the folder {} is not named in Unicode: move Inhale to a folder that is",
-                        cache.display()
-                    ),
+                    format!("the folder {} is not named in Unicode: move Inhale to a folder that is", cache.display()),
                     false,
                 );
             }
@@ -1154,11 +1151,7 @@ mod tests {
         let f = args("build --game g --out o --cache c --ngx-sdk n --builder-exe b").ok().unwrap().flags;
         assert_eq!(
             f,
-            [
-                ("INHALE_CACHE", "c".to_string()),
-                ("INHALE_NGX_SDK", "n".into()),
-                ("INHALE_BUILDER_EXE", "b".into())
-            ]
+            [("INHALE_CACHE", "c".to_string()), ("INHALE_NGX_SDK", "n".into()), ("INHALE_BUILDER_EXE", "b".into())]
         );
         assert!(args("build --game g --out o --cache").is_err(), "a value");
         let g = |s: &str| args(s).ok().unwrap().guest_profile;

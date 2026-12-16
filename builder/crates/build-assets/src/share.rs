@@ -231,7 +231,7 @@ fn version_text(folder: &Path, log: &[String]) -> String {
         if let Some(i) = line.find("inhale ")
             && (i == 0 || !line.as_bytes()[i - 1].is_ascii_alphanumeric())
         {
-            let rest = &line[i + 9..];
+            let rest = &line[i + "inhale ".len()..]; // (inhale) the name's length, not upstream's (9)
             let word: String = rest.chars().take_while(|c| !c.is_whitespace()).collect();
             if word.is_empty() {
                 continue;

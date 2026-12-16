@@ -477,7 +477,7 @@ pub fn options(version: &Path, profile: &Path, p: &Profile, builder: &str) -> Re
 
 // ---- play
 
-/// What [`play`] asks of the program around it: the update and the game's start (longshot-builder's play.rs, a
+/// What [`play`] asks of the program around it: the update and the game's start (inhale-builder's play.rs, a
 /// test's).
 pub trait Host {
     /// The update with options `o`, for reason `why`: the error's text when it stopped.
@@ -853,8 +853,7 @@ mod tests {
             places[..3],
             [PathBuf::from("/v/Inhale/user"), "/v/game/user".into(), "/v/builds/default/user".into()]
         );
-        let last =
-            if cfg!(windows) { Path::new("C:\\A").join("Inhale") } else { "/home/p/.local/share/inhale".into() };
+        let last = if cfg!(windows) { Path::new("C:\\A").join("Inhale") } else { "/home/p/.local/share/inhale".into() };
         assert_eq!(places[3], last);
         std::fs::remove_dir_all(&d).unwrap();
     }

@@ -65,6 +65,9 @@ for the signature only; none of its text is copied.
 - `python -I scripts/rename_full.py` ends with `0 places in 0 files, 0 files renamed`. Anything else is a name that
   arrived outside the rule: look at it, then `--write`, or fix the rule (and `tests/test_sync_rules.py`).
 - `python -I scripts/check_third_party.py`.
+- `cargo fmt --all`, then `cargo test --workspace --locked`. The rename shortens Longshot's name by two letters, so
+  rustfmt joins lines Longshot's formatting split (`tests/test_lifter.py` checks `cargo fmt --all --check`); the
+  formatted lines are this tree's, and a conflict on one is settled by taking Longshot's and formatting again.
 - `python -I -B tests/run_all.py`. Compare the failures with the run before the sync: a new one is the sync's. To
   tell Longshot's own failures from this tree's, run Longshot's suite at the same revision in a checkout under
   `work/` (`git clone -s --no-checkout ../Longshot work/up`, `git -C work/up read-tree -u --reset <rev>`, then

@@ -231,7 +231,9 @@ pub(crate) mod tests {
         assert_eq!(files.get("a.json").map(String::as_str), Some("a".repeat(64).as_str()));
         assert_eq!(files.len(), 2);
         // (another key's, changed bytes, no key, a bad line)
-        assert!(open(sums.as_bytes(), &sig, &keys(&|_| None)).unwrap_err().contains("not signed"));
+        // (inhale) another key's: no key is built in here (scripts/release_keys.json), so one of the test's own
+        let other = Key::of(*SigningKey::from_slice(&[8u8; 32]).unwrap().verifying_key());
+        assert!(open(sums.as_bytes(), &sig, &[other]).unwrap_err().contains("not signed"));
         let changed = sums.replace("a.json", "c.json");
         assert!(open(changed.as_bytes(), &sig, std::slice::from_ref(&k)).is_err());
         assert!(open(sums.as_bytes(), &sig, &[]).unwrap_err().contains("no release key"));

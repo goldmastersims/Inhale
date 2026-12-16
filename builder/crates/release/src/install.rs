@@ -252,10 +252,7 @@ pub type Patcher = dyn Fn(Vec<u8>, &Path, &Path, &Cancel) -> Result<(), String>;
 fn find_release(forge: &Forge<'_>, list: &[Listed], want: &Want) -> Result<Listed, FetchError> {
     match want {
         Want::Channel(c) => crate::forge::on_channel(list, *c).first().map(|r| (*r).clone()).ok_or_else(|| {
-            FetchError::new(
-                "no_release_on_channel",
-                format!("git.magicbean.dev has no {} release of Inhale", c.name()),
-            )
+            FetchError::new("no_release_on_channel", format!("git.magicbean.dev has no {} release of Inhale", c.name()))
         }),
         Want::Tag(t) => match list.iter().find(|r| &r.tag == t) {
             Some(r) => Ok(r.clone()),

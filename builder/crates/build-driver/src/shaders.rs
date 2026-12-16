@@ -1054,11 +1054,7 @@ mod tests {
         assert_eq!(early.finish(&r), Some(true));
         assert_eq!(std::fs::read(out.join("cache/inhale_programs.bin")).unwrap(), b"made\n");
         assert_eq!(std::fs::read(out.join("cache/inhale_pipelines.bin")).unwrap(), b"notes more\n");
-        assert_eq!(
-            std::fs::read(finish.join("cache/inhale_pipelines.bin")).unwrap(),
-            b"notes",
-            "the assets' own kept"
-        );
+        assert_eq!(std::fs::read(finish.join("cache/inhale_pipelines.bin")).unwrap(), b"notes", "the assets' own kept");
         assert!(!staging.exists(), "the staging folder let go");
         // (now the folder has its program cache: a preparation there adds to it, after the finish)
         assert!(new(true, false).is_none());

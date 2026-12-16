@@ -747,7 +747,7 @@ pub struct Record {
 /// The stamp of a game folder's last build for a profile (the record's `stamp`): each part a string compared whole.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Stamp {
-    /// The builder that made it: its release and source, or a developer's build's own (longshot-builder's main.rs).
+    /// The builder that made it: its release and source, or a developer's build's own (inhale-builder's main.rs).
     pub builder: String,
     /// The key of what of the profile decides the build: its copy and upscalers (crate::play::Profile::key).
     pub profile: String,
@@ -1030,13 +1030,9 @@ mod tests {
         let out = d.join("out");
         std::fs::create_dir_all(out.join("bin")).unwrap();
         std::fs::create_dir_all(out.join(".inhale_exefs/main")).unwrap();
-        for f in [
-            "bin/inhale.exe",
-            "bin/SDL2.dll",
-            "inhale_damaged_files.txt",
-            ".inhale_romfs.idx",
-            ".inhale_romfs.json",
-        ] {
+        for f in
+            ["bin/inhale.exe", "bin/SDL2.dll", "inhale_damaged_files.txt", ".inhale_romfs.idx", ".inhale_romfs.json"]
+        {
             std::fs::write(out.join(f), b"old").unwrap();
         }
         let mut gone = after_swap(&out, &["inhale_damaged_files.txt".into(), "../escape".into()], Default::default());

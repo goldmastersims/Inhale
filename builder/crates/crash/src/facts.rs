@@ -639,8 +639,7 @@ impl Cause {
 /// The window's text: what happened and when, why, and what Report manually (and Report automatically, when `send`)
 /// does.
 pub fn message(v: Verdict, stage: Stage, cause: Cause, send: bool) -> String {
-    let headline =
-        headline(if v == Verdict::Start { "Inhale stopped" } else { "Inhale closed unexpectedly" }, stage);
+    let headline = headline(if v == Verdict::Start { "Inhale stopped" } else { "Inhale closed unexpectedly" }, stage);
     format!(
         "{headline}.\n\nWhat went wrong: {}\n\n{}Report manually copies a report to your clipboard (the error, your PC's hardware \
          and the end of the log, with your home folder and user name taken out) and opens Inhale's issue form in your \

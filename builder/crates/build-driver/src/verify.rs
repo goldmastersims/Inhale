@@ -7,7 +7,7 @@
 //! size, else another SHA-256), or as put there. Every other file is the game's or the player's ([`USER_DATA`]: the
 //! saves, the settings, the mods, the logs, the caches the game writes), never read nor touched, or one of neither
 //! (an `extra`, said and left as it is). [`repair`] puts each damaged file back from the work folder when a copy
-//! there still has the noted bytes; what it can't is left to an update (longshot-builder's `verify --repair`), which
+//! there still has the noted bytes; what it can't is left to an update (inhale-builder's `verify --repair`), which
 //! copies in every file of the note not as it was put there.
 
 use crate::folder::{self, Noted, Record};
@@ -292,7 +292,8 @@ mod tests {
         assert!(v.intact(), "{v:?}");
         assert_eq!(v.checked, 3);
         assert!(v.extra.is_empty(), "{v:?}");
-        assert_eq!(v.excluded, ["cache/", "language.txt", "logs/", "inhale_options.ini", "mods/", "user/"]);
+        // (inhale) in this fork's names' order: the options file sorts before language.txt here
+        assert_eq!(v.excluded, ["cache/", "inhale_options.ini", "language.txt", "logs/", "mods/", "user/"]);
     }
 
     #[test]
