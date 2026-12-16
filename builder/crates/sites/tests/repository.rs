@@ -28,6 +28,13 @@ fn builds() -> Vec<String> {
     b
 }
 
+/// (inhale) A build's definitions: its own beside its locations (this fork's game's), else the shared ones.
+fn definitions_of(b: &str) -> Vec<toml::Table> {
+    let own = game().join("sites").join(b).join("sites.toml");
+    let path = if own.is_file() { own } else { game().join("sites").join("sites.toml") };
+    parse_definitions(&std::fs::read_to_string(&path).unwrap(), &path.display().to_string()).unwrap()
+}
+
 #[test]
 fn every_table_reads_and_has_its_host_lines() {
     let tables = Tables::new(game());
@@ -53,6 +60,7 @@ fn every_table_reads_and_has_its_host_lines() {
             }
         }
         // (each required definition is located in every build: load would stop otherwise; and only defined ones)
+        let defs = definitions_of(b); // (inhale) its own
         let mut want: Vec<&str> = defs
             .iter()
             .filter_map(|d| {
@@ -83,13 +91,21 @@ fn the_worker_outcome_sites_are_listed() {
     // thread, so the host refuses them a run-time handler; the lift stops on one missing or one too many)
     let tables = Tables::new(game());
     let host = tables.host().unwrap().expect("game/sites.def");
+    let mut all = std::collections::BTreeMap::new(); // (inhale) every game's lines are in the one list
     for b in builds() {
         let sites = load(&tables, &b, Some(&host)).unwrap().unwrap();
         let want: std::collections::BTreeMap<String, String> =
             sites.iter().filter(|s| s.decides_on_worker()).map(|s| (s.ident(), s.name.clone())).collect();
         assert!(!want.is_empty(), "no worker-thread outcome site in {b}: this check reads the table wrong");
-        assert_eq!(host.outcome, want, "game/sites.def's HOS_SITE_OUTCOME lines are not {b}'s outcome sites");
+        // (inhale) the lines of the sites the build's definitions have
+        let defined: Vec<String> =
+            definitions_of(&b).iter().filter_map(|d| Some(d.get("name")?.as_str()?.to_string())).collect();
+        let mine: std::collections::BTreeMap<String, String> =
+            host.outcome.iter().filter(|(_, n)| defined.contains(n)).map(|(i, n)| (i.clone(), n.clone())).collect();
+        assert_eq!(mine, want, "game/sites.def's HOS_SITE_OUTCOME lines are not {b}'s outcome sites");
+        all.extend(want);
     }
+    assert_eq!(host.outcome, all, "a HOS_SITE_OUTCOME line of no table's outcome site"); // (inhale)
     let starts = host_text().lines().filter(|l| l.starts_with("HOS_SITE_OUTCOME(")).count();
     assert_eq!(starts, host.outcome.len(), "a HOS_SITE_OUTCOME line the reader does not take, or one named twice");
 }

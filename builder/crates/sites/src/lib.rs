@@ -133,7 +133,10 @@ pub fn load(tables: &Tables, build_id: &str, host: Option<&HostList>) -> Result<
     if id.is_empty() || !locs_path.is_file() {
         return Ok(None);
     }
-    let defs_path = tables.definitions();
+    // (inhale) a build with definitions of its own (this fork's game: sites/<build id>/sites.toml) reads them in place of
+    // the shared ones, which are upstream's game's
+    let own = locs_path.with_file_name("sites.toml");
+    let defs_path = if own.is_file() { own } else { tables.definitions() };
     let (defs_shown, locs_shown) = (tables.shown(&defs_path), tables.shown(&locs_path));
     if !defs_path.is_file() {
         return Err(TableError {
@@ -146,6 +149,30 @@ pub fn load(tables: &Tables, build_id: &str, host: Option<&HostList>) -> Result<
     let defs = parse_definitions(&tables.read(&defs_path)?, &defs_shown)?;
     let locs = parse_locations(&tables.read(&locs_path)?, &locs_shown, Some(&id))?;
     Ok(Some(join(&defs, &locs, &defs_shown, &locs_shown, host.map(|h| &h.engine))?))
+}
+
+/// (inhale) The sites another table defines, whose game/sites.def lines are not this build's: every other build's own
+/// definitions (`sites/<build id>/sites.toml`, this fork's game's), and the shared ones when this build has its own.
+fn other_definitions(tables: &Tables, build_id: &str) -> Result<std::collections::BTreeSet<String>, ResolveError> {
+    let id: String = build_id.to_ascii_lowercase().chars().take(40).collect();
+    let own = tables.locations(&id).with_file_name("sites.toml");
+    let mut files: Vec<PathBuf> = std::fs::read_dir(tables.definitions().with_file_name(""))
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|e| e.path().join("sites.toml"))
+        .filter(|p| p.is_file() && *p != own)
+        .collect();
+    if own.is_file() {
+        files.push(tables.definitions());
+    }
+    let mut names = std::collections::BTreeSet::new();
+    for f in files {
+        for d in parse_definitions(&tables.read(&f)?, &tables.shown(&f))? {
+            names.extend(d.get("name").and_then(|v| v.as_str()).map(String::from));
+        }
+    }
+    Ok(names)
 }
 
 /// The build's tables read, resolved and placed, for an image and the lift's functions. `None` when the tables have no
@@ -182,6 +209,10 @@ pub fn apply(tables: &Tables, image: &Image, plan: &Plan) -> Result<Option<(Vec<
     // (the host refuses run-time callbacks on the sites its HOS_SITE_OUTCOME lines name: one missing would take one)
     let decides: std::collections::BTreeMap<String, String> =
         sites.iter().filter(|s| s.decides_on_worker()).map(|s| (s.ident(), s.name.clone())).collect();
+    // (inhale) not the lines of another game's sites: game/sites.def lists both games' (load: each its own definitions)
+    let mut host = host;
+    let others = other_definitions(tables, &build_id)?;
+    host.outcome.retain(|_, n| !others.contains(n));
     if host.outcome != decides {
         let not_in = |a: &std::collections::BTreeMap<String, String>,
                       b: &std::collections::BTreeMap<String, String>| {

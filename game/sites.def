@@ -283,3 +283,19 @@ HOS_SITE_OUTCOME(barrier_sleepOther, "barrier.sleepOther")
 HOS_SITE_OUTCOME(barrier_sleepThird, "barrier.sleepThird")
 HOS_SITE_OUTCOME(dynres_fixedPath, "dynres.fixedPath")
 HOS_SITE_OUTCOME(dynres_fixedScale, "dynres.fixedScale")
+
+/* (inhale) This fork's game, build 395fc326 (game/sites/395fc326c2e5b1651d937074f8cfd75de63184d9/sites.toml): far objects at
+   the frame rate and the cameras at the screen's ratio, game/kirby_sites.c. Only that build's table has them; the far
+   ones change the outcome on a worker thread */
+HOS_SITE_ENGINE(kirby_farStepOne, "kirby.farStepOne", kirby_site_far_never)
+HOS_SITE_ENGINE(kirby_farNotPastOne, "kirby.farNotPastOne", kirby_site_far_always)
+HOS_SITE_ENGINE(kirby_farNotPastTwo, "kirby.farNotPastTwo", kirby_site_far_always)
+HOS_SITE_ENGINE(kirby_wideBuilder, "kirby.wideBuilder", kirby_site_wide_s9)
+HOS_SITE_ENGINE(kirby_wideBuilderOther, "kirby.wideBuilderOther", kirby_site_wide_s8)
+HOS_SITE_ENGINE(kirby_wideFrame, "kirby.wideFrame", kirby_site_wide_s0)
+HOS_SITE_ENGINE(kirby_wideFrustum, "kirby.wideFrustum", kirby_site_wide_s1)
+HOS_SITE_ENGINE(kirby_wideUi, "kirby.wideUi", kirby_site_wide_ui)
+HOS_SITE_ENGINE(kirby_wideEffects, "kirby.wideEffects", kirby_site_wide_effects)
+HOS_SITE_OUTCOME(kirby_farStepOne, "kirby.farStepOne")
+HOS_SITE_OUTCOME(kirby_farNotPastOne, "kirby.farNotPastOne")
+HOS_SITE_OUTCOME(kirby_farNotPastTwo, "kirby.farNotPastTwo")

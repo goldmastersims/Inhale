@@ -1,12 +1,14 @@
-"""This game's cameras at the screen's ratio (nx2/kirby_wide.py, host/kirby_wide.c), game-free.
+"""This game's cameras at the screen's ratio (host/kirby_wide.c, its hook sites' callbacks in game/kirby_sites.c), game-free.
 
 The hook: an aspect of 16:9 in the register becomes hos_wide_ratio, so the projection the game then builds (p00 = p11 /
 aspect, main+0x74dd4c) is the one measured in the game at 21:9 (0.8977 at p11 2.1445); another aspect, or a ratio of 0
-(a 16:9 screen), is left as the game made it. The install: six sites into the lifter's after-code, none for another
-build or code. Also the build id host/hos_main.c lets through (kirby_wide_ok) is the one the lift hooks.
+(a 16:9 screen), is left as the game made it. The sites: six `after` sites in the build's table
+(game/sites/395fc326.../), each at the instruction the hook was measured after, each with its game/sites.def line
+naming the callback that hands it the right register; the shared table (the other game's) has none. Also the build id
+host/hos_main.c lets through (kirby_wide_ok) is the one whose table has them.
 
 The frustum: the update levels judge an object outside the view by the planes the frustum builder (main+0x627680) makes
-from its s0 (vertical angle) and s1 (aspect). A builder shaped like the game's (the hooks the install put at its first
+from its s0 (vertical angle) and s1 (aspect). A builder shaped like the game's (the callback of the site at its first
 instruction, then the side plane from tan(angle / 2) x aspect) must see a sphere beside the 16:9 view but inside a
 32:9 one at 32:9, and not at 16:9.
 
@@ -20,23 +22,29 @@ The 2D effects (issue #20, the reporter's last shots): a script hands the effect
 (main+0x776334: x1 points at it, 4 x 4 by columns, the view after it). The title's sparkles and a button's stars take
 the layouts' orthographic 1920 x 1080 there, a deleted file's explosion their 2.5D camera, neither through the UI
 hook's place, so they were drawn over the whole 16:9 window texture and the present stretched them 2 times at 32:9.
-The C the install puts after that instruction, run on a guest memory stand-in, must scale the projection's first row
+The callback of the site after that instruction, run on a guest memory stand-in, must scale the projection's first row
 (its second on a narrower picture) as the UI hook does, write nothing else of the block and nothing at all for a world
 camera's view or on a 16:9 screen.
 
     python -I -B tests/test_kirby_wide.py [--cc gcc]
 """
 import argparse
+import re
 import subprocess
 import sys
 import tempfile
+import tomllib
 from pathlib import Path
 
 RUN_ALL_ARGS = ["--cc", "gcc"]
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "nx2"))
-import kirby_wide  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent))   # (python -I leaves the check's own folder off the path)
+from srccut import block  # noqa: E402
+
+BUILD_ID = "395fc326c2e5b1651d937074f8cfd75de63184d9"
+TABLE = ROOT / "game/sites" / BUILD_ID
+MAIN = 0x80020000   # (main's base in the lift's image: a table's f_<address> is main + the offset)
 
 FIXTURE = r'''
 #include <math.h>
@@ -50,20 +58,21 @@ void kirby_wide_aspect(uint64_t *v);
 void kirby_wide_ui(uint64_t *r0, uint64_t *r1);
 int kirby_wide_ok(void);
 typedef struct { uint64_t x[32]; uint64_t vreg[32][2]; } Ctx;
+#define A64_NOESC
 /* Guest memory from 0x5000 for the effect view's hook, and how many words it stored */
 static uint8_t guest[256];
 static int stores;
 static uint64_t recomp_load32(Ctx *c, uint64_t a) { uint32_t v; (void)c; memcpy(&v, guest + (a - 0x5000), 4); return v; }
 static void recomp_store32(Ctx *c, uint64_t a, uint32_t v) { (void)c; memcpy(guest + (a - 0x5000), &v, 4); stores++; }
-/* The lift's after-code at main+0x776334: x1 is the script's block, the projection by columns and the view after it */
-static void fx_site(Ctx *c) {
-    (void)c, (void)recomp_load32, (void)recomp_store32;
-    FX_HOOK
-}
-/* The builder's start with the lift's after-code at main+0x627680, then one side plane: visible when the sphere's
-   distance to it is under its radius */
+/* game/kirby_sites.c's callbacks of the sites after main+0x776334 (x1 the script's block, the projection by columns and
+   the view after it) and main+0x627680 */
+FX_CALLBACK
+FRUSTUM_CALLBACK
+static void fx_site(Ctx *c) { (void)FX_NAME(c); }
+/* The builder's start with its site's callback, then one side plane: visible when the sphere's distance to it is under
+   its radius */
 static int builder_sees(Ctx *c, float x, float z, float r) {
-    FRUSTUM_HOOK
+    (void)FRUSTUM_NAME(c);
     float angle, aspect;
     memcpy(&angle, &c->vreg[0][0], 4);
     memcpy(&aspect, &c->vreg[1][0], 4);
@@ -122,61 +131,46 @@ int main(int argc, char **argv) {
 '''
 
 
-class Lifter:
-    def __init__(self):
-        self.after = {}
+# (site, offset in main, the register the callback hands on: "s<n>", or the UI's rows, or the effect view's block)
+WIDE = (("kirby.wideBuilder", 0x74dc80, "vreg[9]"),       # ldr s9, [x8, #0x10]   (the builder at main+0x74dc50)
+        ("kirby.wideBuilderOther", 0x74dd80, "vreg[8]"),  # ldr s8, [x8, #0x10]   (the builder at main+0x74dd4c)
+        ("kirby.wideFrame", 0x80e20c, "vreg[0]"),         # fdiv s0, s0, s1       (c16's aspect)
+        ("kirby.wideFrustum", 0x627680, "vreg[1]"),       # adrp x8, ...          (the frustum builder's first)
+        ("kirby.wideUi", 0x85a808, "vreg[0], c->vreg[1]"),  # ld4 {v0.4s-v3.4s}, [x8]   (f_8087a75c: the camera's rows)
+        ("kirby.wideEffects", 0x776334, "x[1]"))          # ldr x1, [x9, #0x10]   (f_807962e4: the script's block)
+SITES_C = (ROOT / "game/kirby_sites.c").read_text(encoding="utf-8")
+ENGINE = dict((n, fn) for _, n, fn in re.findall(r'^HOS_SITE_ENGINE\((\w+), "([^"]+)", (\w+)\)', (ROOT / "game/sites.def").read_text(
+    encoding="utf-8"), re.M))
 
 
-class Image:
-    _base = 0x80000000
-
-    def __init__(self, words):
-        self.words = words
-
-    def word(self, a):
-        return self.words.get(a, 0)
+def callback(site):
+    """The site's callback, cut out of game/kirby_sites.c: its name and its C"""
+    name = ENGINE[site]
+    return name, block(SITES_C, "int %s(Ctx *A64_NOESC c)" % name)
 
 
-FX_AT, FX_WORD = 0x776334, 0xf9400921   # ldr x1, [x9, #0x10]   (the script's block for an effect view, as probed)
-
-
-def game_words(base):
-    """The words of the build the hooks are written for, at each site"""
-    return {**{base + off: old for off, old, _ in kirby_wide.SITES}, base + kirby_wide.UI_SITE[0]: kirby_wide.UI_SITE[1],
-            base + FX_AT: FX_WORD}
-
-
-def hook_at(off):
-    """The C the install puts after the instruction at main+off, as the fixture's statement"""
-    base = 0x80020000
-    lifter = Lifter()
-    kirby_wide.install(lifter, Image(game_words(base)), base, kirby_wide.BUILD_ID)
-    return lifter.after.get(base + off, "/* no hook */")
-
-
-def install_checks():
+def table_checks():
     bad = []
-    base = 0x80020000
-    good = game_words(base)
-    lifter = Lifter()
-    lifter.after[base + 0x74dc80] = "/* before */"
-    if kirby_wide.install(lifter, Image(good), base, kirby_wide.BUILD_ID) != 6 or len(lifter.after) != 6:
-        bad.append("install: %d sites, expected 6" % len(lifter.after))
-    if not lifter.after[base + 0x74dc80].startswith("/* before */\n"):
-        bad.append("install: the code already after main+0x74dc80 was not kept first")
-    for off, _, reg in kirby_wide.SITES:
-        if "kirby_wide_aspect(c->vreg[%d])" % reg not in lifter.after.get(base + off, ""):
-            bad.append("install: main+%#x does not hand v%d to kirby_wide_aspect" % (off, reg))
-    if "kirby_wide_ui(c->vreg[0], c->vreg[1])" not in lifter.after.get(base + kirby_wide.UI_SITE[0], ""):
-        bad.append("install: main+%#x does not hand v0 and v1 to kirby_wide_ui" % kirby_wide.UI_SITE[0])
-    if "c->x[1]" not in lifter.after.get(base + FX_AT, ""):
-        bad.append("install: main+%#x does not take the effect view's block at x1" % FX_AT)
-    for what, words, build in (("another build", good, "another"),
-                               ("another word", {**good, base + 0x80e20c: 0x1e221800}, kirby_wide.BUILD_ID),
-                               ("another word at the effect view's site", {**good, base + FX_AT: 0xf9400922}, kirby_wide.BUILD_ID)):
-        lifter = Lifter()
-        if kirby_wide.install(lifter, Image(words), base, build) != 0 or lifter.after:
-            bad.append("install: %s was hooked" % what)
+    defs = {d["name"]: d for d in tomllib.loads((TABLE / "sites.toml").read_text(encoding="utf-8"))["site"]}
+    locs = {d["name"]: d for d in tomllib.loads((TABLE / "locations.toml").read_text(encoding="utf-8"))["site"]}
+    shared = (ROOT / "game/sites/sites.toml").read_text(encoding="utf-8")
+    for site, off, reg in WIDE:
+        d, loc = defs.get(site, {}), locs.get(site, {})
+        if d.get("at") != "after":
+            bad.append("%s: not an after site in the build's table" % site)
+        at = int(loc.get("function", "f_0")[2:], 16) + loc.get("offset", 0) - MAIN if loc else None
+        if at != off:
+            bad.append("%s: at main+%s, expected main+%#x" % (site, "%#x" % at if at is not None else "nowhere", off))
+        if site not in ENGINE:
+            bad.append("%s: no HOS_SITE_ENGINE line in game/sites.def" % site)
+            continue
+        name, text = callback(site)
+        hand = "kirby_wide_ui(c->vreg[0], c->vreg[1])" if site == "kirby.wideUi" else (
+            "c->x[1]" if site == "kirby.wideEffects" else "kirby_wide_aspect(c->%s)" % reg)
+        if hand not in text:
+            bad.append("%s: %s does not hand on %s" % (site, name, reg))
+        if '"%s"' % site in shared:
+            bad.append("%s: in the shared table, which the other game's build reads" % site)
     return bad
 
 
@@ -184,12 +178,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cc", default="gcc")
     args = parser.parse_args()
-    bad = install_checks()
+    bad = table_checks()
+    if bad:
+        raise SystemExit("FAIL:\n  " + "\n  ".join(bad))
+    (fx_name, fx), (frustum_name, frustum) = callback("kirby.wideEffects"), callback("kirby.wideFrustum")
     with tempfile.TemporaryDirectory(prefix="kirby-wide-") as tmp:
         exe = Path(tmp) / "fixture.exe"
-        (Path(tmp) / "fixture.c").write_text(FIXTURE.replace("FRUSTUM_HOOK", hook_at(0x627680)).replace("FX_HOOK", hook_at(FX_AT)),
-                                             encoding="utf-8")
-        for build, ok in ((kirby_wide.BUILD_ID, "1"), ("e0f3ccfaf50065ae4ea01eb5aeb13b1a45da3348", "0")):
+        text = (FIXTURE.replace("FX_CALLBACK", fx).replace("FRUSTUM_CALLBACK", frustum).replace("FX_NAME", fx_name)
+                .replace("FRUSTUM_NAME", frustum_name))
+        (Path(tmp) / "fixture.c").write_text(text, encoding="utf-8")
+        for build, ok in ((BUILD_ID, "1"), ("e0f3ccfaf50065ae4ea01eb5aeb13b1a45da3348", "0")):
             subprocess.run([args.cc, "-std=c11", "-DBUILD=\"%s\"" % build, str(Path(tmp) / "fixture.c"),
                             str(ROOT / "host/kirby_wide.c"), "-o", str(exe), "-lm"], check=True)
             # (ratio, aspect, [16:9 exactly]) -> aspect after, p00 at p11 2.1445, the build let through, the register's top half
@@ -247,8 +245,8 @@ def main():
     if bad:
         raise SystemExit("FAIL:\n  " + "\n  ".join(bad))
     print("PASS: 16:9 cameras at 21:9, 32:9 and 16:10, others and a 16:9 screen left; the update levels' frustum as wide;"
-          " the UI and the 2D effects' views at their 16:9 shape at 32:9, 21:9, 16:10 and 4:3; 6 sites, none for another build"
-          " or code")
+          " the UI and the 2D effects' views at their 16:9 shape at 32:9, 21:9, 16:10 and 4:3; 6 sites in the build's table,"
+          " none in the shared one")
 
 
 if __name__ == "__main__":
