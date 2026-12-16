@@ -2,7 +2,8 @@
 
   - no tracked file has a game file's type (a package, a module, an archive, a movie, a sound, a save, a key file);
   - no tracked text file outside third_party/ has an en dash (U+2013) or an em dash (U+2014). The in-game menu's texts
-    are the exception: they are shown to players, in thirteen languages, and ranges and some languages use them.
+    are the exception: they are shown to players, in thirteen languages, and ranges and some languages use them. So are
+    upstream's reference pages, docs/dev/reference/, taken whole (PROVENANCE.md): a sync brings them as they are.
 
     python -I -B tests/test_hygiene.py
 
@@ -22,7 +23,7 @@ GAME_TYPES = {
 }
 EN_DASH, EM_DASH = chr(0x2013), chr(0x2014)   # (by number, so that this file has neither)
 DASHES = (EN_DASH.encode("utf-8"), EM_DASH.encode("utf-8"))
-DASH_SKIP_DIRS = ("third_party/",)
+DASH_SKIP_DIRS = ("third_party/", "docs/dev/reference/")
 DASH_ALLOWED = {"gpu/vk/menu_i18n.h", "gpu/vk/menu_i18n_inhale.h", "gpu/vk/vk_menu.cpp",
                 "gpu/vk/framegen_rows.h"}   # (the menu's Frame generation rows, out of vk_menu.cpp since upstream 6b928cb4)
 

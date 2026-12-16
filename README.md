@@ -236,13 +236,15 @@ Windows PC with 26 GB.
 
 ## Build from source
 
-For development, or to build without the packages. `Inhale-x86_64.AppImage --cli <arguments>` runs
-`nx2/make_game.py` with the AppImage's own tools, for the command line, over SSH or from a script.
+For development, or to build without the packages. The builder is `inhale-builder`, a Rust program in `builder/`
+(upstream's, with this game's steps beside it): it reads the game, translates its code to C, compiles it with the
+runtime and makes the game folder. Python is only for the checks and the development scripts.
 
 ### What you need to build
 
 - Linux, x86-64. (Windows: use the installer; building from a checkout there is Longshot's route, less tried.)
-- clang and lld, pkg-config, Python 3.12 or newer, git.
+- Rust 1.99.1 (`RUST_VERSION` in `scripts/renhdrum.py`, as CI reads it), clang and lld, pkg-config, git, and Python 3.12
+  or newer for the checks.
 - FFmpeg's development files (libavcodec, libavutil, libswscale, libswresample) and dav1d's.
 - The Vulkan, SPIR-V and Vulkan Memory Allocator headers. Distributions ship the first two; VMA is often not packaged:
   put `include/vk_mem_alloc.h` of [VMA](https://github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator) (3.1 or
@@ -252,67 +254,43 @@ For development, or to build without the packages. `Inhale-x86_64.AppImage --cli
 - To play: a GPU and driver with Vulkan 1.3 (mesh shaders not needed), the Vulkan loader, and SDL 3 (or SDL 2),
   which the game loads at run time.
 - For the checks: spirv-tools (`spirv-val`) and glslang 16.6.0.
-- About 12 GB of disk for the extracted game data, plus the build's own files under `work/`.
+- About 12 GB of disk for the extracted game data, plus the build's own files.
 
 On Arch Linux (as tested):
 
 ```
-pacman -S --needed clang lld pkgconf python git ffmpeg dav1d vulkan-headers spirv-headers vulkan-icd-loader sdl3 \
-    spirv-tools glslang
-```
-
-### Set up
-
-```
-python -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-PY=".venv/bin/python -I"
-```
-
-Tell the tools where your package is, either with the `INHALE_NUP` environment variable or by writing its path as
-the only line of `work/nup.txt` (`work/` is ignored by git):
-
-```
-mkdir -p work && printf '%s\n' "/path/to/your/package.nup" > work/nup.txt
-NUP="$(cat work/nup.txt)"
+pacman -S --needed rustup clang lld pkgconf python git ffmpeg dav1d vulkan-headers spirv-headers \
+    vulkan-icd-loader sdl3 spirv-tools glslang
+rustup toolchain install 1.99.1 && rustup default 1.99.1
 ```
 
 ### One command: a game folder
 
 ```
-$PY nx2/make_game.py --nup "$NUP" --out ~/Games/Inhale
+cargo build --release --locked -p inhale-builder
+./target/release/inhale-builder build --game /path/to/your/package.nup --out ~/Games/Inhale
 ~/Games/Inhale/inhale
 ```
 
-It unpacks the package into the folder, translates and compiles the code, and puts the program beside the data.
-From extracted folders: `--game <folder with exefs/ and aoc/>`, or `--exefs <dir> --aoc <dir>`. `--update <folder>`
-builds a folder again with newer tools from the files it keeps. Saves go to `$XDG_DATA_HOME/inhale`. The Insert key
-opens the port's own menu.
+`--game` takes the .nup, or a dump folder with `exefs/` and `aoc/<title id>/romfs` (the game's files are a data title
+of their own). The builder found in a checkout uses the checkout's sources; its work folder and caches go to
+`~/.cache/inhale-builder` unless `--work` and `--store` say otherwise. It unpacks the game's data into the game folder,
+translates and compiles the code, draws the other controllers' button icons and lists the game's shaders, and puts
+the program beside the data. Run it again to update the folder: what did not change is kept. Saves go to
+`$XDG_DATA_HOME/inhale`. The Insert key opens the port's own menu. `inhale-builder --help` lists the other commands.
 
-The rest of this page is the same work step by step, for development.
-
-### Check the tools and the package
-
-```
-$PY -B tests/run_all.py                    # the game-free checks
-$PY scripts/check_third_party.py           # third_party/ is unmodified
-$PY nx2/nup.py "$NUP"                      # list the package: a code title and a data title
-$PY nx2/nup.py "$NUP" --extract work/dump  # code to work/dump/exefs, data to work/dump/aoc/<title id>/romfs
-$PY nx2/dump.py --dump work/dump --set     # what the code is: platform, modules, build id
-```
-
-### Translate, build, run
+### Check the tools
 
 ```
-$PY nx2/lift.py                            # translate everything and report coverage
-$PY nx2/test_insn.py --per 6 --states 12   # each instruction form against Unicorn
-$PY nx2/test_leaf.py --count 3000 --states 4
-$PY nx2/lift.py --standalone --write       # write the C of the standalone program
-$PY nx2/build.py --standalone --jobs 16    # compile and link it
-work/sa/build/inhale work/sa/image/image.bin --romfs work/dump/romfs --aoc work/dump/aoc --user work/user
+python -I -B tests/run_all.py              # the game-free checks
+python -I scripts/check_third_party.py     # third_party/ is unmodified
+cargo test --workspace --locked            # the builder's own tests
+./target/release/inhale-builder check --game /path/to/your/package.nup   # is this the game and the build it needs
 ```
 
-`docs/design.md` says how far each of these gets today and which switches help when one stops.
+`inhale-builder lift`, `compile` and `dev ...` run the build's steps one at a time for development (`dev sites`
+places the hook sites of `game/sites/` in an image and says where each one is). `docs/design.md` says how far each
+gets today and which switches help when one stops.
 
 ### Following Longshot
 
