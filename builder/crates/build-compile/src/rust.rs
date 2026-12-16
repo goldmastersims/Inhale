@@ -1,4 +1,4 @@
-//! The Rust the game links: `libinhale_rs.a`, the workspace's one staticlib (longshot-rs/, over game/crates/).
+//! The Rust the game links: `libinhale_rs.a`, the workspace's one staticlib (inhale-rs/, over game/crates/).
 //!
 //! A player's build compiles no Rust: the release builds the library for each platform and carries it in the tree,
 //! `inhale-rs/prebuilt/<platform>/` with the key of the sources it was built from beside it ([`KEY_FILE`]). A tree
@@ -156,7 +156,7 @@ pub fn library(
         return Err(Error::player(
             "rust_missing",
             format!(
-                "The game's Rust (longshot-rs) has no prebuilt library for these sources ({}), and nothing here to build \
+                "The game's Rust (inhale-rs) has no prebuilt library for these sources ({}), and nothing here to build \
                  it with: in a checkout, install Rust (mise install) or set INHALE_CARGO; a release's tree carries the \
                  library, so take its sources again.",
                 &key[..12]

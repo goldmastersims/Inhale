@@ -114,7 +114,7 @@ WRITTEN_IN_PLAY = ("inhale_options.ini", "inhale_log.txt", "inhale_log.1.txt", "
                    "inhale_pipelines.bin.built.warming", "inhale_prepare_skipped", "inhale_load_start.txt",
                    "inhale_load_start.txt.waited", "inhale_pipeline_report.txt", "inhale_frames.csv",
                    "inhale_damaged_files.txt")
-# (longshot-builder's own notes in a game folder: what `update` builds the folder again from, with what it copied there
+# (inhale-builder's own notes in a game folder: what `update` builds the folder again from, with what it copied there
 # in it (its files; apart in .inhale_installed.json for an earlier builder).
 # Never a pack's change: another folder's notes name another folder's files. inhale_builder.json, inhale.json: the record's names
 # in a folder an earlier builder made)
@@ -174,7 +174,7 @@ def built_paths(paths):
 
 
 def route(paths):
-    """How a change is built: None (nothing a module or the game folder is made from) or "game" (longshot-builder)"""
+    """How a change is built: None (nothing a module or the game folder is made from) or "game" (inhale-builder)"""
     return "game" if built_paths(paths) else None
 
 
@@ -288,7 +288,7 @@ PACK_KEEPS = (GAME, RENDERER, "image.bin", "inhale_romfs.idx", "inhale_build.jso
 
 
 def store():
-    """The stores every base and pack on this PC shares (longshot-builder's --store: compile/ and lifts/), unless
+    """The stores every base and pack on this PC shares (inhale-builder's --store: compile/ and lifts/), unless
     INHALE_STORE names another: a new base compiles and lifts only what no earlier one did. In the development folder,
     beside the bases; on another drive than the bases its objects are copied instead of linked, so set INHALE_STORE to a
     folder on theirs"""
@@ -408,7 +408,7 @@ def replace_program(new, keep):
 # (`dev.py packs --json`, or INHALE_BUILD_JSON=1: inhale-builder's events as JSON lines on stdout, as it writes them, for
 # the Test Farm to read its error codes; this script's own lines go to stderr then)
 JSON = False
-# (longshot-builder's commands that take --output: every one that builds, plays or says events)
+# (inhale-builder's commands that take --output: every one that builds, plays or says events)
 OUTPUT_COMMANDS = ("build", "update", "check", "image", "index", "lift", "compile", "prepare", "share", "sources",
                    "perf-report", "stamps", "play", "verify")
 
@@ -485,7 +485,7 @@ def prepare(game, program, required=True):
     cmd = [program, "prepare", game, "--compile-shaders", folder_compile_level(game) or "most"] + output_args(True)
     try:
         code, events = run_events(cmd, game)
-    except OSError as e:   # (longshot-builder could not start)
+    except OSError as e:   # (inhale-builder could not start)
         if required:
             raise
         code, events = None, [{"type": "error", "text": str(e)}]
@@ -995,7 +995,7 @@ def add_commands(sub):
                     help="inhale-builder's events as JSON lines on stdout (the Test Farm's), this script's own lines on "
                          "stderr; also INHALE_BUILD_JSON=1")
     ap.add_argument("--no-queue", action="store_true",
-                    help="its builds (longshot-builder's compile, packs run's) run directly, not as jobs of the PC's queue; "
+                    help="its builds (inhale-builder's compile, packs run's) run directly, not as jobs of the PC's queue; "
                          "also INHALE_QUEUE=0. Directly anyway inside a job, for the Test Farm (INHALE_BUILD with "
                          "INHALE_BUILD_JSON=1) and where the queue can't be written")
     ps = ap.add_subparsers(dest="what", required=True)
@@ -1026,7 +1026,7 @@ def add_commands(sub):
     ap.set_defaults(func=command)
 
 
-RUNS_IN_TREE = ("build", "update", "lift", "compile")   # (longshot-builder's commands that take --root and --store)
+RUNS_IN_TREE = ("build", "update", "lift", "compile")   # (inhale-builder's commands that take --root and --store)
 # TODO(cache budget): inhale-builder keeps its cache and the stores it builds with (the PC's shared store among them)
 # within one budget, INHALE_CACHE_MB (12288). If the PC's shared store needs more (many trees' objects and lifts),
 # set a larger one in the build's environment for every build of the PC's store.

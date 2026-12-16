@@ -1362,7 +1362,7 @@ std::string skipped_path() { return cache_path("inhale_prepare_skipped"); }
 //   CPU is stuck on a lock, and stops at the ordinary limit on every driver),
 //   the run says where it stopped and why, leaves
 //   inhale_prepare_skipped so the game's own starts do not stop in the same place (what was not prepared is built when first
-//   drawn), and ends at once with exit status 4 (longshot-builder: "the GPU driver stopped responding"). Not through exit(): that
+//   drawn), and ends at once with exit status 4 (inhale-builder: "the GPU driver stopped responding"). Not through exit(): that
 //   unloads the driver, which can wait on the same lock. Without this inhale-builder would stop it after 15 minutes with no
 //   line, and the game's first start would stop in the same place
 // - The pipeline cache's save, the last part, has no count and can take minutes on a large cache. When the run went on from a

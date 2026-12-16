@@ -48,7 +48,7 @@ fn crash_record(game: &Path, pid: u32, started: i64) -> String {
 /// A marker as hos_crash_record.c's Session writes it.
 fn marker(game: &Path, pid: u32, started: i64, quit: bool) {
     let mut b = vec![0u8; 4312];
-    b[..19].copy_from_slice(b"Inhale running 1\0");
+    b[..17].copy_from_slice(b"Inhale running 1\0");
     b[24..32].copy_from_slice(&u64::from(pid).to_le_bytes());
     b[32..40].copy_from_slice(&(started as u64).to_le_bytes());
     b[52..84].copy_from_slice(RUN.as_bytes());

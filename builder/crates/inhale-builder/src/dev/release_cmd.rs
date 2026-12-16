@@ -408,7 +408,7 @@ pub(crate) fn windowed(mut exe: Vec<u8>) -> Result<Vec<u8>, String> {
 fn recomplauncher(full: &Path, out: Option<&Path>, manifest: &Path) -> Result<PathBuf, String> {
     let name = full.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
     let (version, platform) = release_of(&name).ok_or_else(|| {
-        format!("{} is not named as a release's full file (longshot-builder-<v>-<p>[.exe])", full.display())
+        format!("{} is not named as a release's full file (inhale-builder-<v>-<p>[.exe])", full.display())
     })?;
     let full_abs = std::path::absolute(full).map_err(|e| e.to_string())?;
     let dir = out.map(Path::to_path_buf).unwrap_or_else(|| full_abs.parent().unwrap_or(Path::new(".")).to_path_buf());

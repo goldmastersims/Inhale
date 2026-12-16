@@ -1048,7 +1048,7 @@ static int game_main(int argc, char **argv) {
         HANDLE err = GetStdHandle(STD_ERROR_HANDLE);
         const DWORD err_kind = (!err || err == INVALID_HANDLE_VALUE) ? FILE_TYPE_UNKNOWN : GetFileType(err);
         /* Steam markers say the process came from Steam, not that its stderr is Steam's log pipe: the launcher's build
-           steps (longshot-builder's run: stdout=PIPE, stderr merged into it, its lines read for @@progress and its
+           steps (inhale-builder's run: stdout=PIPE, stderr merged into it, its lines read for @@progress and its
            silence accounted) keep Steam's markers through game_env's filter, and their stderr is a pipe the builder
            reads. A --prepare-shaders run is that builder subprocess, never a played game: its pipe stays the
            builder's, the log gate does not fire for it. (An icon start under UNKNOWN still writes its log as always;

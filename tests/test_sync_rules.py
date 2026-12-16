@@ -59,8 +59,14 @@ TEXTS = [
     # the name beside it is still renamed, and a length after a string follows the string
     ('longshot_log("Open %s/issues");' % UP, 'inhale_log("Open %s/issues");' % NEW),
     ('memcpy(p, "%s/issues", %d)' % (UP, len(UP) + 7), 'memcpy(p, "%s/issues", %d)' % (NEW, len(NEW) + 7)),
+    # and a Rust slice's end before a byte string of that length (crash/src/store.rs reads the run's marker so)
+    (r'if &b[..19] != b"Longshot running 1\0" {', r'if &b[..17] != b"Inhale running 1\0" {'),
+    (r'b[..19].copy_from_slice(b"Longshot running 1\0");', r'b[..17].copy_from_slice(b"Inhale running 1\0");'),
     # the marks on Longshot's changes: they say whose change it is
     ("/* (longshot) the Longshot log */", "/* (longshot) the Inhale log */"),
+    ("// (longshot-amd) a second scratch", "// (longshot-amd) a second scratch"),
+    # a crate's name in brackets is not a mark
+    ("carries them (longshot-builder dev release)", "carries them (inhale-builder dev release)"),
     ("/* (version 26, longshot) asked by longshot_ctl */", "/* (version 26, longshot) asked by inhale_ctl */"),
     # a check's regular expression for that mark: the check reads the mark as it stays
     (r're.search(r"\(\*ask\)\(\);\n    /\* \(version 42, longshot\)", longshot_api)',

@@ -185,7 +185,7 @@ def game_roots():
 
 
 def game_source(c):
-    """The game, on this PC: a .nup, or a dump folder with romfs/ and exefs/ (longshot-builder's --game)"""
+    """The game, on this PC: a .nup, or a dump folder with romfs/ and exefs/ (inhale-builder's --game)"""
     named = os.environ.get("INHALE_DEV_GAME") or c.get("game")
     if named:
         g = os.path.expanduser(named)
@@ -229,7 +229,7 @@ def environment(quiet=False, tree=ROOT):
             env[k] = str(v)
     env.setdefault("INHALE_STORE", packs.store())
     not_on_ram(env["INHALE_STORE"], "the store")
-    # (longshot-builder's per-user cache, its runtimes: the development folder's, never the player's
+    # (inhale-builder's per-user cache, its runtimes: the development folder's, never the player's
     # ~/.cache/inhale-builder or %LOCALAPPDATA%\Inhale\Builder, that the launcher's builds use)
     env.setdefault("INHALE_CACHE", common.dev_path("builder-cache"))
     return env
@@ -526,7 +526,7 @@ def add_commands(sub):
     add("pack", cmd_pack, "this checkout as a pack over the nearest base in its history")
     add("rt", cmd_rt, "a game folder to run: the base with this checkout's pack").add_argument(
         "--empty", action="store_true", help="the base alone, the other half of an A/B")
-    s = add("game", cmd_game, "a whole game folder from this checkout (longshot-builder)")
+    s = add("game", cmd_game, "a whole game folder from this checkout (inhale-builder)")
     speed = s.add_mutually_exclusive_group()
     speed.add_argument("--quick", action="store_true", help="-O1 hot units: faster to build, slower to run; never measure it")
     speed.add_argument("--timing", action="store_true", help="a measured build (the queue's timing-cpu mode)")

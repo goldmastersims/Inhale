@@ -25,7 +25,7 @@ An update:
   3. builds that tree into the folder with its own dev.py when it has this command (so its own tools.lock and builder),
      through the job queue, with its own inhale-builder (`dev.py packs run`) in the player's build environment, sharing
      the development folder's stores: only the units and objects that changed are lifted and compiled. A folder
-     inhale-builder made is built again from the game its inhale_build.json names (longshot-builder update); another
+     inhale-builder made is built again from the game its inhale_build.json names (inhale-builder update); another
      from the game dev.py finds (INHALE_DEV_GAME, dev_build.json's "game", the newest .nup in ~/Games);
   4. on failure, or when stopped, puts the backup back (a stopped update is put back by the next `dev.py update` command);
      on success writes the commit into the folder (.inhale_dev_update; the picks into .inhale_dev_update_picks, the
@@ -60,14 +60,14 @@ MARK = ".inhale_dev_update"   # (in the game folder: the commit of the branch it
 PICKS = ".inhale_dev_update_picks"   # (and, after --pick, the commits picked onto it: a JSON list)
 OPEN = ".inhale_dev_update_open"   # (and, after --with, the open pull requests merged on top: [{pr, sha, title}])
 KEEP = 3
-# (longshot-builder's record of a game folder, what `update` builds it from: its name, then the names an earlier builder
+# (inhale-builder's record of a game folder, what `update` builds it from: its name, then the names an earlier builder
 # gave it)
 RECORDS = ("inhale_build.json", "inhale_builder.json", "inhale.json")
 GAME_EXE = "inhale.exe" if common.WINDOWS else "inhale"
 BACKED_UP = (GAME_EXE, "inhale_vk.dll" if common.WINDOWS else "inhale_vk.so", "image.bin", "inhale_env.txt",
              "inhale_options.ini", "language.txt", "exefs_patches.txt", "inhale_pipeline_states_shipped.bin", MARK,
              PICKS, OPEN,
-             # (longshot-builder's notes: what it installed, which a rollback must put back with the files, or the next build
+             # (inhale-builder's notes: what it installed, which a rollback must put back with the files, or the next build
              # takes the folder's old files for the new ones; and what `update` builds the folder from)
              ".inhale_installed.json", *RECORDS, "inhale_version.txt")
 BACKED_UP_DIRS = ("texts",)

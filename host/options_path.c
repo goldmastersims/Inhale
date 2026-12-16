@@ -82,7 +82,7 @@ void hos_options_choose(void) {
 
 const char *hos_options_file(void) { return file; }
 
-/* Whether the file at path has a setting of the player's: a key=value line other than compile_shaders= (longshot-builder writes
+/* Whether the file at path has a setting of the player's: a key=value line other than compile_shaders= (inhale-builder writes
    that one into a new folder before the game has started) */
 static int has_settings(const char *path) {
     FILE *f = fopen(path, "r");

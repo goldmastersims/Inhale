@@ -98,7 +98,7 @@ def dev_path(rel):
 
 
 def work_dir(tree, windows=None):
-    """A checkout's own work folder for `mise run build` and `dev.py packs run` (longshot-builder's --work): work/<checkout>
+    """A checkout's own work folder for `mise run build` and `dev.py packs run` (inhale-builder's --work): work/<checkout>
     (work-windows/ for the Windows game built on Linux, RX_TARGET=windows), keyed by the checkout's folder, so two checkouts
     (two agents) never build in one"""
     if windows is None:

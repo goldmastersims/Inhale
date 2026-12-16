@@ -10,7 +10,7 @@ log: builder/crates/build-driver/src/redact.rs).
 - a log file once its run has ended (hos_log_redact_file): rewritten in place, only when it is the run named, left alone
   when already clean, longer and shorter lines both;
 - the Insert menu's Bug report: the same output, line for line;
-- the builder's log (longshot-builder's build.log and --log file): the same output, line for line, and this PC's home folder
+- the builder's log (inhale-builder's build.log and --log file): the same output, line for line, and this PC's home folder
   and name from the environment (build-driver's redact example, run with cargo);
 - the places that call it (source checks): hos_vlog and hos_fatal, the start's rotation and the Bug report sharing the one
   implementation, and the builder's crash window's port of it (builder/crates/crash/src/redact.rs, when it is there).

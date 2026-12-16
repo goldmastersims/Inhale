@@ -66,7 +66,7 @@ def tool(name, given=None):
     p = shutil.which(name)
     if p:
         return p
-    sys.exit("cover: no %s found (longshot-builder's unpacked tools, or on the PATH)" % name)
+    sys.exit("cover: no %s found (inhale-builder's unpacked tools, or on the PATH)" % name)
 
 
 def image_base(exe):

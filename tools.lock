@@ -1,5 +1,5 @@
 # The build tools inhale-builder carries, which are not in the repository: linux-x64 for the Linux builder, windows-x64
-# for the Windows one. The release unpacks each at its dest under the builder's bundle (longshot-builder dev tools
+# for the Windows one. The release unpacks each at its dest under the builder's bundle (inhale-builder dev tools
 # install), where inhale-builder takes it (build-driver's tools/): nothing is downloaded on a player's PC. CI and
 # developers install them the same way (mise run tools: tools/<name>), or dev.py does into its tools-store/. A change is
 # a pull request that edits this file (docs/dev/reference/releases.md, "Bumping a tool").

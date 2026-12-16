@@ -327,7 +327,7 @@ inline std::string kernel_of(const std::string& os_text) {
     return "";
 }
 
-/// The relay's address in a game folder's inhale_version.txt stamp (longshot-builder writes it from assets/addresses.ini):
+/// The relay's address in a game folder's inhale_version.txt stamp (inhale-builder writes it from assets/addresses.ini):
 /// only an https:// address on a line of its own, like the crash window's (builder/crates/crash/src/names.rs stamp_address).
 /// False when there is no such key
 inline bool stamp_address(const std::string& stamp, const std::string& key, std::string& out) {

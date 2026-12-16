@@ -504,7 +504,7 @@ pub fn build(o: &BuildOptions, p: &Places, st: &Stages, r: &Reporter) -> Result<
             clock.done("compile");
             Ok((patches, lifted, compiled))
         })();
-        // (a panic there ends the process (longshot-builder's hook, an internal_error): join returns its result)
+        // (a panic there ends the process (inhale-builder's hook, an internal_error): join returns its result)
         let (placed, romfs_seconds, made) = romfs.join().expect("the romfs's thread returns or the process ends");
         let (patches, lifted, compiled) = rest?;
         let placed = placed?;

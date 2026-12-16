@@ -116,7 +116,7 @@ codegen-units = 1
 # (the line tables are most of the program's size: gone; the symbols stay, so a panic's backtrace names functions)
 strip = "debuginfo"
 
-# What links into the game (longshot-rs's libinhale_rs.a): the release build, a panic stopping the game at once
+# What links into the game (inhale-rs's libinhale_rs.a): the release build, a panic stopping the game at once
 # (no unwinding into the host's C, which can't take it). `cargo build --profile game -p inhale-rs`.
 [profile.game]
 inherits = "release"

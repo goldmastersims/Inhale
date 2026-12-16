@@ -42,7 +42,7 @@ tree_is() {   # folder sha256 download: an unpacked archive's files by name and 
     fi
 }
 
-# (longshot-builder, whose `dev tools make` packs each archive and `dev tools install` takes a tool: INHALE_BUILD's
+# (inhale-builder, whose `dev tools make` packs each archive and `dev tools install` takes a tool: INHALE_BUILD's
 # program, else the checkout's own through cargo (mise.toml pins Rust))
 builder() {
     if [ -n "${INHALE_BUILD:-}" ]; then "$INHALE_BUILD" "$@"

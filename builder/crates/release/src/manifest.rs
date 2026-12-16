@@ -1,5 +1,5 @@
 //! A release's manifest for one platform, `inhale-builder-<v>-<platform>.json`, signed in its `SHA256SUMS`
-//! (longshot-builder's dev/release_deltas.rs writes it; the Inhale Launcher's InhaleBuildRelease.Parse and Choose,
+//! (inhale-builder's dev/release_deltas.rs writes it; the Inhale Launcher's InhaleBuildRelease.Parse and Choose,
 //! ported):
 //!
 //! ```text

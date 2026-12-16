@@ -18,8 +18,8 @@ No time stamp and no path of this machine go in: the same source gives the same 
 third_party/renhdrum/renhdrum.dll or .so, which .gitignore leaves out) is checked as `check` checks it.
 
 The release makes the DLL and the .so in CI (.forgejo/workflows/build-windows.yml, build-linux.yml) and inhale-builder
-carries them (longshot-builder dev release sources --add third_party/renhdrum/...), so a player's build places it
-beside the game (longshot-builder: build-compile and build-driver's finished_files) with no Rust on their PC. A build without it plays every controller's
+carries them (inhale-builder dev release sources --add third_party/renhdrum/...), so a player's build places it
+beside the game (inhale-builder: build-compile and build-driver's finished_files) with no Rust on their PC. A build without it plays every controller's
 motors or its own HD rumble.
 
 `check` reads the file's headers only (nothing in it is loaded or run): x86-64, the exports host/rumble_renhdrum.c binds,
@@ -62,7 +62,7 @@ RUST_STD = {
                 "8ddc26705e13c46530c898524b0d2657b7d416a25e8d9ffe369a97b23a619bf6"),
     "linux": ("rust-std-%s-x86_64-unknown-linux-gnu" % RUST_VERSION,
               "109b074225bf5b9ea3820890876bfdf4ed161adbfaf94b2b4b5984c85ee5d958"),
-    # (longshot-builder's Linux binary, static: scripts/inhale_builder.py)
+    # (inhale-builder's Linux binary, static: scripts/inhale_builder.py)
     "linux-musl": ("rust-std-%s-x86_64-unknown-linux-musl" % RUST_VERSION,
                    "1dd241eaeb19ff3b5180461c77bdee93d6cafc669eda9de834e7c06b0ec3ca95"),
 }

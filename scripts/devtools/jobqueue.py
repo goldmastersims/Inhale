@@ -239,7 +239,7 @@ def user_playing(s):
 
 
 def heavy_procs(s, skip=()):
-    """Builds running outside the queue, not a job's: a program INHALE_QUEUE_HEAVY names (longshot-builder, a release's
+    """Builds running outside the queue, not a job's: a program INHALE_QUEUE_HEAVY names (inhale-builder, a release's
     inhale-builder-<version>-<platform>), or the cargo `dev.py packs run` builds inhale-builder with (INHALE_HEAVY in
     its environment)"""
     import fnmatch

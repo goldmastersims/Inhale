@@ -17,7 +17,7 @@
 
 /* The variable the builder gives the game its profile in (absolute): launcher_profile::SWITCH */
 #define INHALE_PROFILE "INHALE_PROFILE"
-/* The variable a dev run (longshot-builder mod run) gives the game extra mod folders in: the OS's path-separator-joined
+/* The variable a dev run (inhale-builder mod run) gives the game extra mod folders in: the OS's path-separator-joined
    list (build_driver::play::DEV_MODS_VAR). The Mod API's game side links each folder's mod in beside the profile's. */
 #define INHALE_DEV_MODS "INHALE_DEV_MODS"
 #define INHALE_PROFILE_FILE "profile.json"

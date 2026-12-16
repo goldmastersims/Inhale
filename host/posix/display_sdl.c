@@ -352,7 +352,7 @@ void hos_display_loop(void) {
     }
     vk_window.window = window;
     hos_posix_window[0] = 1;
-    {   /* the window's icon: inhale.png in the game folder (longshot-builder puts it there: the game's own icon, else Inhale's),
+    {   /* the window's icon: inhale.png in the game folder (inhale-builder puts it there: the game's own icon, else Inhale's),
            for X11 and the compositors that take one from the window; the others find it through the menu entry. (The folder, not
            the exe's: the game is bin/inhale in a packaged builder's folder, and the icon was looked for in bin/) */
         char png[MAX_PATH];

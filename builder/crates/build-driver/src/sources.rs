@@ -555,7 +555,7 @@ pub fn tree_entries_leaving(
     if let Some(objects) = objects {
         if !objects.join("set.json").is_file() {
             return Err(format!(
-                "{} has no set.json (longshot-builder compile --third-party-objects makes it)",
+                "{} has no set.json (inhale-builder compile --third-party-objects makes it)",
                 objects.display()
             ));
         }

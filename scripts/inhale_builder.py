@@ -255,9 +255,9 @@ GAME_RUST_STD = {"linux": "linux", "windows": "windows"}   # (renhdrum.RUST_STD'
 
 
 def cmd_game_rust(a):
-    """libinhale_rs.a, the game's Rust (longshot-rs over game/crates), for target, with the pinned Rust and the
+    """libinhale_rs.a, the game's Rust (inhale-rs over game/crates), for target, with the pinned Rust and the
     crates Cargo.lock pins, offline: the library a player's build links instead of compiling Rust (build-compile's
-    rust.rs). The release writes the sources' key beside it (longshot-builder dev rust-key) and carries both at
+    rust.rs). The release writes the sources' key beside it (inhale-builder dev rust-key) and carries both at
     inhale-rs/prebuilt/<platform>/."""
     target = a.target or renhdrum.host()
     triple = GAME_RUST_TARGETS[target]

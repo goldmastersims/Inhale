@@ -505,7 +505,7 @@ pub fn collect(main: &Nso, mods: &[Mod], log: &mut dyn FnMut(String)) -> Result<
 /// `exefs_patches.txt` in the game folder: what the build applied, a line a file (game/mods.c exefs_status).
 pub fn list_text(files: &[PatchFile]) -> String {
     let mut lines = vec![
-        "# The mods' ExeFS patch files this game was built with (longshot-builder): mod, file, FNV-1a of its bytes, kind, note"
+        "# The mods' ExeFS patch files this game was built with (inhale-builder): mod, file, FNV-1a of its bytes, kind, note"
             .to_string(),
     ];
     lines.extend(

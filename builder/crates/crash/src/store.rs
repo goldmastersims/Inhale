@@ -161,7 +161,7 @@ fn valid_run_id(id: &str) -> bool {
 }
 
 fn session_of(b: &[u8]) -> Option<Session> {
-    if b.len() < SESSION || &b[..19] != b"Inhale running 1\0" {
+    if b.len() < SESSION || &b[..17] != b"Inhale running 1\0" {
         return None;
     }
     let u64_at = |at: usize| u64::from_le_bytes(b[at..at + 8].try_into().unwrap_or_default());
@@ -304,9 +304,8 @@ pub fn recover(paths: &Paths, pid: u32, oom: bool, who: &Who) -> Option<String> 
         return None;
     }
     let saved = read_text(&staging, 24_575).unwrap_or_default();
-    let complete = saved.len() > 30
-        && saved.starts_with("Inhale crash record 1\n")
-        && saved.contains("\nrecord_complete: yes\n");
+    let complete =
+        saved.len() > 30 && saved.starts_with("Inhale crash record 1\n") && saved.contains("\nrecord_complete: yes\n");
     let now = now();
     if !complete {
         let mut text = unclean_record(&s, quit, now, who);

@@ -33,7 +33,8 @@ the name sort under the new one, and a build that runs cargo without --locked wo
 
 A length written after a string that holds the name, as in memcpy(path + n, "<name>_env.txt", 17) or
 strstr(line, "] <name> ") ... at + 11), follows the string's new length (LENGTH): the two names are not as long as
-each other.
+each other. So does a Rust slice's end before a byte string in the same statement, as in
+&b[..19] != b"<name> running 1\0" (SLICE).
 
 Tracked and untracked files are both covered (ignored ones are not). A tracked file is renamed with `git mv`, which
 stages the rename and nothing else. Standard library and git only.
@@ -52,10 +53,10 @@ KEEP_FILES = {"PROVENANCE.md", "gpu/PROVENANCE.md", "host/PROVENANCE.md", "CREDI
               "AGENTS.md", "CLAUDE.md",
               "docs/design.md", "scripts/sync_upstream.py", "scripts/rename_full.py", "tests/test_sync_rules.py",
               "scripts/shaders.py", "tests/test_fsr3fi_hud_mask.py",
-              "gpu/vk/oot_cheat_items.h", "tests/test_cheat_items.py"}
+              "game/oot_cheat_items.h", "tests/test_cheat_items.py"}
 KEEP_DIRS = ("third_party/", "gpu/vk/shaders/", "gpu/vk/host_shaders/", ".claude/")
 # (spans that stay, tried before the name itself at each place)
-KEEP_TEXT = [r"\(longshot(?=[):, -])",                      # the marks on upstream's changes
+KEEP_TEXT = [r"\(longshot(?=[):, ]|-amd\b)",                # the marks on upstream's changes (not a crate's name)
              r"\(version \d+, longshot\)",                  # the same on a member of the renderer's interface
              r"\\\(version \d+, longshot\\\)",              # that mark in a check's regular expression
              r"LONGSHOT_MINGW", r"LONGSHOT_LIGHT_PASSES",   # read by third_party/a64-kit
@@ -76,6 +77,8 @@ CASES = {OLD: NEW, OLD.capitalize(): NEW.capitalize(), OLD.upper(): NEW.upper()}
 # (a string, then in the same statement the first number that ends an argument or a sum before a closing bracket: taken
 # for the string's length where it is that length, with or without the end's zero)
 LENGTH = re.compile(r'"((?:[^"\\\n]|\\.)*)"([^;"\n]*?[,+]\s*)(\d+)(?=\s*\))')
+# (a Rust slice [..n], then in the same statement a byte string of n characters: n is taken for its length)
+SLICE = re.compile(r'\[\.\.(\d+)\]([^;"\n]*?)b"((?:[^"\\\n]|\\.)*)"')
 
 
 LOCK = "Cargo.lock"
@@ -140,11 +143,19 @@ def map_text(text, count=None):
             count["a length after a string"] += 1
         return '"%s"%s%d' % (old, m.group(2), int(m.group(3)) - (len(old) - len(new)))
 
+    def slice_end(m):
+        old, new = m.group(3), RULE.sub(one_quiet, m.group(3))
+        if new == old or int(m.group(1)) != len(re.sub(r"\\.", "x", old)):
+            return m.group(0)
+        if count is not None:
+            count["a length after a string"] += 1
+        return '[..%d]%sb"%s"' % (int(m.group(1)) - (len(old) - len(new)), m.group(2), old)
+
     def one_quiet(m):
         if m.group("keep"):
             return m.group(0)
         return TRACKER_NEW if m.group("tracker") else FIXED.get(m.group(0)) or CASES[m.group("name")]
-    return RULE.sub(one, LENGTH.sub(length, text))
+    return RULE.sub(one, SLICE.sub(slice_end, LENGTH.sub(length, text)))
 
 
 def map_path(path):
