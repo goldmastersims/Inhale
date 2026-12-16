@@ -3,7 +3,7 @@
 Inhale is a modified version of Longshot, made by importing part of Longshot's tree once and changing it.
 
     upstream:       https://git.magicbean.dev/MagicBeanDev/Longshot.git
-    upstream-base:  6b928cb4dcdcc032f5baa15e0d3765a65136f1f4
+    upstream-base:  be663a08a30fa953420104d3cef6877bed6674a2
     imported:       2026-11-16
 
 `scripts/sync_upstream.py` reads the `upstream-base` line, brings Longshot's later changes over and rewrites the line.

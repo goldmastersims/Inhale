@@ -48,7 +48,7 @@ static uint64_t get_info(uint32_t id0, uint64_t id1, int *ok) {
        whose allocator starts with no memory of its own (nn::mem::StandardAllocator::Initialize(NULL, size)) aborts without */
     case 16: return hos_system_resource_size;              /* SystemResourceSize total */
     case 17: return 0;                                     /* SystemResourceSize used */
-    case 18: return hos_program_id;                        /* ProgramId (main.npdm's, gen/hos_image.c) */
+    case 18: return hos_program_id;                        /* ProgramId (main.npdm's, gen/image.c) */
     case 20: {   /* UserExceptionContextAddress: (longshot) OoT's nn::os::SetDyingMessageRegionPrivate writes its
                     dying-message region into it; a zeroed page, made once */
         static uint64_t ctx_page;

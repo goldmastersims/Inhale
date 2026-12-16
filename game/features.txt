@@ -1,0 +1,8 @@
+# What this game can do that a launcher may ask of it, one name a line: the builder keeps them in the game folder's build
+# record, inhale_build.json's `features` (builder/crates/build-driver/src/folder.rs, features), and `inhale-builder
+# info` says them as `capabilities.game`, so a launcher knows them without running the game. A name is never reused for something else; a line is removed only when
+# the game no longer does it.
+#
+# profile: INHALE_PROFILE=<folder> plays that profile: its saves/, settings.ini and profile.json's start_slot
+# (host/inhale_profile.h, docs/dev/reference/profiles.md).
+profile
