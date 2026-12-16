@@ -433,6 +433,7 @@ dependencies = [
  "crc32fast",
  "flate2",
  "game-files",
+ "lz4_flex",
  "lzma-rs",
  "png",
  "ruzstd",

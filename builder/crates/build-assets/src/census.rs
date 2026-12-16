@@ -27,6 +27,9 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+#[path = "kirby/census.rs"]
+pub mod kirby; // (inhale) this game's census, which reads the walk below: src/kirby/census.rs
+
 /// The shader list, in the game folder.
 pub const FILE: &str = "inhale_shaders.bin";
 /// The romfs folders the census walks.

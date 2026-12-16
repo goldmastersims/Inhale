@@ -12,6 +12,7 @@ build-core.workspace = true
 crc32fast.workspace = true
 flate2.workspace = true
 game-files.workspace = true
+lz4_flex.workspace = true # (inhale) this game's .cmp files: src/kirby/mod.rs
 lzma-rs.workspace = true
 png.workspace = true
 ruzstd.workspace = true

@@ -19,6 +19,7 @@ pub mod census;
 pub mod draw;
 pub mod font;
 pub mod icon;
+pub mod kirby; // (inhale) this game's census and button prompts
 pub mod pipelines;
 pub mod prompts;
 pub mod raster;

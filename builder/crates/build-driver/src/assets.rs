@@ -74,6 +74,11 @@ impl Assets for FinishAssets {
     }
 
     fn shader_list(&self, at: &AssetPlaces<'_>, r: &Reporter) -> Result<()> {
+        if let Some(data) = crate::kirby::aoc_romfs(at.out) {
+            // (inhale) this game's shaders, where it keeps them (build-assets src/kirby/census.rs)
+            let image = at.work.join("image").join("image.bin");
+            return build_assets::kirby::census::shader_list(&data, &image, at.into, at.work, at.jobs, r);
+        }
         with(at, |f| f.shader_list(r))
     }
 
