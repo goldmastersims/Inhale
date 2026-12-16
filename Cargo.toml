@@ -32,7 +32,8 @@ members = [
     "inhale-rs",
 ]
 # (third_party/renhdrum is a crate of its own, built apart: scripts/renhdrum.py)
-exclude = ["third_party"]
+# (inhale) and work/, where this fork's builds go (AGENTS.md): packaging/release.sh builds RenHDrum's copy there
+exclude = ["third_party", "work"]
 
 [workspace.package]
 version = "0.1.0"

@@ -66,16 +66,21 @@ sessions are lost.
 Older versions and the `nightly` build of the newest code are on the [Releases](https://github.com/mario-ttide/Inhale/releases) page.
 Each download brings its own compiler and every other tool it needs, works without an internet connection, and holds
 nothing of the game. `Inhale-Windows-x64.zip` on the same page is the installer's folder unpacked, without an
-installer: unzip it anywhere and start `Inhale.exe`.
+installer: unzip it anywhere and start Inhale Builder with `python\pythonw.exe gui\inhale_builder.py`. The page also
+has the builder on its own, `inhale-builder-<version>-linux-x64` and `inhale-builder-<version>-windows-x64.exe`: one
+file that builds and plays from the command line (`inhale-builder build --game <your .nup> --profile <folder>`, then
+`inhale-builder --profile <folder>`).
 
 ### With RecompLauncher
 
-Both packages carry a `recomplauncher.json`, so [RecompLauncher](https://recomplauncher.com) can ask for your `.nup`
-or folder, build the game into its own install folder and start it, with a few of the menu's settings on its page.
-Each update builds the game again from your copy (from v0.3.1: the update to v0.3.0 kept the v0.2.0
-game; run the launcher's setup again to rebuild it). Use RecompLauncher 0.90 Beta 68 or newer: an older one does not
-check your copy's build or rebuild the game after an update. The launcher's **Logs** button opens the game's log folder.
-Inhale is in RecompLauncher's catalog: [recomplauncher.com/game/inhale](https://recomplauncher.com/game/inhale).
+[RecompLauncher](https://recomplauncher.com) installs `inhale-builder-<version>-<system>-recomplauncher.zip`: the
+builder as `Inhale.exe` (or `Inhale.x86_64`) and its `recomplauncher.json`. The launcher asks for your `.nup` or
+folder, and the builder builds the game into the install folder's `builds\default` and starts it, with a few of the
+menu's settings on the launcher's page. Your saves and settings are in the launcher's profile, `Inhale` in its config
+folder; saves from v0.8 and before are copied there at the first start (they stay where they were too). Each update
+builds the game again from your copy, and so does a start after your copy changed. Use RecompLauncher 0.90 Beta 68 or
+newer. The launcher's **Logs** button opens the game's log folder. Inhale is in RecompLauncher's catalog:
+[recomplauncher.com/game/inhale](https://recomplauncher.com/game/inhale).
 
 ### On Windows
 
@@ -105,12 +110,22 @@ In Inhale Builder:
 
 1. **Your game:** choose your `.nup` file, or a folder that holds the extracted `exefs/` and `aoc/` folders. It is
    checked to be the right game and version.
-2. **Where:** the game folder (`~/Games/Inhale` or `%USERPROFILE%\Games\Inhale` by default), about 12 GB. It cannot be
-   the folder Inhale itself is in (the one with `Inhale.exe`): the game's `inhale.exe` would replace it, and the
-   build stops there.
-3. **Build:** the whole game is compiled on your PC, which takes a few minutes on a desktop with 12 to 16 cores and
+2. **Build:** the whole game is compiled on your PC, which takes a few minutes on a desktop with 12 to 16 cores and
    longer on a smaller one; the window shows the time left. You can stop it: what was compiled is kept for next time.
-4. **Play.** **Create shortcut** adds the game to the applications menu (Linux) or the desktop (Windows).
+   The game goes into `builds/default` beside the builder (on Windows the install folder,
+   `%LOCALAPPDATA%\Programs\Inhale`; on Linux `~/.local/share/inhale/Inhale`, where the AppImage copies its builder
+   once per version), about 12 GB with the build's cache. There is no folder to choose any more.
+3. **Play.** **Create shortcut** adds the game to the applications menu (Linux) or the desktop (Windows). Play checks
+   first that the game is up to date with your copy and this version, and builds it again when it is not.
+
+Your saves and settings are in the profile, the same one RecompLauncher uses: `%APPDATA%\Inhale` on Windows,
+`~/.config/Inhale` on Linux (`saves/` and `settings.ini`). The first Play copies your saves there from where v0.8 and
+before kept them: on Linux `~/.local/share/inhale`, on Windows the game folder Inhale Builder built into
+(`%USERPROFILE%\Games\Inhale` by default). They stay in the old place too. Once the new game has your saves, the old
+game folder can be deleted.
+
+On Linux the AppImage takes `--play` (the game, as Play starts it) and `--cli <arguments>` (the builder itself, such
+as `--cli check --game <your .nup>`).
 
 **The first start takes longer.** Before the title screen it prepares the game's shaders and pipelines (about half a
 minute on a 12-core PC), so play does not stutter while they compile. Later starts reuse them. A new version of Inhale
@@ -165,8 +180,7 @@ that size and stretched to the screen (on an integrated Radeon 610M 1280 x 720 g
 1920 x 1080 gave 33, and on an Intel UHD 620 960 x 540 gave 23 where 1920 x 1080 gave 11). The environment variable
 `HOS_SCENE_HEIGHT` sets any height from 360 to 1080 instead, such as `HOS_SCENE_HEIGHT=720`. Up to v0.5.1 the handheld profile could show a dark,
 enlarged corner of the scene for some seconds on a card without the game's upscaler (AMD and Intel integrated ones);
-fixed since. After you update
-Inhale Builder, choose **Update an existing game folder** to build your folder again with the new version.
+fixed since.
 
 **Frame rate.** The game runs at 60 frames a second. On a slower PC it keeps its own speed down to 20 frames a
 second, and under that it goes into slow motion. Where a graphics card holds 30 but swings under 60, set **Graphics,
@@ -206,14 +220,10 @@ keeps it). Up to v0.7.0 the game's request was answered with an empty text at on
 cancelled (issue #30). The environment variable `HOS_SWKBD=<text>` answers every request with that text, typed by
 nobody (its printable ASCII characters alone): for a scripted or headless run, or a PC with no keyboard.
 
-**If `Inhale.exe` starts the game instead of Inhale Builder**, or the game's log says `cannot open --play` (in
-RecompLauncher: "Inhale couldn't start", the game files are missing), the game was built into the folder Inhale was
-unzipped into, and its `inhale.exe` replaced Inhale's `Inhale.exe` (issue #45, up to v0.8.0). Unzip Inhale again (or run
-its installer again) and build into another folder.
-
 ### Reporting a problem
 
-Attach the game's log, `logs/inhale_log.txt` in the game folder (in RecompLauncher: the **Logs** button). Each start
+Attach the game's log, `logs/inhale_log.txt` in the game folder, `builds/default` (in RecompLauncher: the **Logs**
+button). A build that failed writes `logs/inhale_update.log` there. Each start
 keeps the four runs before as `inhale_log.1.txt` (the last) to `inhale_log.4.txt`: if you started the game again after
 a crash, the crash is in `inhale_log.1.txt`. Up to v0.5.0, a start from RecompLauncher wrote no log there, so the file
 in that folder was an old one.
@@ -264,20 +274,26 @@ pacman -S --needed rustup clang lld pkgconf python git ffmpeg dav1d vulkan-heade
 rustup toolchain install 1.99.1 && rustup default 1.99.1
 ```
 
-### One command: a game folder
+### One command: build and play
 
 ```
 cargo build --release --locked -p inhale-builder
-./target/release/inhale-builder build --game /path/to/your/package.nup --out ~/Games/Inhale
-~/Games/Inhale/inhale
+./target/release/inhale-builder build --game /path/to/your/package.nup --profile ~/.config/Inhale
+./target/release/inhale-builder --profile ~/.config/Inhale
 ```
 
 `--game` takes the .nup, or a dump folder with `exefs/` and `aoc/<title id>/romfs` (the game's files are a data title
-of their own). The builder found in a checkout uses the checkout's sources; its work folder and caches go to
-`~/.cache/inhale-builder` unless `--work` and `--store` say otherwise. It unpacks the game's data into the game folder,
-translates and compiles the code, draws the other controllers' button icons and lists the game's shaders, and puts
-the program beside the data. Run it again to update the folder: what did not change is kept. Saves go to
-`$XDG_DATA_HOME/inhale`. The Insert key opens the port's own menu. `inhale-builder --help` lists the other commands.
+of their own). `build` makes the game in `builds/default` beside the program (`target/release/builds/default` here)
+from the checkout's sources, with its cache in `target/release/cache`; the profile holds the saves and the settings, and
+`~/.config/Inhale` is the one Inhale Builder and RecompLauncher use. The second line plays it, and builds it again
+first when the checkout or your copy changed. The builder translates and compiles the code, draws the other
+controllers' button icons, lists the game's shaders and places the game's data beside the program; what did not
+change is kept.
+
+`./target/release/inhale-builder dev build --game <...> --out <folder>` makes a game folder anywhere instead, with no
+profile (its work folder and caches in `~/.cache/inhale-builder` unless `--work` and `--store` say otherwise): start
+`<folder>/inhale` and its saves go to `$XDG_DATA_HOME/inhale`. The Insert key opens the port's own menu.
+`inhale-builder --help` lists the other commands.
 
 ### Check the tools
 

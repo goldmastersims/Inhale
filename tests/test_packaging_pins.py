@@ -13,7 +13,7 @@ import fetch  # noqa: E402
 
 # (each script's helpers: F <verb> <name> <os>, and ver <name> with the script's own system)
 SCRIPTS = {"packaging/linux/deps.sh": "linux", "packaging/windows/deps.sh": "windows", "packaging/windows/build.sh": None,
-           "packaging/linux/appimage.sh": "linux", "packaging/cpm.sh": None}
+           "packaging/linux/appimage.sh": "linux"}
 
 
 def wanted():
@@ -25,8 +25,6 @@ def wanted():
             out.append((script, name, os_))
         if system:
             out += [(script, name, system) for name in re.findall(r"\bver ([\w-]+)", text)]
-        for names in re.findall(r"^for n in ([\w -]+);", text, re.M):   # (cpm.sh: the headers, for both systems)
-            out += [(script, n, s) for n in names.split() for s in ("linux", "windows")]
     return out
 
 
@@ -46,7 +44,7 @@ def main():
                 failures.append("%s: two lines for %s" % (name, s))
             seen.add((name, s))
     want = wanted()
-    if len(want) < 10:
+    if len(want) < 4:
         failures.append("only %d fetches found in the scripts: the check no longer reads them" % len(want))
     for script, name, system in want:
         if (name, system) not in seen:

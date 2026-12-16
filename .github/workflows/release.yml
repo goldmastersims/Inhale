@@ -1,6 +1,7 @@
-# The release packages (packaging/): Inhale-x86_64.AppImage, Inhale-Setup-x64.exe and Inhale-Windows-x64.zip (the same
-# install folder unpacked, for RecompLauncher: packaging/recomplauncher.json), each with its build tools inside,
-# built on Linux in the packaging image (packaging/linux/docker.sh, pulled from ghcr.io: pkg-image.yml), with SHA256SUMS.
+# The release files (packaging/): for each system inhale-builder, one file carrying the sources and tools.lock's build
+# tools (packaging/release.sh), and RecompLauncher's zip of it (packaging/recomplauncher.json); then the packages that
+# carry it with the builder's window: Inhale-x86_64.AppImage, Inhale-Setup-x64.exe and Inhale-Windows-x64.zip. Built on
+# Linux in the packaging image (packaging/linux/docker.sh, pulled from ghcr.io: pkg-image.yml), with SHA256SUMS.
 # A v* tag publishes a release (a prerelease for -rc.N); a push to main, or Run workflow, makes the rolling "nightly"
 # prerelease again at that commit.
 # Nothing is signed. No game data is in either package or in this run.
@@ -50,8 +51,11 @@ jobs:
           persist-credentials: false
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: work/pkg/dl
-          key: pkg-dl-linux-${{ hashFiles('packaging/pins.txt') }}
+          path: |
+            work/pkg/dl
+            work/pkg/rust
+            work/pkg/tools-cache
+          key: pkg-dl-linux-${{ hashFiles('packaging/pins.txt', 'tools.lock', 'scripts/renhdrum.py', 'Cargo.lock') }}
       # (the LLVM release is 2 GB: room for it, unpacked, beside the build)
       - name: Disk space
         run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL && df -h .
@@ -63,25 +67,26 @@ jobs:
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           tag=$(sha256sum packaging/linux/Dockerfile | cut -c1-16)
           echo "INHALE_IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/inhale-pkg-build:$tag" >> "$GITHUB_ENV"
-      - name: AppImage
+      - name: inhale-builder and the AppImage
         env:
           INHALE_VERSION: ${{ needs.version.outputs.name }}
         run: packaging/linux/docker.sh
-      # (it starts with no FUSE, its --cli reaches make_game.py, and its compiler links a program against its sysroot)
+      # (the AppImage starts with no FUSE, copies its inhale-builder out and runs it; the builder unpacks its sources)
       - name: Smoke test
         run: |
-          A=work/pkg/Inhale-x86_64.AppImage
+          export XDG_DATA_HOME=$RUNNER_TEMP/data
+          A=work/pkg/dist/Inhale-x86_64.AppImage
           "$A" --appimage-extract-and-run --cli --help | head -3
-          (cd "$RUNNER_TEMP" && "$GITHUB_WORKSPACE/$A" --appimage-extract >/dev/null)
-          test -f "$RUNNER_TEMP/squashfs-root/recomplauncher.json"
-          R=$RUNNER_TEMP/squashfs-root/usr/lib/inhale
-          printf '#include <stdio.h>\nint main(void){puts("ok");return 0;}\n' > "$RUNNER_TEMP/t.c"
-          "$R/llvm/upstream/bin/clang" --sysroot="$R/sysroot" -fuse-ld=lld "$RUNNER_TEMP/t.c" -o "$RUNNER_TEMP/t"
-          "$RUNNER_TEMP/t"
+          test -x "$XDG_DATA_HOME/inhale/Inhale/Inhale.x86_64"
+          "$XDG_DATA_HOME/inhale/Inhale/Inhale.x86_64" dev sources --cache "$RUNNER_TEMP/cache"
+          unzip -l work/pkg/dist/inhale-builder-*-linux-x64-recomplauncher.zip Inhale.x86_64 recomplauncher.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: linux
-          path: work/pkg/Inhale-x86_64.AppImage
+          path: |
+            work/pkg/dist/inhale-builder-*-linux-x64
+            work/pkg/dist/inhale-builder-*-linux-x64-recomplauncher.zip
+            work/pkg/dist/Inhale-x86_64.AppImage
           if-no-files-found: error
           compression-level: 0
 
@@ -98,8 +103,11 @@ jobs:
           persist-credentials: false
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: work/pkg/dl
-          key: pkg-dl-windows-${{ hashFiles('packaging/pins.txt') }}
+          path: |
+            work/pkg/dl
+            work/pkg/rust
+            work/pkg/tools-cache
+          key: pkg-dl-windows-${{ hashFiles('packaging/pins.txt', 'tools.lock', 'scripts/renhdrum.py', 'Cargo.lock') }}
       # (the packaging image pkg-image.yml pushed for this Dockerfile; docker.sh builds it when there is none)
       - name: Packaging image
         env:
@@ -108,26 +116,29 @@ jobs:
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           tag=$(sha256sum packaging/linux/Dockerfile | cut -c1-16)
           echo "INHALE_IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/inhale-pkg-build:$tag" >> "$GITHUB_ENV"
-      - name: Installer
+      - name: inhale-builder and the installer
         env:
           INHALE_VERSION: ${{ needs.version.outputs.name }}
         run: packaging/linux/docker.sh windows
-      # (the staged Python starts under Wine and reaches make_game.py, by itself and through Inhale.exe --cli)
+      # (the staged Python starts under Wine and finds the window's inhale-builder; the zips hold what the launcher runs)
       - name: Smoke test
         run: |
           sudo apt-get update && sudo apt-get install -y --no-install-recommends wine64
           export WINEPREFIX="$RUNNER_TEMP/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree=;mshtml="
           cd work/pkg/win-stage
           WINE=$(command -v wine || command -v wine64 || echo /usr/lib/wine/wine64)
-          "$WINE" python/python.exe -I nx2/make_game.py --help | head -3
-          "$WINE" Inhale.exe --cli --help | head -3
-          unzip -l ../Inhale-Windows-x64.zip Inhale.exe recomplauncher.json
+          "$WINE" python/python.exe -I -c "import sys; sys.path.insert(0, 'gui'); import places, tkinter; print(places.program())" | tee "$RUNNER_TEMP/p"
+          grep -q 'Inhale.exe' "$RUNNER_TEMP/p"
+          unzip -l ../dist/Inhale-Windows-x64.zip Inhale.exe recomplauncher.json
+          unzip -l ../dist/inhale-builder-*-windows-x64-recomplauncher.zip Inhale.exe recomplauncher.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: windows
           path: |
-            work/pkg/Inhale-Setup-x64.exe
-            work/pkg/Inhale-Windows-x64.zip
+            work/pkg/dist/inhale-builder-*-windows-x64.exe
+            work/pkg/dist/inhale-builder-*-windows-x64-recomplauncher.zip
+            work/pkg/dist/Inhale-Setup-x64.exe
+            work/pkg/dist/Inhale-Windows-x64.zip
           if-no-files-found: error
           compression-level: 0
 
@@ -149,7 +160,8 @@ jobs:
         env:
           NAME: ${{ needs.version.outputs.name }}
         run: |
-          cd dist && sha256sum Inhale-x86_64.AppImage Inhale-Setup-x64.exe Inhale-Windows-x64.zip > SHA256SUMS && cat SHA256SUMS && cd ..
+          cd dist && sha256sum inhale-builder-* Inhale-x86_64.AppImage Inhale-Setup-x64.exe Inhale-Windows-x64.zip > SHA256SUMS \
+            && cat SHA256SUMS && cd ..
           last=$(git describe --tags --abbrev=0 --match 'v[0-9]*' HEAD^ 2>/dev/null || true)
           {
             echo "Inhale $NAME ($(git rev-parse --short HEAD)). Unsigned: see the README, \"Play (no command line)\"."
@@ -163,7 +175,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           NAME: ${{ needs.version.outputs.name }}
         run: |
-          files=(dist/Inhale-x86_64.AppImage dist/Inhale-Setup-x64.exe dist/Inhale-Windows-x64.zip dist/SHA256SUMS)
+          files=(dist/inhale-builder-* dist/Inhale-x86_64.AppImage dist/Inhale-Setup-x64.exe dist/Inhale-Windows-x64.zip
+                 dist/SHA256SUMS)
           if [[ $GITHUB_REF == refs/tags/v* ]]; then
             pre=(); [[ $GITHUB_REF_NAME == *-rc.* ]] && pre=(--prerelease)
             gh release create "$GITHUB_REF_NAME" "${pre[@]}" --verify-tag --title "Inhale $GITHUB_REF_NAME" \

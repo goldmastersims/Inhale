@@ -272,85 +272,71 @@ to the tree before it, with the script, and nothing else); the fork's documents 
 
 ## 10. The release packages
 
-Three downloads, made by `.github/workflows/release.yml` on Linux runners (a `v*` tag: a release; a push to `main` or
-Run workflow: the rolling `nightly` prerelease, with `SHA256SUMS`, unsigned):
+`.github/workflows/release.yml` makes them on Linux runners (a `v*` tag: a release; a push to `main` or Run workflow:
+the rolling `nightly` prerelease, with `SHA256SUMS`, unsigned), in an Ubuntu 22.04 container
+(`packaging/linux/docker.sh`; its image built once per `packaging/linux/Dockerfile` by `.github/workflows/pkg-image.yml`
+and pushed to `ghcr.io/<owner>/inhale-pkg-build:<first 16 hex digits of the Dockerfile's SHA-256>`, so a release does
+not reach Launchpad or the Ubuntu mirrors). Since the port's second milestone (2026-12-16) every package carries
+upstream's builder:
 
-- `Inhale-x86_64.AppImage` (`packaging/linux/`, built in an Ubuntu 22.04 container by `packaging/linux/docker.sh`).
-  The container's image is built once per `packaging/linux/Dockerfile` by `.github/workflows/pkg-image.yml` and pushed
-  to `ghcr.io/<owner>/inhale-pkg-build:<first 16 hex digits of the Dockerfile's SHA-256>`; the release jobs pull that
-  tag, so a release does not reach Launchpad (the toolchain PPA, which failed three release runs in a row) or the
-  Ubuntu mirrors. A Dockerfile with no image pushed yet is built by the release run itself.
-  Its AppDir: `usr/python` (CPython 3.12 with tkinter and `requirements.txt`), `usr/lib/inhale/{llvm,sysroot,ffmpeg,
-  sdl2,cpm}` (clang and lld, the glibc 2.35 sysroot, static FFmpeg with dav1d, `libSDL2-2.0.so.0`, the Vulkan, SPIR-V
-  and VMA headers), `usr/share/inhale` (the tracked sources, `VERSION`, `liba64emit.so`, zbic, the prebuilt
-  third-party objects, `packaging/gui`, `licenses/`). `AppRun` starts the window, `--cli` runs `make_game.py` and
-  `--play` the game, with the tools' variables (`EMSDK`, `INHALE_SYSROOT`, `INHALE_FFMPEG`, `INHALE_SDL2`, `RX_CPM`)
-  set as `packaging/gui/tools_env.py` sets them for the window's build.
-- `Inhale-Setup-x64.exe` (`packaging/windows/`, cross-built on Linux: `packaging/linux/docker.sh windows`). NSIS,
-  per user, into `%LOCALAPPDATA%\Programs\Inhale`: the sources beside `llvm-mingw\` (its Windows release, which
-  `make_game.py` `bundled_mingw()` finds), `python\` (with tkinter), `cpm\` (the headers, and FFmpeg and dav1d built
-  with llvm-mingw: FFmpeg's libraries named `<name>.lib`, as `nx2/build.py` links them), `third_party\sdl2\SDL2.dll`
-  (sdl2-compat) and `SDL3.dll`, `a64emit.dll` and the third-party objects prebuilt with `RX_TARGET=windows`, `gui\`.
-  The uninstaller removes only those names, so a folder chosen by hand keeps its other files; the game folders and
-  saves stay, and it asks about the work folder.
-- `Inhale-Windows-x64.zip`: the installer's folder, zipped with its contents at the top (no installer, nothing written
-  outside the folder), for RecompLauncher. `Inhale.exe` at its top (`packaging/windows/inhale_launch.c`) is the Windows
-  `AppRun`: no argument starts the window as the installer's shortcut does, `--cli` runs `make_game.py` with the
-  variables `tools_env.build_env` sets (`LONGSHOT_MINGW`, `RX_CPM`, `PYTHONUTF8`, `PYTHONUNBUFFERED`), `--play <dir>`
-  starts `<dir>\inhale.exe` in `<dir>`; both wait and return the child's exit code. The installer carries it too.
+- `inhale-builder-<v>-linux-x64` and `inhale-builder-<v>-windows-x64.exe` (`packaging/release.sh linux|windows`): the
+  release's `inhale-builder`, made as upstream's release jobs make theirs (`docs/dev/reference/releases.md`) with its
+  own tools. `scripts/inhale_builder.py` builds `inhale-packager` and the program (Linux: linked by `tools.lock`'s clang
+  against its glibc 2.35 sysroot; Windows: cross-built with llvm-mingw), `scripts/renhdrum.py` RenHDrum's library, and
+  `game-rust` the game's Rust (`libinhale_rs.a`, with its sources' key: a player's build links it and needs no Rust).
+  `inhale-packager tools install` unpacks `tools.lock`'s tools for the system (each archive from upstream's store,
+  checked by its SHA-256), `compile --third-party-objects` builds the third-party objects with them in a copy of the
+  tracked tree, `release sources` packs the tree, the objects, RenHDrum, the Rust library and the tools, `release
+  attach` appends the pack to the program, `scripts/inhale_builder.py check` reads it back, and `release dry-run` runs a
+  player's build's dry run from it (Windows': the packager's own over the pack unpacked). No `last-objects`,
+  `fetch-bases`, `deltas` or `files`: they need upstream's signing key and channel, and this fork has neither
+  (`scripts/release_keys.json` holds no key). `work/` is out of the Cargo workspace (`Cargo.toml`, `(inhale)`), since
+  RenHDrum's copy is built there.
+- `inhale-builder-<v>-<platform>-recomplauncher.zip` (`inhale-packager release recomplauncher`): the program as
+  `Inhale.x86_64`, or as `Inhale.exe` made a windowed program, and `packaging/recomplauncher.json`.
+- `Inhale-x86_64.AppImage` (`packaging/linux/appimage.sh`): `usr/python` (CPython 3.12 with tkinter, nothing else:
+  `packaging/linux/deps.sh`), the window (`usr/share/inhale/packaging/gui`) and the full `inhale-builder` as
+  `usr/lib/inhale/Inhale.x86_64`. inhale-builder keeps its game and cache beside itself (its version folder), and the
+  image is read-only, so `AppRun` copies it into `$XDG_DATA_HOME/inhale/Inhale` (`~/.local/share/inhale/Inhale`) when
+  that copy is missing or of another `VERSION` (written beside it and renamed in, so a game still running from the old
+  one keeps its file), then starts the window with `INHALE_BUILDER_PROGRAM` naming the copy. `--play` runs the copy on
+  RecompLauncher's profile (`~/.config/Inhale`), `--cli <arguments>` runs it with them; neither takes the AppImage's
+  variables (`AppRun` drops the names `packaging/gui/places.py` `DROP` drops).
+- `Inhale-Setup-x64.exe` and `Inhale-Windows-x64.zip` (`packaging/windows/build.sh`, after `release.sh windows`):
+  `Inhale.exe` and `recomplauncher.json` from RecompLauncher's zip, `python\` (with tkinter), `gui\`, `licenses\`.
+  NSIS installs per user into `%LOCALAPPDATA%\Programs\Inhale`, which is the builder's version folder: the game goes
+  into its `builds\default`, the cache into `cache\`. The uninstaller removes only the names it installed, and asks
+  before it deletes `builds\` and `cache\`; saves and settings are in the profile (`%APPDATA%\Inhale`) and stay.
 
-**RecompLauncher.** `packaging/recomplauncher.json` (format 1) sits at the AppImage's top and the zip's. `prepare` runs
-`--cli --prepare --game={input:game} --out {install}/Inhale` (`make_game.py --prepare`: its `progress` and `error` lines) and
-`start` runs `--play {install}/Inhale`, so the game, its `inhale_options.ini` (the `config`) and Windows' `user/` saves
-are in the launcher's install folder (upstream's RecompLauncher issue 215: a build into `~/Games` missed the drive the
-player chose); Linux's saves are `{local}/inhale`. The copy is the input `game` (a file or a folder), as upstream's
-#2260 has it: the top-level `game` goes before RecompLauncher 1.0. Its check is `nup_build_id` 395fc326,
-`make_game.py`'s `BUILD_ID`. The packages copy the file as it is. Up to v0.7.0 they set `prepare.version` to the
-release (`packaging/stamp_manifest.py`): the launcher then ran `prepare` again for a player already set up only when
-that field changed, so with a fixed `"1"` the v0.3.0 update kept playing the v0.2.0 build. From 0.90 Beta 68 it
-builds again by itself when the release changes, and its schema refuses `prepare.version` and `timeout`. Its ten settings are rows this game's menu shows (none of `is_oot_row`'s); Frame generation offers Off and Auto only
-(the fixed multipliers' freezes, section 9, "played by hand past the first boss"). No `prepare.options`: DLSS, FSR 4
-and XeSS reach this game only through the Upscaler row and Frame generation by, both hidden for it. No `dumps` (#33): Redump
-and No-Intro list no `.nup`, no Switch recomp in the launcher's catalog has one (2026-11-28), and `nup_build_id`
-already refuses any other build. `tests/test_recomplauncher_inhale.py` checks all of this against the sources.
+**The window** (`packaging/gui/inhale_builder.py`) finds the program (`places.program`: `INHALE_BUILDER_PROGRAM`, the
+install's `Inhale.exe`, a checkout's `target/release/inhale-builder`), runs `check --game` and `build --profile P --game
+X` with `--output json` and reads their events (`packaging/gui/protocol.py`, `docs/dev/reference/build-events.md`), and
+plays with `<program> --profile P --output user`, detached: the builder brings the game up to date first. P is
+RecompLauncher's profile (`places.profile`), so a game built by the window and by the launcher are one. A v0.8 game
+folder's saves on Windows (`<the window's old game folder>/user`) are copied into the profile at the first Play
+(`places.carry_saves`, as `build_driver::play::carry_saves` copies the places the builder knows: v0.8's Linux
+`~/.local/share/inhale` and RecompLauncher's old `{install}/Inhale/user`).
 
-**A game folder that is Inhale's own (#45, #36).** The game's executable is `inhale.exe` and the zip's launcher
-`Inhale.exe`, and Windows names ignore case: a game built into the folder Inhale was unzipped into replaced the
-launcher, and RecompLauncher's `Inhale.exe --play {install}/Inhale` then started the game, which read `--play` as its
-file ("cannot open --play", the dialog that says the game files are missing). `make_game.py` `main()` refuses a game
-folder that holds `nx2/make_game.py` before anything is written (`nx2/inhale_game_folder.py`): Inhale's own folder,
-another unzipped copy or a checkout, whatever the case of the name. `{install}/Inhale` is inside it and builds. The
-launcher keeps its name, as the manifest, the installer, the shortcuts and the installs already out name it.
-`tests/test_make_game_builder_folder.py` checks it.
+**RecompLauncher.** `packaging/recomplauncher.json` follows upstream's: `start` runs the program with `--profile
+{config}/Inhale`, `prepare` runs `build --game {input:game} --profile {config}/Inhale --output recomplauncher` (done
+when `{install}/builds/default/inhale_build.json` is there), exit codes 120 (not built), 121 (failed: its log
+`builds/default/logs/inhale_update.log`) and 123 (already running). The saves and the settings are the profile's
+(`{config}/Inhale/saves/save`, `settings.ini`), with the v0.8 places listed after. Its check is `nup_build_id` 395fc326
+(`game-files/src/kirby.rs` `BUILD`). Its ten settings are rows this game's menu shows; Frame generation offers Off and
+Auto only (section 9, "played by hand past the first boss"). No `prepare.options` and no `dumps` (#33).
+`tests/test_recomplauncher_inhale.py` checks all of this against the sources. Up to v0.8 `prepare` ran `--cli --prepare`
+into `{install}/Inhale`, and a game built into the folder Inhale was unzipped into replaced its `Inhale.exe` (#45):
+there is no game folder to choose any more, so that cannot happen.
 
-**The game's log on a launcher start.** `host/hos_main.c` (upstream's gate) writes `logs/inhale_log.txt`, with its
-rotation, redaction and the crash dialog's reading of it, only when the game's stderr is nowhere (`FILE_TYPE_UNKNOWN`:
-none, or `/dev/null`) or, on Linux, Steam's pipe; any other stderr is taken as one the player chose. RecompLauncher
-hands the program it starts a pipe and keeps what comes through in
-`%APPDATA%\com.recomplauncher.app\game-output\inhale.log`, where no player looks: #21 sent the folder's
-`inhale_log.txt` from an earlier icon start, and the crash dialog (#8, #13) read no log ("the log names no Vulkan
-device"). So `--play` gives the game no stderr: `Inhale.exe` passes a NULL `hStdError`, `AppRun` `2>/dev/null`, and
-the game logs as from its icon; stdout still goes to the launcher. `--cli` keeps its stderr, where the launcher reads
-the preparation. A restart (`host/hos_relaunch.c`) passes on only a stderr that was not `FILE_TYPE_UNKNOWN`, so it too
-starts as from the icon. The manifest's `folders.logs` is `{install}/Inhale/logs`, opened by the Logs action, as
-RecompLauncher's guide asks. Its crash view takes the newest `.log` there, and ours is `.txt`: left so, since the name
-is upstream's (`hos_main.c` and the bug report read it).
+**The game's log on a launcher start** is the game folder's `logs/inhale_log.txt` (upstream's gate, `host/hos_main.c`:
+written when stderr is nowhere or Steam's pipe). inhale-builder starts the game with no stderr of its own, so it logs as
+from its icon; `folders.logs` is `{install}/builds/default/logs`.
 
-Everything downloaded is in `packaging/pins.txt` (name, version, system, URL, SHA-256), fetched and checked by
-`packaging/fetch.py` into `work/pkg/dl`; the versions are upstream's at `9af4808f` (LLVM 23.1.5, llvm-mingw 20261104,
-Python 3.12.16, FFmpeg 9.0.2, dav1d 1.5.4, SDL 2.32.10 / 3.4.20 / sdl2-compat 2.32.74, Vulkan-Headers v1.4.345,
-SPIRV-Headers vulkan-sdk-1.4.341.0, VMA v3.3.0). The window (`packaging/gui/inhale_builder.py`) runs
-`python -I nx2/make_game.py` and reads its `@@` lines (`packaging/gui/protocol.py`); nothing in `nx2/` changed for it.
-
-The shipped pipeline state lists (`assets/pipeline_states/`, section 9, "issue #1") are in both packages' sources
-(`assets` in the `git ls-files` line of `packaging/linux/appimage.sh` and `packaging/windows/build.sh`; the
-uninstaller removes `$INSTDIR\assets`), where `make_game.py` `ship_state_list` reads them; `tests/test_packaging_scripts.py`
-checks both scripts.
-
-The hot list (section 9, S6: CPU time 10% less) is tracked as `packaging/profiles/hot_funcs.txt`, 301 function names,
-and both packages put it in their `work/`, where `make_game.py` takes it; CI's packages have it too. The profiles
-(`work/inhale_pieces.prof`, `work/inhale_vk.profdata`) and `work/image/chunks.txt` stay untracked, since their gain over
-the hot list is not shown (section 7): a package built on a PC that has them carries them, one built by CI does not.
+`packaging/pins.txt` lists what the packages download besides upstream's tools: Python 3.12.16 for each system and the
+AppImage's packer (`packaging/fetch.py`, into `work/pkg/dl`). The shipped pipeline state lists
+(`assets/pipeline_states/`, section 9, "issue #1") are in the builder's pack with the tree. The hot list
+(`packaging/profiles/hot_funcs.txt`, section 9, S6) is not used since the port's first milestone: upstream's builder
+takes a guest profile (`assets/profiles/guest.profile.xz`) instead, and this game has none yet.
 
 ## 9. Findings
 

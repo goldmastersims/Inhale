@@ -1,6 +1,8 @@
 ; Inhale Builder's installer (NSIS, made on Linux by packaging/windows/build.sh): the folder it staged, copied for this user
 ; alone into %LOCALAPPDATA%\Programs\Inhale, with no administrator rights; shortcuts in the Start menu and on the desktop; an
-; uninstaller in "Apps & features". The game folders a player builds and their saves are elsewhere and are kept.
+; uninstaller in "Apps & features". The folder is inhale-builder's version folder: the game it builds (builds\default) and
+; its cache (cache\) are made there, and the uninstaller asks before it deletes them. Saves and settings are in the
+; profile, %APPDATA%\Inhale, and are kept.
 ;
 ;   makensis -DSTAGE=<folder> -DVERSION=<name> -DVERNUM=<a.b.c.d> -DOUT=<setup.exe> packaging/windows/inhale.nsi
 Unicode true
@@ -40,21 +42,10 @@ VIAddVersionKey "LegalCopyright" "GPL-3.0-or-later"
 ; (what the stage holds at its top, and only that is removed: a folder chosen by hand may hold other files.
 ; tests/test_packaging_scripts.py checks each name is one build.sh stages)
 !macro RemoveOurs
-  RMDir /r "$INSTDIR\nx2"
-  RMDir /r "$INSTDIR\host"
-  RMDir /r "$INSTDIR\gpu"
-  RMDir /r "$INSTDIR\scripts"
-  RMDir /r "$INSTDIR\third_party"
-  RMDir /r "$INSTDIR\assets"
-  RMDir /r "$INSTDIR\third_party_objects"
-  RMDir /r "$INSTDIR\llvm-mingw"
   RMDir /r "$INSTDIR\python"
-  RMDir /r "$INSTDIR\cpm"
   RMDir /r "$INSTDIR\gui"
   RMDir /r "$INSTDIR\licenses"
-  RMDir /r "$INSTDIR\work"
   Delete "$INSTDIR\VERSION"
-  Delete "$INSTDIR\requirements.txt"
   Delete "$INSTDIR\LICENSE"
   Delete "$INSTDIR\CREDITS.md"
   Delete "$INSTDIR\README.md"
@@ -90,14 +81,15 @@ SectionEnd
 Section "Uninstall"
   !insertmacro RemoveOurs
   Delete "$INSTDIR\uninstall.exe"
-  RMDir "$INSTDIR"
   Delete "$SMPROGRAMS\${NAME}.lnk"
   Delete "$DESKTOP\${NAME}.lnk"
   Delete "$APPDATA\Inhale\inhale-builder.json"
-  RMDir "$APPDATA\Inhale"
-  ; (the build's work folder: gigabytes of compiled files, kept for a quicker next build; the player chooses)
-  IfFileExists "$LOCALAPPDATA\InhaleBuilder\*.*" 0 +3
-    MessageBox MB_YESNO|MB_ICONQUESTION "Also delete the build's work folder ($LOCALAPPDATA\InhaleBuilder)? Your game folders and saves are kept either way." /SD IDNO IDNO +2
-    RMDir /r "$LOCALAPPDATA\InhaleBuilder"
+  ; (inhale-builder's own folders: the game it built and gigabytes of compiled files kept for a quicker next build; the
+  ; player chooses. Saves and settings are in %APPDATA%\Inhale and are kept either way)
+  IfFileExists "$INSTDIR\builds\*.*" 0 +4
+    MessageBox MB_YESNO|MB_ICONQUESTION "Also delete the game this builder made and its build cache ($INSTDIR\builds, $INSTDIR\cache)? Your saves and settings are kept either way." /SD IDNO IDNO +3
+    RMDir /r "$INSTDIR\builds"
+    RMDir /r "$INSTDIR\cache"
+  RMDir "$INSTDIR"
   DeleteRegKey HKCU "${UNINST_KEY}"
 SectionEnd

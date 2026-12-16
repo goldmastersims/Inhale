@@ -23,7 +23,7 @@ A screenshot of the running game in a report is fine when it shows the problem.
   `python -I -B tests/run_all.py`, `python -I scripts/check_third_party.py`.
 - `third_party/` holds unmodified copies. A change goes in a new folder with its own `PROVENANCE.md`, not into a part.
 - Inhale follows Longshot (`PROVENANCE.md`). Keep changes to imported files small and put this game's code in files
-  of its own (`host/kirby_*.c`, `nx2/kirby_*.py`), so that `scripts/sync_upstream.py` keeps applying. Code for the
+  of its own (`host/kirby_*.c`, `game/kirby_*.c`, `builder/crates/*/src/kirby*`), so that `scripts/sync_upstream.py` keeps applying. Code for the
   other game (`oot_*`) is gated on that game's build id, not deleted.
 - Plain ASCII punctuation in code, comments, documents and commit messages. Texts shown to players in other
   languages are the exception.
@@ -33,8 +33,10 @@ A screenshot of the running game in a report is fine when it shows the problem.
 
 ## Bump a pin
 
-The release packages (`packaging/`, built by `.github/workflows/release.yml`) download only what
-`packaging/pins.txt` names, each checked by its SHA-256. To change one:
+The build tools a player's build uses are upstream's `tools.lock`, which the release's `inhale-builder` carries
+(`packaging/release.sh`): they follow upstream at each sync. Besides them the release packages (`packaging/`, built by
+`.github/workflows/release.yml`) download only what `packaging/pins.txt` names, the window's Python and the AppImage's
+packer, each checked by its SHA-256. To change one:
 
 1. Edit its line: the version, the URL and the new file's SHA-256 (`sha256sum` of the download, or the `digest` of a
    GitHub release asset: `gh api repos/<owner>/<repo>/releases/tags/<tag> --jq '.assets[] | [.name, .digest]'`).
@@ -43,8 +45,6 @@ The release packages (`packaging/`, built by `.github/workflows/release.yml`) do
    a game folder with it, as `docs/design.md`, section 10, says. A new licence or a changed one goes in
    `packaging/licenses/`.
 
-Keep a version upstream also uses where there is one (its `scripts/linux/deps.sh`, `tools.lock`), so the game is built
-with the tools Longshot's players have.
 
 ## Licence
 

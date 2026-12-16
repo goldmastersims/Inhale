@@ -1,39 +1,44 @@
 #!/bin/sh
-# The Inhale AppImage: the builder's window, its Python, Inhale's sources and the build tools (clang and lld, a glibc 2.35
-# sysroot, FFmpeg with dav1d, SDL2, the Vulkan headers), all inside. Adapted from upstream's builder/linux/AppRun (9af4808f),
-# which has no window and downloads its tools.
+# The Inhale AppImage: the builder's window and its Python, and the release's inhale-builder (packaging/release.sh), which
+# carries the sources and every build tool. inhale-builder keeps the game it builds (builds/default) and its cache beside
+# itself, in a version folder (build_driver::play), and the AppImage is read-only: so it is copied out first, once per
+# version, into $XDG_DATA_HOME/inhale/Inhale (~/.local/share/inhale/Inhale), and run from there.
 #   Inhale-x86_64.AppImage                  the window (packaging/gui/inhale_builder.py)
-#   Inhale-x86_64.AppImage --cli <args>     nx2/make_game.py itself, e.g. --cli --nup game.nup --out ~/Games/Inhale
-#   Inhale-x86_64.AppImage --play [<dir>]   start the game built in <dir> (default ~/Games/Inhale)
+#   Inhale-x86_64.AppImage --play           the game: inhale-builder plays RecompLauncher's profile, ~/.config/Inhale
+#   Inhale-x86_64.AppImage --cli <args>     inhale-builder itself, e.g. --cli check --game game.nup
 HERE="$(dirname "$(readlink -f "$0")")"
-SRC="$HERE/usr/share/inhale"
-LIB="$HERE/usr/lib/inhale"
 PY="$HERE/usr/python/bin/python3"
-# (the same places as packaging/gui/tools_env.py linux_tools; tests/test_packaging_env.py checks the two agree)
-build_tools() {
-    export EMSDK="$LIB/llvm"
-    export INHALE_SYSROOT="$LIB/sysroot"
-    export INHALE_FFMPEG="$LIB/ffmpeg"
-    export INHALE_SDL2="$LIB/sdl2/libSDL2-2.0.so.0"
-    export RX_CPM="$LIB/cpm"
-    unset INHALE_MSVC
+DATA=${XDG_DATA_HOME:-$HOME/.local/share}
+case "$DATA" in /*) ;; *) DATA=$HOME/.local/share ;; esac
+CONFIG=${XDG_CONFIG_HOME:-$HOME/.config}
+case "$CONFIG" in /*) ;; *) CONFIG=$HOME/.config ;; esac
+VERSION_DIR="$DATA/inhale/Inhale"
+PROGRAM="$VERSION_DIR/Inhale.x86_64"
+# (the copy is this AppImage's when its VERSION is: a new AppImage writes a new copy beside the old, then renames it in,
+# so a game or a build still running from the old one keeps its file)
+if [ "$(cat "$VERSION_DIR/.appimage-version" 2>/dev/null)" != "$(cat "$HERE/usr/lib/inhale/VERSION")" ] || [ ! -x "$PROGRAM" ]; then
+    mkdir -p "$VERSION_DIR" &&
+        cp "$HERE/usr/lib/inhale/Inhale.x86_64" "$PROGRAM.new" && chmod 755 "$PROGRAM.new" && mv -f "$PROGRAM.new" "$PROGRAM" &&
+        cp "$HERE/usr/lib/inhale/VERSION" "$VERSION_DIR/.appimage-version" ||
+        { echo "Inhale: inhale-builder could not be copied into $VERSION_DIR" >&2; exit 1; }
+fi
+# (what the AppImage's runtime sets, which neither inhale-builder nor the game should take: packaging/gui/places.py env)
+clean() {
+    for name in $(env | awk -F= '$1 ~ /^(PYTHON|APPDIR|APPIMAGE|ARGV0|OWD|TCL_LIBRARY|TK_LIBRARY|INHALE_BUILDER_PROGRAM)/ || $1 == "LD_LIBRARY_PATH" { print $1 }'); do
+        unset "$name"
+    done
 }
 case "${1:-}" in
     --cli)
         shift
-        build_tools
-        exec "$PY" -I "$SRC/nx2/make_game.py" "$@"
+        clean
+        exec "$PROGRAM" "$@"
         ;;
     --play)
-        folder=${2:-$HOME/Games/Inhale}
-        [ -x "$folder/inhale" ] || { echo "Inhale: no built game in $folder" >&2; exit 1; }
-        # (the AppImage runtime's and the tools' variables dropped, as tools_env.play_env and make_game.game_env do)
-        for name in $(env | awk -F= '$1 ~ /^(INHALE_|PYTHON|APPDIR|APPIMAGE|ARGV0|OWD|RX_CPM|RX_TARGET|EMSDK|LONGSHOT_MINGW)/ || $1 == "LD_LIBRARY_PATH" { print $1 }'); do
-            unset "$name"
-        done
-        # (stderr to /dev/null: the game then writes its own logs/inhale_log.txt, as from its icon, rather than into the
-        # launcher's pipe, where the player never finds it. docs/design.md, "The game's log on a launcher start")
-        cd "$folder" && exec ./inhale 2>/dev/null
+        shift
+        clean
+        exec "$PROGRAM" --profile "$CONFIG/Inhale" --output user "$@"
         ;;
 esac
-exec "$PY" -I "$SRC/packaging/gui/inhale_builder.py" "$@"
+export INHALE_BUILDER_PROGRAM="$PROGRAM"
+exec "$PY" -I "$HERE/usr/share/inhale/packaging/gui/inhale_builder.py" "$@"

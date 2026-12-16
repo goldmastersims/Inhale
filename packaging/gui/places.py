@@ -54,3 +54,36 @@ def env(environ=None):
     out = {k: v for k, v in (os.environ if environ is None else environ).items() if not k.startswith(DROP)}
     out.pop("LD_LIBRARY_PATH", None)
     return out
+
+
+SAVES, SETTINGS = "saves", "settings.ini"   # (launcher_profile::SAVES and SETTINGS: the profile's folders)
+
+
+def carry_saves(profile_dir, user):
+    """A v0.8 game folder's saves (Windows: <game folder>/user, the folder this window built into) copied into the
+    profile, as build_driver::play::carry_saves copies the places it knows: only into a profile with no saves, the save
+    folder whole and the settings when the profile has none, the old ones kept. inhale-builder looks in the user folder
+    of the place v0.8 games were moved to on Linux, and in RecompLauncher's old install, not in this window's game
+    folder. True when it copied"""
+    def has(d):
+        return os.path.isdir(d) and bool(os.listdir(d))
+    to = os.path.join(profile_dir, SAVES)
+    if has(to) or not has(os.path.join(user, "save")):
+        return False
+    import shutil
+    part = os.path.join(profile_dir, ".saves-copying-window")
+    shutil.rmtree(part, ignore_errors=True)
+    os.makedirs(profile_dir, exist_ok=True)
+    try:
+        shutil.copytree(os.path.join(user, "save"), os.path.join(part, "save"))
+        options, settings = os.path.join(user, "inhale_options.ini"), os.path.join(profile_dir, SETTINGS)
+        if os.path.isfile(options) and not os.path.exists(settings):
+            shutil.copyfile(options, settings + ".new")
+            os.replace(settings + ".new", settings)
+        if os.path.isdir(to):
+            os.rmdir(to)
+        os.rename(part, to)
+    except OSError:
+        shutil.rmtree(part, ignore_errors=True)
+        return False
+    return True

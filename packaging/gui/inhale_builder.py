@@ -378,9 +378,19 @@ class App(tk.Tk):
     def play(self):
         """inhale-builder plays the profile: the game folder brought up to date when it must be, then the game. Its own
         message boxes (--output user) say what went wrong: a profile never built, a build that failed"""
+        self.carry_saves()
         kw = {"creationflags": 0x00000008 | 0x00000200} if WINDOWS else {"start_new_session": True}   # (DETACHED_PROCESS)
         subprocess.Popen(play_command(self.program, self.profile), cwd=os.path.dirname(self.program), env=places.env(),
                          stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, close_fds=True, **kw)
+
+    def carry_saves(self):
+        """On Windows, the saves of the game folder an earlier version of this window built (its config's "out"), as
+        inhale-builder does not know that folder. Before the game starts, as inhale-builder carries the others then. On Linux those games kept their saves in ~/.local/share/inhale, which
+        inhale-builder carries itself"""
+        out = self.cfg.get("out")
+        if WINDOWS and isinstance(out, str) and out and places.carry_saves(self.profile, os.path.join(out, "user")):
+            messagebox.showinfo(TITLE, "Your saves in %s were copied into %s, where the game keeps them now. The old ones "
+                                       "stay where they were." % (os.path.join(out, "user"), os.path.join(self.profile, places.SAVES)))
 
     def open_folder(self, folder):
         if WINDOWS:

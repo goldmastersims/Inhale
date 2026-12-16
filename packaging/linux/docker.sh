@@ -2,8 +2,11 @@
 # The release packages built in a container (packaging/linux/Dockerfile: Ubuntu 22.04), on any distribution. Adapted from
 # upstream's scripts/linux/docker.sh (9af4808f).
 #
-#   packaging/linux/docker.sh            deps.sh, then appimage.sh -> work/pkg/Inhale-x86_64.AppImage
-#   packaging/linux/docker.sh windows    packaging/windows/build.sh -> work/pkg/Inhale-Setup-x64.exe
+#   packaging/linux/docker.sh            deps.sh, packaging/release.sh linux, then appimage.sh -> work/pkg/dist/:
+#                                        inhale-builder-<v>-linux-x64, its RecompLauncher zip, Inhale-x86_64.AppImage
+#   packaging/linux/docker.sh windows    packaging/release.sh windows, then packaging/windows/build.sh -> work/pkg/dist/:
+#                                        inhale-builder-<v>-windows-x64.exe, its RecompLauncher zip,
+#                                        Inhale-Setup-x64.exe, Inhale-Windows-x64.zip
 #   packaging/linux/docker.sh shell      a shell in the build environment
 #   packaging/linux/docker.sh <command>  any other command, run in the checkout
 #
@@ -24,8 +27,8 @@ else
 fi
 
 case "${1:-}" in
-    "")      CMD=(bash -c 'packaging/linux/deps.sh && packaging/linux/appimage.sh') ;;
-    windows) CMD=(packaging/windows/build.sh) ;;
+    "")      CMD=(bash -c 'packaging/linux/deps.sh && packaging/release.sh linux && packaging/linux/appimage.sh') ;;
+    windows) CMD=(bash -c 'packaging/release.sh windows && packaging/windows/build.sh') ;;
     shell)   CMD=(bash) ;;
     *)       CMD=("$@") ;;
 esac

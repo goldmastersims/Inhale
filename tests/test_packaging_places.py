@@ -1,7 +1,9 @@
 """Where the builder's window finds inhale-builder and the profile it builds (packaging/gui/places.py): the program by
 the names build_driver::play plays by, the AppImage's copy first, then the Windows install's, then a checkout's; the
 profile RecompLauncher's {config}/Inhale (packaging/recomplauncher.json), so the window and the launcher build the same
-one; and the environment inhale-builder and the game start in has none of the AppImage's or its Python's.
+one; the environment inhale-builder and the game start in has none of the AppImage's or its Python's; and a v0.8 game
+folder's saves are copied into the profile as build_driver::play::carry_saves copies the others: once, into a profile
+with no saves, the settings only when the profile has none, the old ones kept.
 
     python -I -B tests/test_packaging_places.py
 """
@@ -66,6 +68,36 @@ def main():
     clean = places.env(dirty)
     if clean != {"HOME": "/home/p", "DISPLAY": ":0", "PATH": "/usr/bin"}:
         failures.append("env keeps %s" % sorted(set(clean) - {"HOME", "DISPLAY", "PATH"}))
+    launcher_profile = (ROOT / "builder" / "crates" / "launcher-profile" / "src" / "lib.rs").read_text(encoding="utf-8")
+    for name, value in (("SAVES", places.SAVES), ("SETTINGS", places.SETTINGS)):
+        if 'pub const %s: &str = "%s";' % (name, value) not in launcher_profile:
+            failures.append("launcher_profile::%s is not places.%s %r" % (name, name, value))
+    with tempfile.TemporaryDirectory() as d:
+        d = Path(d)
+        user, prof = d / "Games" / "Inhale" / "user", d / "profile"
+        if places.carry_saves(str(prof), str(user)) or prof.exists():
+            failures.append("carry_saves: no old saves, yet something was made")
+        (user / "save" / "0000").mkdir(parents=True)
+        (user / "save" / "0000" / "file").write_bytes(b"slot")
+        (user / "inhale_options.ini").write_bytes(b"dlss=1\n")
+        (user / "recordings").mkdir()
+        if not places.carry_saves(str(prof), str(user)):
+            failures.append("carry_saves: the old saves were not copied")
+        elif (prof / "saves" / "save" / "0000" / "file").read_bytes() != b"slot" or \
+                (prof / "settings.ini").read_bytes() != b"dlss=1\n":
+            failures.append("carry_saves: the save or the settings are not in the profile's saves/save and settings.ini")
+        if sorted(os.listdir(prof / "saves")) != ["save"] or sorted(os.listdir(prof)) != ["saves", "settings.ini"]:
+            failures.append("carry_saves: the profile holds %s, %s" % (os.listdir(prof), os.listdir(prof / "saves")))
+        if not (user / "save" / "0000" / "file").is_file():
+            failures.append("carry_saves: the old save was not kept")
+        (user / "save" / "0000" / "file").write_bytes(b"newer")
+        if places.carry_saves(str(prof), str(user)) or (prof / "saves" / "save" / "0000" / "file").read_bytes() != b"slot":
+            failures.append("carry_saves: a profile with saves got the old ones again")
+        kept = d / "kept"
+        kept.mkdir()
+        (kept / "settings.ini").write_bytes(b"own\n")
+        if not places.carry_saves(str(kept), str(user)) or (kept / "settings.ini").read_bytes() != b"own\n":
+            failures.append("carry_saves: a profile's own settings were replaced")
     for f in failures:
         print("FAIL:", f)
     print("%d failures" % len(failures))
