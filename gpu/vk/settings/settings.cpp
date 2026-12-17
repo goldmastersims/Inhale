@@ -10,12 +10,12 @@ Options opts;
 
 /// One bit per upscaler that runs here (upscaler_rows.h bit). Each backend caches its own answer, so this costs nothing
 unsigned upscalers_available() {
-    return ur::bit(ur::GAME) | ur::bit(ur::OFF) | ur::dlss_bits(dlss_why() == DLSS_OK) |
+    return ur::bit(ur::GAME) | ur::bit(ur::OFF) | ur::bit(ur::MAKO) | ur::dlss_bits(dlss_why() == DLSS_OK) |
            (fsr3::supported() ? ur::bit(ur::FSR3) : 0u) | ur::fsr4_bits(fsr4_why() == FSR_OK) |
            ur::xess_bits(xess_why() == XESS_OK) | (sgsr2_supported() ? ur::bit(ur::SGSR2) : 0u);
 }
-/// (FSR 3.1 has inputs of its own; DLSS, FSR 4 and XeSS run on the frame chain they share, temporal_mode; Off is neither)
-int upscaler() { return fsr3_wanted() ? (int)ur::FSR3 : temporal_off() ? (int)ur::OFF : temporal_mode(); }
+/// (FSR 3.1 has inputs of its own; DLSS, FSR 4 and XeSS run on the frame chain they share, temporal_mode; Off and MAKO Scaler are neither)
+int upscaler() { return fsr3_wanted() ? (int)ur::FSR3 : temporal_spatial() ? temporal_row() : temporal_mode(); }
 bool dlss5_offered() { return dlss_nr_offered(); }   // (vk_dlss.cpp: its DLL looked for once a run)
 bool dlss5_model_offered() { return dlss_nr_model_offered(); }   // (vk_dlss.cpp: an RTX 50 with both of DLSS 5's files)
 /// The Output resolution's live preview under way: the game asked the renderer for it (MkwVkRenderer.
@@ -79,9 +79,8 @@ int vsync_row() { return !opts.vsync && headset::on() ? 2 : opts.vsync; }
 /// read here: the capture off (RX_VK_CAPTURE=0: a replay behind the game is right only from the capture),
 /// RX_VK_LOW_SPEC, a frame dump (RX_VK_DUMP), a benchmark replay (RX_VK_BENCH), and buffer pools with no mirrors at all
 /// (pools_mirrored: an integrated GPU where !f.discrete(), or RX_VK_MIRROR=0), asked last and only when Auto would otherwise
-/// pick the threads, since it reads the device. When only mirrors are absent, without_mirrors(c, cores) keeps the recorder
-/// thread alone at kAutoRecorderOnlyCores (4) or more physical cores while leaving the render thread off, and turns both off
-/// below that threshold. Not known at the start, so not here: one pool refused its mirror or over the
+/// pick the render thread, since it reads the device. When only mirrors are absent, without_mirrors(c) keeps the recorder
+/// thread alone and leaves the render thread off. Not known at the start, so not here: one pool refused its mirror or over the
 /// mirrors' budget while the game runs (that needs the run-time fallback, which is not written). On is the player's word:
 /// nothing is checked for it. Each reader takes its half: render_thread_wanted, recorder_thread_wanted
 static const threaded::Choice& threaded_choice() {
@@ -94,7 +93,7 @@ static const threaded::Choice& threaded_choice() {
                              getenv("RX_VK_BENCH") ? "RX_VK_BENCH" : nullptr;
         threaded::Choice c = threaded::choose(settings_start().threaded_rendering, cores, unsafe != nullptr);
         if (threaded::auto_picked(c) && !pools_mirrored()) {
-            c = threaded::without_mirrors(c, cores);
+            c = threaded::without_mirrors(c);
             unsafe = "the buffer pools have no mirrors";
         }
         char line[256];
@@ -210,6 +209,7 @@ const LsSettings& settings_now() {
     const LsSettings* s = settings_now_at.load(std::memory_order_acquire);
     return s ? *s : no_settings;
 }
+bool settings_start_ready() { return settings_start_at.load(std::memory_order_acquire) != nullptr; }
 const LsSettings& settings_start() {
     const LsSettings* s = settings_start_at.load(std::memory_order_acquire);
     return s ? *s : no_settings;

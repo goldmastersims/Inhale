@@ -34,6 +34,11 @@ unsafe extern "C" {
     /// `size` bytes of guest memory from the system region, aligned to `align`, zeroed, never freed; 0 when the region
     /// is full.
     pub fn hos_sys_alloc(size: u64, align: u64) -> u64;
+    /// The calling guest thread's nn::os TLS slot (`GetTlsValue`; host/hos_thread.c); 0 off a guest thread or past the
+    /// slots.
+    pub fn hos_guest_tls_get(slot: u32) -> u64;
+    /// Sets the calling guest thread's nn::os TLS slot (`SetTlsValue`); nothing off a guest thread or past the slots.
+    pub fn hos_guest_tls_set(slot: u32, value: u64);
     /// Frees what the host allocated and handed the game side (`hos_romfs_read`'s, `hos_zs_read_romfs`'s buffers).
     pub fn hos_free(p: *mut c_void);
     /// The claimed channel's ends handed to their one owner (host/builder_channel.c): 1 with `rd` and `wr` set, 0 none,
@@ -88,6 +93,17 @@ unsafe extern "C" {
     /// host/mouse_native.c: the mouse's motion since the last take, a test script's with it; 1 while captured, 0 and
     /// nothing taken while a mod's pointer capture holds it.
     pub fn hos_mouse_cam_take(dx: *mut i32, dy: *mut i32) -> c_int;
+    /// host/mouse_native.c: 1 while the controller's read leaves the player camera's other nodes (the aim, the turned
+    /// cameras, the locked-on aim, Z-targeting) the mouse: neither L nor R held, the item wheel not open.
+    pub fn hos_mouse_cam_nodes_free() -> c_int;
+    /// host/mouse_native.c: the aiming node took the mouse now (the controller's read keeps the motion for it).
+    pub fn hos_mouse_cam_aim_ran();
+    /// host/mouse_native.c: a turn function, the locked-on aim or Z-targeting ran now (likewise).
+    pub fn hos_mouse_cam_turn_ran();
+    /// host/mouse_native.c: the menu's Mouse aim sensitivity as a factor of the camera's (1 the same).
+    pub fn hos_mouse_cam_aim_scale() -> c_double;
+    /// host/mouse_native.c: 1 with `HOS_MOUSE_DEBUG` on.
+    pub fn hos_mouse_cam_debug() -> c_int;
     /// host/nn_hid.c: the menu's Mouse sensitivity (1 the default).
     pub fn hos_mouse_sensitivity() -> c_double;
     /// host/rx_backend.c: the temporal upscalers' camera jitter for the projection at guest address `projection`, in
@@ -341,6 +357,9 @@ unsafe extern "C" {
     pub fn hos_hid_drag(dx: c_int, dy: c_int, right: c_int);
     /// Every held toggle let go.
     pub fn hos_input_clear_toggles();
+    /// host/nn_hid.c: the word the game was last given (HidNpadButton bits: the player's, the taps, the toggles, the mods'
+    /// controller and a recording in; a C `volatile uint64_t`).
+    pub static hos_hid_given: AtomicU64;
 
     // ---- input recordings (host/input_movie.c) ----
     /// 1 while a recording is recorded or played.

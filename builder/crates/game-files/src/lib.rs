@@ -21,6 +21,7 @@ pub mod modules;
 pub mod nso;
 pub mod nup;
 pub mod patches;
+mod returns;
 pub mod romfs;
 pub mod switches;
 pub mod title;

@@ -76,6 +76,9 @@ void drs_tick(double gpu_ms, double draws, double native_fps);   // (~1 s native
 void drs_reset();   // (reset host DRS controller and republish atomic snapshot when upscaler/resolution/preset changes)
 /// (longshot) The V-Sync row as this run applies it: Auto is Off while a headset runs. 0 Auto, 1 On, 2 Off
 int vsync_row();
+/// The Fullscreen mode row as the swapchain is made for it (vk_main.cpp): 0 Auto, 1 Borderless, and with Exclusive 4, or 5
+/// while the window is fullscreen and in front (the state read from Windows itself). 0 elsewhere than Windows
+int fullscreen_mode_key();
 /// The colour correction the Insert menu's palette takes now: the Colour vision system mod's mode (its `colour_vision`
 /// setting; 0 Off, 1 Protan, 2 Deutan, 3 Tritan; 0 with the mod off). Its output effect corrects the picture. Any thread
 int colour_vision_mode();
@@ -84,8 +87,8 @@ void antilag_row_changed(int on);
 int antilag_row();
 /// (longshot) The Threaded rendering row as this run resolved it, once, at the start (threaded_rendering.h's rule: On, or what
 /// Auto picks for this PC), in its two halves: render_thread_wanted, the render thread (On; Auto from 4 cores when buffer pools
-/// are mirrored), and recorder_thread_wanted, the recorder thread (On; Auto from 4 cores with mirrors, or alone with serial
-/// replay at 4 or more cores when only buffer-pool mirrors are absent). What the row says,
+/// are mirrored), and recorder_thread_wanted, the recorder thread (On; Auto at any core count where the run is safe, alone
+/// with serial replay below 4 cores or when only buffer-pool mirrors are absent). What the row says,
 /// not the environment's switches: RX_VK_ASYNC and RX_VK_RECORDER, when set, are read over it by their own readers
 /// (vk_replay.cpp render_thread_mode, vk_recorder.h mode_from_env). A change of the row applies at the next start. Any thread
 bool render_thread_wanted();

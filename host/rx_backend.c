@@ -298,6 +298,11 @@ static int64_t host_collect(uint32_t **pages) {
 /* (only within the given guest ranges: the submit-time capture of the mirrored pools, a small part of the 20 ms the
    whole collection takes) */
 static int64_t host_collect_in(const uint64_t (*ranges)[2], int n, uint32_t **pages) { return collect_in(ranges, n, pages); }
+/* (version 97) one page's mark, read and left as it is (the collection reads and clears them: collect_in) */
+static int host_page_written(uint64_t page) {
+    if (page >= A64_DIRTY_PAGES || page >= (hos_guest_size() + 4095) >> 12) return -1;
+    return __atomic_load_n(&A64_DIRTY[page], __ATOMIC_ACQUIRE) ? 1 : 0;
+}
 #else
 static int64_t host_collect(uint32_t **pages) {
     int64_t n = -1;
@@ -305,6 +310,7 @@ static int64_t host_collect(uint32_t **pages) {
     return n;
 }
 static int64_t host_collect_in(const uint64_t (*ranges)[2], int n, uint32_t **pages) { (void)ranges, (void)n; *pages = 0; return 0; }
+static int host_page_written(uint64_t page) { (void)page; return -1; }   /* (no watch of its own: not known) */
 #endif
 static void host_free_pages(uint32_t *pages) { free(pages); }
 static void host_mark_written(const void *p, uint64_t n) {
@@ -671,7 +677,8 @@ static const MkwVkHost vk_host = {
     .popout_show = hos_display_popout_show,   /* (version 94, inhale: the pop-out windows, the same files) */
     .game_fog_palette_next = game_fog_palette_next,   /* (version 95: fog palette load notifications, game/game.h) */
     .output_picture = host_output_picture,   /* (version 96, longshot) */
-    .origin_lower_left = nvn_origin_lower_left,   /* (version 97, inhale: the window origin, host/nvn_native.c) */
+    .page_written = host_page_written,   /* (version 97, inhale: one page's write mark, for a read of a page under repair) */
+    .origin_lower_left = nvn_origin_lower_left,   /* (version 99, inhale: the window origin, host/nvn_native.c) */
 };
 
 static const MkwVkRenderer *vk;   /* the Vulkan back end, when it was chosen and started */
@@ -856,7 +863,7 @@ int hos_texture_decode(uint32_t format, uint32_t width, uint32_t height, uint32_
 }
 void rx_resize(int width, int height) { vk ? vk->resize(width, height) : wgr_resize(width, height); }
 const char *rx_describe(void) { return vk ? vk->describe() : wgr_describe(); }
-/* (inhale, version 97) the software keyboard's frame and its close (host/kirby_swkbd.c): the back end draws and presents it,
+/* (inhale, version 99) the software keyboard's frame and its close (host/kirby_swkbd.c): the back end draws and presents it,
    and says 0 when there is nothing to draw on (a headless run) */
 int rx_swkbd_frame(const MkwVkSwkbd *state) {
     return vk && vk->swkbd_frame ? vk->swkbd_frame(state) : 0;
@@ -932,6 +939,9 @@ int rx_startup_view(LsStartupView *out) {
 int rx_frame_stats(LsFrameStats *out, int detail) {
     return vk && vk->version >= 79 && vk->frame_stats ? vk->frame_stats(out, detail) : 0;
 }
+int rx_display_refresh_mhz(void) {
+    return vk && vk->version >= 98 && vk->display_refresh_mhz ? vk->display_refresh_mhz() : 0;
+}
 int rx_frame_samples(LsStatsColumn *out, int cap, int64_t since_ns) {
     return vk && vk->version >= 87 && vk->frame_samples ? vk->frame_samples(out, cap, since_ns) : 0;
 }
@@ -947,6 +957,10 @@ const LsRendererStatus *rx_status(void) {
     at = now;
     have = rx_renderer_status(&kept) == 1 && kept.layout == LS_CAPS_LAYOUT;
     return have ? &kept : NULL;
+}
+
+int rx_menu_open(void) {
+    return game_insert_menu_open();
 }
 
 /* what is up (the game's menu and UI), a JSON object for the control bridge's status; 0 with no renderer */

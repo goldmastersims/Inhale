@@ -3,7 +3,7 @@
 Inhale is a modified version of Longshot, made by importing part of Longshot's tree once and changing it.
 
     upstream:       https://git.magicbean.dev/MagicBeanDev/Longshot.git
-    upstream-base:  2500534d847c1cf28e52d058da1f89d484b81b63
+    upstream-base:  b518d140c82c7ca301d8ca6dc570f18b49241d8d
     imported:       2026-11-16
 
 `scripts/sync_upstream.py` reads the `upstream-base` line, brings Longshot's later changes over and rewrites the line.
@@ -87,7 +87,7 @@ Scripts of Longshot's releases, packaging, team workflow, and of the other game'
 `scripts/tested_configurations.py`, `scripts/tooling.py`, `scripts/tools.py`, `scripts/website_check.sh`
 
 Tests and fixtures bound to something left out above, or to the text of the original `nx2/oot_patches.py`
-(174 files):
+(175 files):
 
 `tests/builder_cli/.gitignore`, `tests/builder_cli/BuilderCliTests.csproj`, `tests/builder_cli/NuGet.Config`,
 `tests/builder_cli/Program.cs`, `tests/builder_workers/obj/BuilderWorkersTests.csproj.nuget.dgspec.json`,
@@ -106,18 +106,18 @@ Tests and fixtures bound to something left out above, or to the text of the orig
 `tests/mesh_fallback_capacity_test.cpp`, `tests/mesh_fallback_layout_ir.cpp`, `tests/mesh_fallback_layout_model.cpp`,
 `tests/nonuniform_image_arrays_ir.cpp`, `tests/parallel_init_order_test.cpp`, `tests/portable_builder_home_test.cs`,
 `tests/portable_setup_home_test.c`, `tests/pr_description/good.md`, `tests/setup_tar_diagnostics_test.c`,
-`tests/test_appimage_headers.py`, `tests/test_appimage_licenses.py`, `tests/test_appimage_package_retry.py`,
-`tests/test_appimage_player_build.py`, `tests/test_appimage_prompt_fonts.py`, `tests/test_appimage_scripts.py`,
-`tests/test_appimage_source_headers.py`, `tests/test_astc_pass_timing.py`, `tests/test_bug_report.py`,
-`tests/test_builder_own_python.py`, `tests/test_builder_python.py`, `tests/test_builder_xml_valid.py`,
-`tests/test_camera_centering.py`, `tests/test_camera_speed.py`, `tests/test_check_pr_description.py`,
-`tests/test_checks_container.py`, `tests/test_ci_source_times.py`, `tests/test_commit_room.py`,
-`tests/test_cpu_report.py`, `tests/test_cpu_target.py`, `tests/test_crash_dialog.py`, `tests/test_crash_groups.py`,
-`tests/test_dev_ab.py`, `tests/test_dev_build.py`, `tests/test_dev_game_tests.py`, `tests/test_dev_packs.py`,
-`tests/test_dlss_fg_through.py`, `tests/test_drive_target.py`, `tests/test_driver_cache_env.py`,
-`tests/test_driver_env_choose.py`, `tests/test_exe_icon.py`, `tests/test_floor_carry_step.py`,
-`tests/test_frame_overlap.py`, `tests/test_frame_rate_cap_step.py`, `tests/test_frame_whole.py`,
-`tests/test_free_view_anchor.py`, `tests/test_function_ends.py`, `tests/test_gpu_clock.py`,
+`tests/test_aim_invert.py`, `tests/test_appimage_headers.py`, `tests/test_appimage_licenses.py`,
+`tests/test_appimage_package_retry.py`, `tests/test_appimage_player_build.py`, `tests/test_appimage_prompt_fonts.py`,
+`tests/test_appimage_scripts.py`, `tests/test_appimage_source_headers.py`, `tests/test_astc_pass_timing.py`,
+`tests/test_bug_report.py`, `tests/test_builder_own_python.py`, `tests/test_builder_python.py`,
+`tests/test_builder_xml_valid.py`, `tests/test_camera_centering.py`, `tests/test_camera_speed.py`,
+`tests/test_check_pr_description.py`, `tests/test_checks_container.py`, `tests/test_ci_source_times.py`,
+`tests/test_commit_room.py`, `tests/test_cpu_report.py`, `tests/test_cpu_target.py`, `tests/test_crash_dialog.py`,
+`tests/test_crash_groups.py`, `tests/test_dev_ab.py`, `tests/test_dev_build.py`, `tests/test_dev_game_tests.py`,
+`tests/test_dev_packs.py`, `tests/test_dlss_fg_through.py`, `tests/test_drive_target.py`,
+`tests/test_driver_cache_env.py`, `tests/test_driver_env_choose.py`, `tests/test_exe_icon.py`,
+`tests/test_floor_carry_step.py`, `tests/test_frame_overlap.py`, `tests/test_frame_rate_cap_step.py`,
+`tests/test_frame_whole.py`, `tests/test_free_view_anchor.py`, `tests/test_function_ends.py`, `tests/test_gpu_clock.py`,
 `tests/test_guide_screenshots.py`, `tests/test_hardware_report.py`, `tests/test_headset_no_process_note.py`,
 `tests/test_high_fps_fixes.py`, `tests/test_hle_stats.py`, `tests/test_hold_gpu.py`, `tests/test_horse_jump_step.py`,
 `tests/test_hud_layout_row.py`, `tests/test_job_queue.py`, `tests/test_jump_takeoff_step.py`,
@@ -244,6 +244,13 @@ on without them, with the C++ file one of them compiles, and three new ones (`te
 `tests/test_present_acquire_ahead.py`, `tests/test_present_geometry_trace.py`, `tests/test_present_held_image.py`,
 `tests/test_present_image_free.py`, `tests/test_sync_watch_event.py`, `tests/test_turf_budget.py`,
 `tests/test_ui_renderer.py`, `tests/test_vk_draw_overhead_lean.py`
+
+The same at `v4.0.0` (`b518d140`), the port's fifth milestone, on the same machine: eight that passed before, whose
+source moved on without them (8 files):
+
+`tests/test_device_lost_exit.py`, `tests/test_fps_stats.py`, `tests/test_lost_wait_said.py`,
+`tests/test_present_device_loss.py`, `tests/test_present_probe.py`, `tests/test_present_probe_retirement.py`,
+`tests/test_queue_priority.py`, `tests/test_submit_oom.py`
 
 ## Files changed at import
 

@@ -46,7 +46,7 @@ extern volatile float hos_wide_ratio, hos_wide_squeeze, hos_wide_margin;
 extern _Thread_local int64_t hos_slept_ns[2];   /* the FPS counter's Breakdown: the guest's sleeps (host/hos_thread.c) */
 #endif
 int hos_camera_trace_enabled(void);
-extern volatile uint64_t hos_hid_buttons;
+extern volatile uint64_t hos_hid_buttons;   /* (the player's at the last read, before the taps and toggles; hos_hid_given below) */
 int64_t hos_input_movie_time(HosMovieTime *t, int64_t wall_ns);   /* a clock that keeps a recording's time */
 HANDLE hos_fs_open_read(const char *path);
 int hos_mem_mapped(uint64_t addr, uint64_t n);
@@ -101,6 +101,11 @@ void hos_guest_wake32(uint64_t a, int all);
 /* `size` bytes of guest memory from the system region, aligned to `align`, zeroed, never freed; 0 when the region
    is full. */
 uint64_t hos_sys_alloc(uint64_t size, uint64_t align);
+/* The calling guest thread's nn::os TLS slot (`GetTlsValue`; host/hos_thread.c); 0 off a guest thread or past the
+   slots. */
+uint64_t hos_guest_tls_get(uint32_t slot);
+/* Sets the calling guest thread's nn::os TLS slot (`SetTlsValue`); nothing off a guest thread or past the slots. */
+void hos_guest_tls_set(uint32_t slot, uint64_t value);
 /* Frees what the host allocated and handed the game side (`hos_romfs_read`'s, `hos_zs_read_romfs`'s buffers). */
 void hos_free(void *p);
 /* The claimed channel's ends handed to their one owner (host/builder_channel.c): 1 with `rd` and `wr` set, 0 none,
@@ -156,6 +161,17 @@ int hos_mouse_cam_held(void);
 /* host/mouse_native.c: the mouse's motion since the last take, a test script's with it; 1 while captured, 0 and
    nothing taken while a mod's pointer capture holds it. */
 int hos_mouse_cam_take(int32_t *dx, int32_t *dy);
+/* host/mouse_native.c: 1 while the controller's read leaves the player camera's other nodes (the aim, the turned
+   cameras, the locked-on aim, Z-targeting) the mouse: neither L nor R held, the item wheel not open. */
+int hos_mouse_cam_nodes_free(void);
+/* host/mouse_native.c: the aiming node took the mouse now (the controller's read keeps the motion for it). */
+void hos_mouse_cam_aim_ran(void);
+/* host/mouse_native.c: a turn function, the locked-on aim or Z-targeting ran now (likewise). */
+void hos_mouse_cam_turn_ran(void);
+/* host/mouse_native.c: the menu's Mouse aim sensitivity as a factor of the camera's (1 the same). */
+double hos_mouse_cam_aim_scale(void);
+/* host/mouse_native.c: 1 with HOS_MOUSE_DEBUG on. */
+int hos_mouse_cam_debug(void);
 /* host/nn_hid.c: the menu's Mouse sensitivity (1 the default). */
 double hos_mouse_sensitivity(void);
 /* host/rx_backend.c: the temporal upscalers' camera jitter for the projection at guest address `projection`, in
@@ -320,6 +336,8 @@ int rx_frame_stats(LsFrameStats *out, int detail);
 /* The frames presented after `since_ns` (the host's clock), oldest first, the last 4 s at most (version 87): their count, `out`
    filled up to `cap` of them (the newest). */
 int rx_frame_samples(LsStatsColumn *out, int cap, int64_t since_ns);
+int rx_menu_open(void);   /* the Insert menu is open */
+int rx_display_refresh_mhz(void);   /* the window's display's refresh in mHz, 0 not known */
 /* A mod's screen effects (version 74): their count, `out` filled up to `cap` of them. */
 int rx_renderer_effects(const char *mod_id, LsEffectStatus *out, int cap);
 
@@ -413,6 +431,9 @@ void hos_hid_stick(int lx, int ly, int rx, int ry, int hold_ms);
 void hos_hid_drag(int dx, int dy, int right);
 /* Every held toggle let go. */
 void hos_input_clear_toggles(void);
+/* host/nn_hid.c: the word the game was last given (HidNpadButton bits: the player's, the taps, the toggles, the mods'
+   controller and a recording in; a C `volatile uint64_t`). */
+extern volatile uint64_t hos_hid_given;
 
 /* ---- input recordings (host/input_movie.c) */
 /* 1 while a recording is recorded or played. */

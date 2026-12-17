@@ -35,6 +35,7 @@
 #include "renderer_guard.h"
 #include "gpu_choice.h"
 #include "settings/options.h"
+#include "../../host/fullscreen_style.h"   // (the Fullscreen mode row's Exclusive: the fullscreen window told from a window)
 #include "vk_bug_report.h"
 #include "auto_settings.h"
 #include "vk_dlss.h"
@@ -47,6 +48,7 @@
 #include "vk_antilag.h"
 #include "vk_gpu_clock.h"
 #include "pcie_link.h"   // (pcie_link_probe: the link measured once the device is made)
+#include "vk_rt.h"   // (the scene part's device extensions)
 #include "vk_progress.h"
 #include "vk_programs.h"
 #include "vk_progcache.h"   // (program_cache_publish: the prepare run's end)
@@ -127,6 +129,26 @@ bool predicted_complete();   // vk_draw.cpp: completion of explicit All preparat
 int display_refresh_mhz();   // (below, outside the unnamed namespace)
 
 std::vector<std::string> gpu_device_names;
+// (Fullscreen mode row) VK_EXT_full_screen_exclusive needs VK_KHR_get_surface_capabilities2 on the instance
+#ifdef _WIN32
+static bool fse_instance = false, fse_device = false;
+HWND app_window();
+/// Whether the game's window is fullscreen and in front now, from Windows itself (any thread: no shared state is read).
+/// Exclusive mode is asked only then: Windows refuses it to a window behind another
+static bool fse_window_front() {
+    const HWND w = app_window();
+    if (!w || GetForegroundWindow() != w || IsIconic(w)) return false;
+    return hos_fullscreen_shown(GetWindowLongA(w, GWL_STYLE), WS_CAPTION, GetPropA(w, HOS_FS_FRAMED_PROP) != nullptr);
+}
+#endif
+int fullscreen_mode_key() {
+#ifdef _WIN32
+    const int mode = settings_now().fullscreen_mode;
+    return mode == 2 ? 4 + (fse_window_front() ? 1 : 0) : mode;
+#else
+    return 0;   // (no such mode elsewhere: the row changes nothing, and never remakes the chain)
+#endif
+}
 std::vector<gpu_choice::Card> gpu_device_cards;
 const MkwVkHost* host;
 
@@ -311,6 +333,10 @@ bool create_instance() {
         // whenever the driver has it; the SDR choice in create_swapchain keeps to the sRGB surface)
         if (has_extension(all, VK_EXT_SWAPCHAIN_COLOR_SPACE_EXTENSION_NAME))
             ext_list.push_back(VK_EXT_SWAPCHAIN_COLOR_SPACE_EXTENSION_NAME), dev.swapchain_colorspace = true;
+#ifdef _WIN32
+        if (has_extension(all, VK_KHR_GET_SURFACE_CAPABILITIES_2_EXTENSION_NAME))
+            ext_list.push_back(VK_KHR_GET_SURFACE_CAPABILITIES_2_EXTENSION_NAME), fse_instance = true;
+#endif
         without_layer = ext_list.size();
         if (dlssg_layer) dlssg_layer_instance_extensions(ext_list, all);
     }
@@ -540,6 +566,9 @@ bool create_device() {
     bool atomic_float = false;
     if (fadd_wanted) optional(VK_EXT_SHADER_ATOMIC_FLOAT_EXTENSION_NAME, atomic_float);
     optional(VK_KHR_SWAPCHAIN_MUTABLE_FORMAT_EXTENSION_NAME, dev.swap_mutable);   // (longshot: the overlays, vk_paint.cpp)
+#ifdef _WIN32
+    if (fse_instance) optional(VK_EXT_FULL_SCREEN_EXCLUSIVE_EXTENSION_NAME, fse_device);
+#endif
     dlss_device_extensions(want, exts);   // (longshot: NVIDIA DLSS's, vk_dlss.cpp)
     dlss_fg_device_extensions(want, exts);   // (longshot: NVIDIA DLSS Frame Generation's through NGX, asked of NGX)
     bool fsr_descriptor_buffer = false;   // (longshot, linux: only with a Vulkan FSR 4 library beside the game, vk_fsr4.cpp)
@@ -549,6 +578,7 @@ bool create_device() {
     dlssg_layer_device_extensions(want, exts);   // (longshot: present timing for Inhale's layer under Streamline, vk_dlssg_layer.cpp)
     antilag_device_extensions(want, exts);   // (longshot: AMD Anti-Lag 2's, vk_antilag.cpp)
     headset::device_extensions(want, exts);   // (longshot: the headset's runtime's, vk_headset.cpp)
+    rt::scene_device_extensions(want, exts);   // (acceleration structures and ray queries, unless RX_VK_RT=0; vk_rt_scene.cpp)
 
     // the queue: one family for graphics, compute and transfer
     vkGetPhysicalDeviceQueueFamilyProperties(dev.physical, &n, nullptr);
@@ -595,6 +625,7 @@ bool create_device() {
     };
     queues(dev.queue_family, 1);
     if (compute_family != UINT32_MAX) queues(compute_family, 1);
+    bool gate_queue = false;   // (the present gate's own queue: the replay family's second, below once the policy is known)
     (void)q;
     // (the presenter thread's waits for its presents to be shown: VK_KHR_present_id + VK_KHR_present_wait, where the driver has them)
     const bool want_present_wait = has_extension(exts, VK_KHR_PRESENT_ID_EXTENSION_NAME) &&
@@ -666,7 +697,9 @@ bool create_device() {
         *tail = &present_wait, tail = &present_wait.pNext;
     }
     antilag_device_features(tail);   // (AMD Anti-Lag 2's, when its extension is there)
+    rt::scene_device_features(tail);   // (their feature structures, chained for the query: vk_rt_scene.cpp)
     vkGetPhysicalDeviceFeatures2(dev.physical, &f);
+    rt::scene_device_features_checked();   // (what is not used of them turned off before the device is made)
     if (module_id && module_idf.shaderModuleIdentifier) module_ids_on();
     descriptor_buffer.descriptorBufferCaptureReplay = VK_FALSE;
     dev.view_2d_of_3d = dev.view_2d_of_3d && v2d3d.sampler2DViewOf3D;
@@ -917,6 +950,22 @@ bool create_device() {
              dev.driver.driverName, dev.driver.driverInfo, (int)dev.policy.fetch_bounds, (int)dev.policy.nan_bits,
              (int)dev.policy.gather_offset);
     }
+    // (longshot) The present gate (device_policy.h present_gate, vk_replay.cpp present_gate_wanted): the presents on a second
+    // queue of the replay's own family, which presents wherever the replay's queue does. It takes the place of the Present
+    // queue row's compute queue, which could not present to a Wayland window with NVIDIA's driver: one queue of the presents' own
+    if (dev.policy.present_gate) {
+        if (families[dev.queue_family].queueCount >= 2) {
+            gate_queue = true;
+            if (compute_family != UINT32_MAX)
+                logf("vk: the present gate presents on the replay family's second queue: the Present queue row's compute queue is not made");
+            compute_family = UINT32_MAX;
+            qs.clear();
+            queues(dev.queue_family, 2);
+        } else {
+            dev.policy.present_gate = false;
+            logf("vk: the present gate: off, the replay's queue family has one queue");
+        }
+    }
     // (longshot) The queues' global priority (VK_KHR_global_priority, else VK_EXT_global_priority): the replay's queue's is
     // the device policy's (device_policy.h replay_queue_priority: none by default; with the Debug tab's Game queue priority
     // row at Low, low with NVIDIA's driver on Windows and a fixed frame generation multiplier at the start; its switch over
@@ -1048,7 +1097,8 @@ bool create_device() {
     VkResult made = vkCreateDevice(dev.physical, &ci, nullptr, &dev.device);
     if (priority_ext) {   // (the queues' global priority, asked above)
         if (made == VK_SUCCESS) {
-            const std::string presents = compute_family == UINT32_MAX
+            const std::string presents = gate_queue ? std::string("the presents on the replay family's second queue, at its level (the present gate)")
+                                         : compute_family == UINT32_MAX
                                              ? std::string("the presents on the replay's queue (none of their own)")
                                              : std::string("the presents' own ") +
                                                    policy_rule::queue_priority_name((uint32_t)queue_priority[1].globalPriority);
@@ -1084,6 +1134,7 @@ bool create_device() {
 
 
     load_device(dev.device);
+    rt::scene_device_made();   // (its functions, and whether the device traces)
     // (longshot: when programs are loaded, vk_programs.h. Without mesh shaders, or with the task + mesh draws through the
     // fallback, a start keeps the fallback's programs ready, and loads at create have not been shown to be as good there)
     programs_load_decide(dev.mesh_shader && !dev.mesh_fallback && !dev.task_mesh_fallback);
@@ -1091,6 +1142,7 @@ bool create_device() {
     dev.present_queue = VK_NULL_HANDLE;
     dev.present_family = dev.queue_family;
     if (compute_family != UINT32_MAX) vkGetDeviceQueue(dev.device, compute_family, 0, &dev.present_queue), dev.present_family = compute_family;
+    if (gate_queue) vkGetDeviceQueue(dev.device, dev.queue_family, 1, &dev.present_queue), dev.present_family = dev.queue_family;
     {
         const VkPhysicalDevicePresentIdFeaturesKHR* pid = reflex_present_id_features();
         dev.present_wait = want_present_wait && (pid ? pid->presentId : present_id.presentId) && present_wait.presentWait;
@@ -1456,6 +1508,19 @@ bool create_swapchain(uint32_t width, uint32_t height) {
         format_list.pNext = ci.pNext;
         ci.pNext = &format_list;
     }
+#ifdef _WIN32
+    // (Fullscreen mode row: 0 Auto, the driver's choice as before; 1 Borderless; 2 Exclusive, taken below while fullscreen)
+    const int fse_mode = settings_now().fullscreen_mode;
+    VkSurfaceFullScreenExclusiveInfoEXT fse{VK_STRUCTURE_TYPE_SURFACE_FULL_SCREEN_EXCLUSIVE_INFO_EXT};
+    VkSurfaceFullScreenExclusiveWin32InfoEXT fse_win{VK_STRUCTURE_TYPE_SURFACE_FULL_SCREEN_EXCLUSIVE_WIN32_INFO_EXT};
+    if (fse_device && (fse_mode == 1 || fse_mode == 2) && app_window()) {
+        fse.fullScreenExclusive = fse_mode == 1 ? VK_FULL_SCREEN_EXCLUSIVE_DISALLOWED_EXT : VK_FULL_SCREEN_EXCLUSIVE_APPLICATION_CONTROLLED_EXT;
+        fse_win.hmonitor = MonitorFromWindow(app_window(), MONITOR_DEFAULTTONEAREST);
+        fse.pNext = &fse_win;
+        fse_win.pNext = (void*)ci.pNext;
+        ci.pNext = &fse;
+    }
+#endif
     reflex_swapchain_info(ci);   // (NVIDIA Reflex: latency mode on)
     VkSwapchainKHR sc;
     if (dev.swapchain) fg_latency_swapchain_gone();   // (oldSwapchain: RX_VK_FG_LATENCY_LOG's waits on it end first)
@@ -1495,6 +1560,17 @@ bool create_swapchain(uint32_t width, uint32_t height) {
     dev.swap_images = std::move(images);
     dev.swap_spare = n > caps.minImageCount ? n - caps.minImageCount : 0;
     dev.swap_slots = slots_made;
+#ifdef _WIN32
+    if (fse_device && fse_mode == 2 && fse_window_front()) {
+        static const auto acquire_fse =
+            (PFN_vkAcquireFullScreenExclusiveModeEXT)vkGetDeviceProcAddr(dev.device, "vkAcquireFullScreenExclusiveModeEXT");
+        const VkResult r = acquire_fse ? acquire_fse(dev.device, sc) : VK_ERROR_EXTENSION_NOT_PRESENT;
+        logf("vk: exclusive fullscreen %s (VkResult %d)", r == VK_SUCCESS ? "taken" : "not taken: borderless", (int)r);
+    } else if (fse_mode && !fse_device) {
+        static bool told;
+        if (!told) told = true, logf("vk: Fullscreen mode: the driver has no VK_EXT_full_screen_exclusive: the driver's choice");
+    }
+#endif
     logf("vk: swapchain %ux%u, %u images, %s (V-Sync %s)", width, height, n,
          mode == VK_PRESENT_MODE_MAILBOX_KHR ? "mailbox" : mode == VK_PRESENT_MODE_IMMEDIATE_KHR ? "immediate" : "fifo",
          vsync == 1 ? "On" : vsync == 2 ? "Off" : "Auto");
@@ -2087,8 +2163,11 @@ static void choose_present_queue() {
         return;
     }
     dev.present_queue_supported = true;
-    logf("vk: presents on a queue of their own, of compute family %u (the Debug tab's Present queue row)",
-         dev.present_family);
+    if (dev.present_family == dev.queue_family)
+        logf("vk: presents on a queue of their own, the second of the replay's family %u (the present gate)", dev.present_family);
+    else
+        logf("vk: presents on a queue of their own, of compute family %u (the Debug tab's Present queue row)",
+             dev.present_family);
 }
 
 bool open_window_surface(bool log_failure) {
@@ -2286,6 +2365,15 @@ void mkwvk_close_asked(void) {
     // player who quits again then ends the process (Force Quit, End task), and so does the system at a log-out: that end comes
     // after a quit, and must not count as a crash either)
     crash_markers::close();
+    const auto close_t0 = std::chrono::steady_clock::now();
+    struct CloseTimer {
+        std::chrono::steady_clock::time_point t0;
+        ~CloseTimer() {
+            const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(
+                std::chrono::steady_clock::now() - t0).count();
+            logf("vk: renderer close finished in %lld ms", (long long)ms);
+        }
+    } close_timer{close_t0};
     programs_census_log("close");
     perf_report_final(-1);    // (the performance summary's last: ExitProcess is _exit on Linux, so no atexit runs there)
     descriptor_arrays_log("close");   // (the indexed descriptor arrays of the programs translated or read: vk_programs.cpp)
@@ -2328,8 +2416,10 @@ void mkwvk_close_asked(void) {
     // one mid-flight).
     const auto give_up_at = std::chrono::steady_clock::now() + std::chrono::seconds(5);   // (one patience budget for both locks)
     std::unique_lock pi(present_image_mu, std::try_to_lock);   // (vk_replay.cpp: every present, direct and frame generated, is under this)
-    for (int waited = 0; !pi.owns_lock() && waited < 5000; waited += 50) {
-        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    // Poll every 2 ms (matching dlss_nr_close/dlss_fg_close) instead of 50 ms so we catch the
+    // short unlocked gap between frames immediately rather than stalling shutdown by 50+ ms per miss.
+    while (!pi.owns_lock() && std::chrono::steady_clock::now() < give_up_at) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(2));
         std::unique_lock attempt(present_image_mu, std::try_to_lock);
         if (attempt.owns_lock()) pi = std::move(attempt);
     }
@@ -2344,7 +2434,7 @@ void mkwvk_close_asked(void) {
     // checks above already do (the DLSS close waits for this same mutex the same way).
     std::unique_lock qk(dev.present_mu, std::defer_lock);
     while (!qk.try_lock() && std::chrono::steady_clock::now() < give_up_at) {
-        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        std::this_thread::sleep_for(std::chrono::milliseconds(2));
     }
     if (!qk.owns_lock()) {
         logf("vk: the window is closing with the queue busy: the swapchain goes with the process, as it always did");

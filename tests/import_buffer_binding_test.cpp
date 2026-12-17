@@ -47,6 +47,7 @@ std::set<VkBuffer> bound_buffers;
 std::set<VkDeviceMemory> memories;
 std::vector<char> release_order;
 constexpr VkBufferUsageFlags kUsage = VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT;
+VkBufferUsageFlags pool_usage() { return kUsage; }   // (vk_memory.cpp's: kUsage, and ray tracing's build input bit when it is on)
 bool failing(Fault f, int kind) { return fault == f && (fail_kind == EveryMemory || fail_kind == kind); }
 void logf(const char*, ...) {}
 const char *fence_env = nullptr, *watch_env = nullptr;   // (inhale: RX_VK_IMPORT_FENCE's value and RX_VK_WATCH_CPU's; no other switch is set)
