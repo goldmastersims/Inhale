@@ -282,11 +282,15 @@ upstream's builder:
 - `inhale-builder-<v>-linux-x64` and `inhale-builder-<v>-windows-x64.exe` (`packaging/release.sh linux|windows`): the
   release's `inhale-builder`, made as upstream's release jobs make theirs (`docs/dev/reference/releases.md`) with its
   own tools. `scripts/inhale_builder.py` builds `inhale-packager` and the program (Linux: linked by `tools.lock`'s clang
-  against its glibc 2.35 sysroot; Windows: cross-built with llvm-mingw), `scripts/renhdrum.py` RenHDrum's library, and
-  `game-rust` the game's Rust (`libinhale_rs.a`, with its sources' key: a player's build links it and needs no Rust).
+  against its glibc 2.35 sysroot; Windows: cross-built with llvm-mingw), and `game-rust` the game's Rust
+  (`libinhale_rs.a`, RenHDrum built into it since upstream's `2500534d8` range: a player's build of the carried tree
+  links it and needs no Rust). `packaging/gen_shaders.py` compiles the tree's own shaders in the checkout
+  (`gen-shaders all --pinned`, upstream's `mise run shaders`, with the pinned Rust and `tools.lock`'s glslang for
+  Linux): nothing compiled is checked in since upstream 4, and the pack carries them.
   `inhale-packager tools install` unpacks `tools.lock`'s tools for the system (each archive from upstream's store,
   checked by its SHA-256), `compile --third-party-objects` builds the third-party objects with them in a copy of the
-  tracked tree, `release sources` packs the tree, the objects, RenHDrum, the Rust library and the tools, `release
+  tracked tree and the compiled shaders, `release sources` packs the tree, the shaders, the objects, the Rust library
+  and the tools, `release
   attach` appends the pack to the program, `scripts/inhale_builder.py check` reads it back, and `release dry-run` runs a
   player's build's dry run from it (Windows': the packager's own over the pack unpacked). No `last-objects`,
   `fetch-bases`, `deltas` or `files`: they need upstream's signing key and channel, and this fork has neither

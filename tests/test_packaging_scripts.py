@@ -2,7 +2,8 @@
 (packaging/windows/inhale.nsi) removes or points at is something packaging/windows/build.sh stages: a name build.sh does
 not make would leave the uninstaller deleting nothing, or a shortcut pointing nowhere. AppRun runs inhale-builder from
 the version folder it copies it into and names it to the window as packaging/gui/places.py reads it, and it drops what
-the window drops from the environments it starts.
+the window drops from the environments it starts. Every scripts/*.py a packaging script or a workflow runs is in the
+tree: a sync can take one away (scripts/renhdrum.py, at upstream's 2500534d8 range).
 
     python -I -B tests/test_packaging_scripts.py
 """
@@ -80,6 +81,11 @@ def main():
     appimage = (ROOT / "packaging" / "linux" / "appimage.sh").read_text(encoding="utf-8")
     if 'cp "$FULL" "$L/Inhale"' not in appimage or "usr/lib/inhale/Inhale" not in run:
         failures.append("appimage.sh and AppRun do not agree where the image carries inhale-builder")
+    # (a script a sync took away, which a release or CI job still runs: scripts/renhdrum.py went at upstream 4)
+    for named in sorted((ROOT / "packaging").rglob("*.sh")) + [apprun] + sorted((ROOT / ".github").rglob("*.yml")):
+        for script in sorted(set(re.findall(r"scripts/[\w./-]+\.py", named.read_text(encoding="utf-8")))):
+            if not (ROOT / script).is_file():
+                failures.append("%s runs %s, which the tree does not have" % (named.relative_to(ROOT), script))
     for f in failures:
         print("FAIL:", f)
     print("%d names staged, %d failures" % (len(staged), len(failures)))

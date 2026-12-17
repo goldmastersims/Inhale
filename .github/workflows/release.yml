@@ -55,7 +55,7 @@ jobs:
             work/pkg/dl
             work/pkg/rust
             work/pkg/tools-cache
-          key: pkg-dl-linux-${{ hashFiles('packaging/pins.txt', 'tools.lock', 'scripts/renhdrum.py', 'Cargo.lock') }}
+          key: pkg-dl-linux-${{ hashFiles('packaging/pins.txt', 'tools.lock', 'Cargo.lock') }}
       # (the LLVM release is 2 GB: room for it, unpacked, beside the build)
       - name: Disk space
         run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL && df -h .
@@ -107,7 +107,7 @@ jobs:
             work/pkg/dl
             work/pkg/rust
             work/pkg/tools-cache
-          key: pkg-dl-windows-${{ hashFiles('packaging/pins.txt', 'tools.lock', 'scripts/renhdrum.py', 'Cargo.lock') }}
+          key: pkg-dl-windows-${{ hashFiles('packaging/pins.txt', 'tools.lock', 'Cargo.lock') }}
       # (the packaging image pkg-image.yml pushed for this Dockerfile; docker.sh builds it when there is none)
       - name: Packaging image
         env:

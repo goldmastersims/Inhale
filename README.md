@@ -264,7 +264,7 @@ runtime and makes the game folder. Python is only for the checks and the develop
 ### What you need to build
 
 - Linux, x86-64. (Windows: use the installer; building from a checkout there is Longshot's route, less tried.)
-- Rust 1.99.1 (`RUST_VERSION` in `scripts/renhdrum.py`, as CI reads it), clang and lld, pkg-config, git, and Python 3.12
+- Rust 1.99.1 (`tool rust` in `tools.lock`, as CI reads it), clang and lld, pkg-config, git, and Python 3.12
   or newer for the checks.
 - FFmpeg's development files (libavcodec, libavutil, libswscale, libswresample) and dav1d's.
 - The Vulkan, SPIR-V and Vulkan Memory Allocator headers. Distributions ship the first two; VMA is often not packaged:
