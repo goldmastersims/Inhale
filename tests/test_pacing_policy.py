@@ -96,6 +96,7 @@ void game_presented(int64_t, uint32_t cap) { presented_cap = cap; }
 // depend on it, so the trigger reads as not held (100%) and the game's side only records what it was handed.)
 int hos_fast_forward_percent() { return 100; }
 static int kirby_fps_cap() { return 0; }   // (inhale: settings/kirby_settings.cpp, this fork's game's cap; none here)
+void kirby_fps_presented() {}   // (inhale: host/kirby_fps.c, this fork's game's rows at each present; none here)
 int32_t fast_forward_percent = 100;
 void game_set_fast_forward(int32_t percent) { fast_forward_percent = percent; }
 volatile int64_t hos_acquire_slept_ns;

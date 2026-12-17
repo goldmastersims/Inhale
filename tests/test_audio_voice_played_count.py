@@ -55,6 +55,7 @@ static int16_t adpcm_sample(Voice *v, const WB *w, int64_t s) { (void)v; (void)w
     actual.extend(block(source, marker) for marker in (
         "static void put_handle(", "static int get_handle(", "static int voice_index(", "static Voice *voice_of(",
         "static WB read_wb(", "static int wb_in_guest(", "static void release_wb(", "static int next_source_frame("))
+    actual.append("static void fx_mix_released(int mix) { (void)mix; }")   # (a released mix's effects: test_audio_effects.py)
     actual.extend([between(source, "enum { OP_VOICE_RELEASE", "static int64_t last_update_ns;"),
                    block(source, "static void apply("), block(source, "static void submit("),
                    block(source, "static void commit(")])

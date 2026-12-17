@@ -99,6 +99,9 @@ int hos_sdl_pads(uint64_t *buttons, int32_t stick[4], int *deck_builtin_input) {
     memset(stick, 0, 4 * sizeof *stick);
     return sdl_count;
 }
+/* (inhale) one controller for every player, as the default (host/kirby_npad.c): pads_read's split never taken */
+int kirby_npad_split(void) { return 0; }
+int hos_sdl_pad_player(int player, uint64_t *buttons, int32_t stick[4]) { (void)player; (void)buttons; (void)stick; return 0; }
 static void binds_load(void) {}
 static void binds_fresh(void) {}
 static int pad_bind[HOS_KEY_N][2] = {[HOS_KEY_TOGGLE_HUD] = {-1, -1}};
