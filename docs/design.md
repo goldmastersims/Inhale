@@ -3714,8 +3714,8 @@ plus it. Among its 50 keys:
 
 `DistToCarryoverLv1`, `DistCarryoverLv1ToLv2` and `DistCarryoverLv2ToSkip` (40, 60, 60) are not draw distances. The
 per-object `UseLodCulling`, `IsNotUseLodCulling` and `_ownerUseLodCulling` in the actor and decor parameter files say
-which objects the controller may cull. `UseLodModel` (a coarser model far off) and `EffectLodLv` were not followed: whether
-the game swaps models by distance is not known.
+which objects the controller may cull. `UseLodModel` and `EffectLodLv` were not followed here. The game does swap models by
+distance: most models carry a coarser second mesh, chosen in native code ("Full detail models", #67).
 
 **Measured** on the verify walk (Level0/Stage1, `IsUseLodCulling` 0), with each stage file served by `HOS_FS_OVERLAY`
 from copies made by a script (`work/lodov*`): the four distances x4 (`work/walks/lod_x4`) and x1/8 (`lod_small`)
