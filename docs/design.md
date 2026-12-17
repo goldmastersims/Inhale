@@ -3924,11 +3924,15 @@ upstream's line again; `rumble_per_player` the new layout). `cargo test --worksp
 (`the_repository_s_lock_and_the_table_agree`, `installed_versions_reuse_their_own_builds_with_one_profile`) and the
 menu's layout test, which upstream's new `menu-button` mod breaks in upstream's tree too and upstream's `6b21da7b4`
 (#3248, in v4.0.0) repairs. Clippy: three warnings in upstream's code, which v4.0.0 has fixed. The rename has nothing
-left and `third_party/` is as its notes say. A start holds back the 7 listed mods and the fog mod, and starts
+left and `third_party/` is as its notes say. The suite again with `--jobs 6`: 806 passed and `test_lifter` and
+`test_lifter_semantics` ran past their 600 s, each building the workspace while the other held cargo's lock. Alone,
+`test_lifter_semantics` passes and `test_lifter` fails on clippy's `large_const_arrays` in the generated
+`settings_abi.rs`, which upstream's 294 rows already pass the limit with, and once on `build-core`'s
+`one_copy_per_profile_among_threads_and_other_profiles_at_once`, upstream's as it is, which passed five runs of five
+after. A start holds back the 7 listed mods and the fog mod, and starts
 `system/kirby` and the rest as before. S5's walk on the XTX matches v0.8.2's shot for shot in both runs (mean difference
 under 1 of 255 after the first shot); on the iGPU one run matches v0.8.2's first run at every shot (under 4), the other
 follows the iGPU's second path from shot 10, as v0.8.2's two walks there do. A first walk taken while another program's
 build loaded the PC (load 33, 35 to 49 presents a second on the XTX) walked elsewhere: a walk needs an idle PC.
 
-**Not checked.** The menu and the Mods tab in a window (a headless walk shows neither); the six checks the suite did
-not reach; Windows.
+**Not checked.** The menu and the Mods tab in a window (a headless walk shows neither); Windows.
