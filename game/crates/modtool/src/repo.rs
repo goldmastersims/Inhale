@@ -54,12 +54,9 @@ pub struct DefaultRepo {
     pub key: &'static str,
 }
 
-/// The default repos: MagicBeanDev's own, `MagicBeanDev/LongshotMods` (its private key is the maintainers').
-pub const DEFAULT_REPOS: &[DefaultRepo] = &[DefaultRepo {
-    url: "https://git.magicbean.dev/MagicBeanDev/LongshotMods/raw/branch/main/longshot-repo.json",
-    name: "Inhale mods",
-    key: "/2K8LBF+S7sVughrFqXczP4V4mjrL0HWrbEm++dKliU=",
-}];
+/// The default repos: none here. (inhale) Upstream's, `MagicBeanDev/LongshotMods`, is upstream's service and its
+/// game's mods, as `assets/addresses.ini`'s addresses are: a player adds a repo themselves.
+pub const DEFAULT_REPOS: &[DefaultRepo] = &[];
 
 /// A repo's index.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -441,7 +438,7 @@ pub(crate) mod tests {
 
     #[test]
     fn each_default_repo_is_a_git_source_with_a_key() {
-        assert!(!DEFAULT_REPOS.is_empty());
+        // (inhale) none here (DEFAULT_REPOS): each one there would be checked
         for d in DEFAULT_REPOS {
             assert!(key_ok(d.key), "{}: {}", d.url, d.key);
             assert_eq!(

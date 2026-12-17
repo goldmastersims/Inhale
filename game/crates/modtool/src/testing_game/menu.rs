@@ -201,8 +201,8 @@ pub fn system_settings(root: &std::path::Path, unplaced: bool) -> Result<J, Stri
         let Some(file) = api::manifest::file::read(&dir, usize::MAX).map_err(|e| e.to_string())? else { continue };
         let m: J = serde_json::from_slice(&file.json().map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
         let id = text(&m, "id");
-        if !id.starts_with("system/") {
-            continue;
+        if !id.starts_with("system/") || id == "system/kirby" {
+            continue; // (inhale) this fork's game's mod is held back on the fake game, upstream's game (no site placed)
         }
         for s in m.get("settings").and_then(J::as_array).into_iter().flatten() {
             // (a hidden setting is no row anywhere, placed or not: the game never hands it to the menu)
