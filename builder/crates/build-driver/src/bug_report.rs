@@ -20,8 +20,7 @@ const LOG_HEAD: u64 = 1 << 20;
 /// The largest picture taken.
 pub const PICTURE_MAX: u64 = 32 << 20;
 const ISSUES: &str = "https://tracker.inhale.invalid/issues/new/choose";
-const FORM: &str =
-    "https://tracker.inhale.invalid/issues/new?template=.forgejo/ISSUE_TEMPLATE/1-game-problem.yml";
+const FORM: &str = "https://tracker.inhale.invalid/issues/new?template=.forgejo/ISSUE_TEMPLATE/1-game-problem.yml";
 /// The link's longest: a player who is not signed in is sent to the sign-in page, which keeps the address in a
 /// cookie of about 4 KB; 2000 passes it, and every browser and chat program takes it.
 const LINK_MAX: usize = 2000;
@@ -172,7 +171,7 @@ fn take_facts(line: &str, f: &mut LogFacts) {
     if f.version.is_empty()
         && let Some(at) = line.find("] inhale ")
     {
-        f.version = line[at + 11..].trim().to_string();
+        f.version = line[at + "] inhale ".len()..].trim().to_string(); // (inhale) the marker's length, not upstream's 11
     }
     if let Some(at) = line.find("] map: ") {
         f.map = line[at + 7..].trim().to_string();
@@ -315,7 +314,7 @@ pub fn write(game: &Path, asked: &Asked, picture: Option<&mut fs::File>, here: &
     if last.copied {
         logs_text += "inhale_log.1.txt: the run before's log";
         if !last.version.is_empty() {
-            logs_text += &format!(" (longshot {})", last.version);
+            logs_text += &format!(" (inhale {})", last.version);
         }
         logs_text += &format!(", {}.\n", megabytes(last.size));
         if last.cut {
@@ -339,9 +338,7 @@ pub fn write(game: &Path, asked: &Asked, picture: Option<&mut fs::File>, here: &
         "In both, the home folder is written ~ and the user's name <user>.\n"
     };
     let mut files = "report.txt (this file)".to_string();
-    for (there, name) in
-        [(now.copied, "inhale_log.txt"), (last.copied, "inhale_log.1.txt"), (picture, "picture.png")]
-    {
+    for (there, name) in [(now.copied, "inhale_log.txt"), (last.copied, "inhale_log.1.txt"), (picture, "picture.png")] {
         if there {
             files += &format!(", {name}");
         }
@@ -454,8 +451,7 @@ mod tests {
             "[hos host] inhale v3.1.0\n[hos Main] map: Kokiri Forest\n[hos Main] reading /home/ann/mods/x\n",
         )
         .unwrap();
-        fs::write(game.join("logs/inhale_log.1.txt"), "[hos host] inhale v3.0.9\n[hos Main] FATAL: lost\n")
-            .unwrap();
+        fs::write(game.join("logs/inhale_log.1.txt"), "[hos host] inhale v3.0.9\n[hos Main] FATAL: lost\n").unwrap();
         let png = game.join("p.png");
         fs::write(&png, b"\x89PNG\r\n\x1a\nrest").unwrap();
         let here = Here {
@@ -482,7 +478,7 @@ mod tests {
             "TestCPU (8 threads), 16 GB, TestOS",
             "FPS: 120 (default: 60)\nSwitches set (the environment",
             "HOS_SANDBOX=1",
-            "inhale_log.1.txt: the run before's log (longshot v3.0.9)",
+            "inhale_log.1.txt: the run before's log (inhale v3.0.9)",
             "The run before's first sign of trouble: [hos Main] FATAL: lost",
             "picture.png: the game's picture",
             "field:where=Kokiri%20Forest",
