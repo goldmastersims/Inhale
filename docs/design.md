@@ -3867,3 +3867,68 @@ a fresh folder; the rows of upstream's game in mods without sites, which still s
 with audio; the Walk key in the game (a headless script presses pad buttons alone); a v0.8 RecompLauncher player's
 settings (upstream's builder carries an older file from the game folder it builds, `builds/default`, and v0.8's was
 `Inhale/` in the install folder: they likely start at the defaults, while the saves are found).
+
+### 2026-12-17: the port to upstream 4, milestone 4 (the menu leaves the renderer, `2500534d8`)
+
+Upstream's `2500534d8` (#3208) took the Insert menu out of the renderer: `vk_menu.cpp`, `vk_menu.h`, `gpu/vk/menu/` and
+`vk_ui_theme.h` are gone. The menu is the `system/menu` mod's alone; the renderer keeps the settings that are its own in
+`gpu/vk/settings/` (`ON_SETTINGS(name, keys...)` in place of `MENU_SETTINGS`, `renderer_option_set` in place of
+`menu_option_set`, `record_overlays` in place of `menu_record`), and its UI's frame is `vk_ui.cpp`'s `ui_tick`, which
+asks the game (`host->ui_begin`) whether the menu is open. `MKWVK_API_VERSION` is upstream's 96 plus one, 97.
+
+**Upstream's game's rows and mods on this one.** v0.8 hid the rows of upstream's game in the renderer's menu
+(`oot_rows`, `kirby_row`, `controls_shown`); they are hidden again, by a list in `game/crates/api/src/kirby.rs`:
+
+- `HELD`: upstream's mods made for its game alone, with no hook site that would hold them back here (Area names, the
+  controller speaker's sounds, Damage taken, Field of view, Grass, Heart containers, Skip title). The loader holds
+  them back as "not available for your game version: it is made for another game" (`loader/scan.rs`, one `(inhale)`
+  line), so the Mods tab lists them and their rows are not the menu's.
+- `HIDDEN`: rows of mods that run here, by mod and key (`*` for a whole mod: the cheats): the microphone's, Sprint,
+  Camera speed, the ocarina's notes and the HUD toggle's binds, the hookshot's, a DualSense's notes and HD triggers,
+  the transition autosave and Skip cinematics, Render resolution and dynamic resolution, the Upscaler's DLSS rows,
+  the Game frame rate cap, frame generation's pacing, the grass renderer's, and the HDR tone mapper. Each row's
+  `shown` is false on this game (`settings/service.rs` `publish_menu`, one `(inhale)` line), so the menu lays it out
+  nowhere while its value and its zip with the declarations (`inhale-game` `startup_rows`) stay.
+
+Both are keyed on the build (`game_core::kirby::running()`), so upstream's game sees every row and mod
+(`api/src/loader/kirby_tests.rs`: a mod held and a row hidden on this build and not on upstream's, through the
+loader's start and the menu's publish; and every listed mod and key is still one of `game/mods`, so a rename upstream
+makes is caught). Upstream's new fog mod is held back by its own site (`fog.paletteLinked`, not placed here).
+
+**What moved with it.**
+
+- `gpu/vk/menu/kirby_settings.cpp` is `gpu/vk/settings/kirby_settings.cpp`, with a header: which game runs
+  (`kirby_option_set`, called first by `renderer_option_set`), HDR's Native held at Expanded (`kirby_hdr`, in
+  `ON_SETTINGS(core)`), the frame rate cap (`kirby_fps_cap`, first in `vk_stats.cpp`'s `fps_cap_now`) and Depth of
+  field (`ON_SETTINGS(kirby, "depth_of_field")`). Upstream's `settings/options.h` gains the `dof` field.
+- The software keyboard (issue #30) draws through the painter (`kirby_swkbd::draw(paint::List*, w, h)`, in
+  `record_overlays` after UI's frame, which it asks for by itself: `start` is true while it is up) with its own
+  colours, and while it is up `ui_tick` tells the menu nothing and drops the keys queued for it
+  (`tests/test_kirby_swkbd.py`). Its prompt names both inputs: the renderer no longer knows which was used last.
+- `vk_lang.cpp`'s `kGameLangs` is this game's 13 languages, as before.
+- RenHDrum's new per-pad links (a cable's and Bluetooth's, four of each, `Link`) take each player's values as the
+  shared stream's did (`last_of`, `fed_of`, read through `last_for` and `fed_for`); a mod's rumble (`input.rumble`) and
+  the Test vibration row reach every pad (`tests/test_rumble_per_player.py`).
+
+**A milestone 3 regression, fixed.** The Game language row's values were numbered by upstream's 16 languages
+(`game_languages::STOCK`), while the host (`host/nn_applet.c`) and the row's choices (`kGameLangs`) list this game's
+13: from Nederlands on, a choice saved another language's code (Nederlands saved `pt-BR`, which the host does not
+have, and a builder's `nl` was the row's Japanese). `game_languages::row_stock` numbers them by this game's list on
+this build (`kirby::LANGUAGES`; `api/src/game_languages/kirby_tests.rs` reads both C tables).
+
+**Checked.** `tests/run_all.py --strict --jobs 12` reached 812 of its 818 checks before the PC ran short of memory: 797
+passed, 15 failed. Ten fail the same in upstream's tree at `2500534d8` and are left out (`PROVENANCE.md`); the other
+five were this fork's checks on the new code, repaired (`pacing_policy` and `game_image_arg`, upstream's, take a stub of
+the fork's one-line hooks; `feedback_copy` takes the lean pass check's `at`, which is `*at_pass`; `device_policy` takes
+upstream's line again; `rumble_per_player` the new layout). `cargo test --workspace`: upstream's two of before
+(`the_repository_s_lock_and_the_table_agree`, `installed_versions_reuse_their_own_builds_with_one_profile`) and the
+menu's layout test, which upstream's new `menu-button` mod breaks in upstream's tree too and upstream's `6b21da7b4`
+(#3248, in v4.0.0) repairs. Clippy: three warnings in upstream's code, which v4.0.0 has fixed. The rename has nothing
+left and `third_party/` is as its notes say. A start holds back the 7 listed mods and the fog mod, and starts
+`system/kirby` and the rest as before. S5's walk on the XTX matches v0.8.2's shot for shot in both runs (mean difference
+under 1 of 255 after the first shot); on the iGPU one run matches v0.8.2's first run at every shot (under 4), the other
+follows the iGPU's second path from shot 10, as v0.8.2's two walks there do. A first walk taken while another program's
+build loaded the PC (load 33, 35 to 49 presents a second on the XTX) walked elsewhere: a walk needs an idle PC.
+
+**Not checked.** The menu and the Mods tab in a window (a headless walk shows neither); the six checks the suite did
+not reach; Windows.
