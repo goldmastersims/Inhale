@@ -31,10 +31,9 @@ line of an imported file that differs here can meet a change of Longshot's and c
 - **In code and comments, Longshot is "upstream".** The rule renames its name wherever it stands, so a comment that
   says "Longshot's rows" becomes "Inhale's rows" at the next run and says the opposite. Only the files the rule keeps
   whole name it (`KEEP_FILES` and `KEEP_DIRS` in `scripts/rename_full.py`: this page, the documents, `.claude/`).
-- **A menu text of this fork is translated in `gpu/vk/menu_i18n_inhale.h`**, never in `gpu/vk/menu_i18n.h`: that file
-  is kept as Longshot has it, since a row added there conflicts with every row Longshot adds (each table's count is
-  written in it). A text of Longshot's that this fork rewords or removes in `gpu/vk/vk_menu.cpp` keeps its row and is
-  listed in `kRetired` (`tests/test_menu_i18n_inhale.py`).
+- **A menu text of this fork is translated in its mod's `strings/`** (`game/mods/kirby/strings/<lang>.json`, keyed by
+  the English; `tests/test_kirby_strings.py`), never in `game/mods/menu/strings`: that catalog is kept as Longshot has
+  it, since a text added there conflicts with every one Longshot adds.
 - **Do not reformat, reorder or tidy imported code**, and do not fix what is Longshot's to fix in a way that will
   differ from its fix: every such line is a conflict later.
 

@@ -293,10 +293,11 @@ upstream's builder:
   (`scripts/release_keys.json` holds no key). `work/` is out of the Cargo workspace (`Cargo.toml`, `(inhale)`), since
   RenHDrum's copy is built there.
 - `inhale-builder-<v>-<platform>-recomplauncher.zip` (`inhale-packager release recomplauncher`): the program as
-  `Inhale.x86_64`, or as `Inhale.exe` made a windowed program, and `packaging/recomplauncher.json`.
+  `Inhale` (`Inhale.x86_64` before upstream's `674489ddf` range), or as `Inhale.exe` made a windowed program, and
+  `packaging/recomplauncher.json`.
 - `Inhale-x86_64.AppImage` (`packaging/linux/appimage.sh`): `usr/python` (CPython 3.12 with tkinter, nothing else:
   `packaging/linux/deps.sh`), the window (`usr/share/inhale/packaging/gui`) and the full `inhale-builder` as
-  `usr/lib/inhale/Inhale.x86_64`. inhale-builder keeps its game beside itself (its version folder), and the image is
+  `usr/lib/inhale/Inhale`. inhale-builder keeps its game beside itself (its version folder), and the image is
   read-only, so `AppRun` copies it into `$XDG_DATA_HOME/inhale/Inhale` (`~/.local/share/inhale/Inhale`) when
   that copy is missing or of another `VERSION` (written beside it and renamed in, so a game still running from the old
   one keeps its file), then starts the window with `INHALE_BUILDER_PROGRAM` naming the copy. `--play` runs the copy on
@@ -3777,3 +3778,92 @@ profile, 3189 frames in 60 s, the v0.8 Linux saves copied into it.
 
 **Not checked.** `release.sh windows`, the installer and the Windows zip; the AppImage itself and the container build;
 the window on a real desktop; a .nup build; RecompLauncher.
+
+### 2026-12-16: the port to upstream 4, milestone 3 (the mod API, `674489ddf`)
+
+Upstream's `d984fd704` (#2822) moved the game side and the whole mod API into Rust and TypeScript: the settings are
+the game's (`settings/settings.toml` in the profile, `[[settings]]` rows of each mod's `mod.toml`, read by the host
+and the renderer from the game's snapshot, `game/settings_abi.h`), the hook sites are tables (`game/sites/sites.toml`
+and each mod's `sites.toml`), and the Insert menu's ImGui is gone for the painter (`gpu/vk/vk_paint.h`).
+
+**This game is a system mod, `game/mods/kirby`.** Its `sites.toml` holds the 9 sites of `builds.395fc326` (the far
+camera's three, the wide view's six), each an engine callback in C (`host/kirby_sites.c`, installed by
+`game_core::kirby` through `host-sys`'s `kirby` module); its `mod.toml` holds the 9 rows that were the renderer's
+(`gpu/vk/menu/kirby_*.cpp` before), each under the key it had in `inhale_options.ini`; its `strings/` holds their
+texts in the 13 languages (`tests/test_kirby_strings.py`), from `gpu/vk/menu_i18n_inhale.h`, which is gone with
+`tests/test_menu_i18n_inhale.py`. Upstream's game has none of the 9 sites, so the mod is held back there; this game
+places none of upstream's core sites, so every other mod with sites is held back here. `builder/crates/sites`'
+repository test leaves the mod out of upstream's build, and its `tests/kirby_repository.rs` checks it on this one.
+The game's own table of placed sites (`game-sites`' `PLACED`, made from the core's builds) lists this build too
+(`site_table::Tables::own_builds`, `game-sites/src/kirby_tests.rs`): without it the game took this build for one no
+table names, held back no mod (the shadows, sprint and widescreen mods ran here, their sites never reached) and said
+the kirby sites were not placed. The fov mod, which has no site, still starts and stops at once: this build has no
+`camera.setFovScale`.
+
+**What moved with it.**
+
+- The settings: the host reads a row through `HOS_SETTING`/`HOS_SETTING_START` (`host/kirby_option.h` keeps the
+  environment switch over the row). The renderer reads Depth of field in `gpu/vk/menu/kirby_settings.cpp`; the Frame
+  rate is read from the snapshot where it is used (`vk_menu.cpp` `fps_cap_now`, which the replay's thread calls:
+  upstream's `tests/test_framegen_auto_dlss.py` found the menu's value read there without its lock).
+- The old file: upstream reads `settings/settings.ini` once into `settings.toml`; the player window copies a v0.8
+  `inhale_options.ini` there when the profile has neither. Upstream's `shadow_resolution` (this game's Shadow
+  resolution before) is the held back shadows mod's key now, so this game's row, `kirby_shadow_resolution`, starts at
+  Auto: a player's choice is not carried.
+- HDR's Native is held at Expanded on this game, as before, now in `MENU_SETTINGS(core)` and the other game's branch
+  (`tests/test_kirby_hdr.py`).
+- The rows of upstream's game that are in mods without sites show on this game until the next milestone, where the
+  menu leaves the renderer and a filter keyed on the build has its place (`tests/test_mic_rows_hidden.py` is retired
+  until then): v0.8 hid the microphone rows, Field of view, Text speed and size, Camera speed, Skip title and opening,
+  Damage taken, the transition autosave, the cheats, Grass distance and the controller speaker's, and their mods start
+  here now. Their reads of the game are keyed on upstream's build (`game_core::layout::BUILD`); the API calls a
+  script mod makes for that game's features are not available here (`system/fov` stops at its first). The Ultrawide
+  row's text for this game ("the HUD and menus are stretched with it") is upstream's again.
+- The Walk key (Caps Lock) is upstream's sprint-walk mod's now (`game_walk_read`), and the mod has Sprint's two sites,
+  which this build does not place: the loader does not hold it back here (`native_not_here`, an `(inhale)` exception,
+  `api/src/loader/kirby_tests.rs`), so Walk works as in v0.8 and the Sprint row shows and does nothing (its reads of
+  the game are asked only while it is on). Its texts say Link.
+- The software keyboard (`gpu/vk/kirby_swkbd.cpp`) draws with the painter, over the menu; its keys come from the
+  game's controls (`game_binding`). This game's default keys are `binds::KEY_DEFAULT_KIRBY` (`kirby_tests.rs`),
+  chosen at the settings' load when the image is this build (`game_core::kirby::running`, the generated image's id),
+  so upstream's tests, which run with no image, see upstream's table.
+- RecompLauncher writes `settings/launcher.ini`, and its Prepare has a Compile all shaders option.
+- The Linux program is `Inhale`, as upstream named it (`Inhale.x86_64` before).
+- Discord's presence is off (`game/mods/discord`, an empty application id): upstream's id is upstream's.
+- The crash record holds the guest trap the game noted, at 576 (`host/hos_crash_record.h`, issue #4), and the crash
+  window says it (`guest_trap`).
+- The translator's stamp holds this fork's two headers that change what is translated
+  (`shader_stamp.rs` `INHALE_FILES`): every player translates once at this update, which the sync's own changes to
+  `vk_shader.cpp` would ask anyway.
+- The rename keeps the other game's item named like upstream (`Item_Longshot` and its rows in the cheats mod), the
+  mods' format lines and hash seeds (`longshot content pack 1`, `longshot content place`: content's vectors and the
+  ids of a player's placements hold them), the FSR 3 patch's `LongshotHud`, and a program named with its version
+  (`(longshot v3.0.9)` is no mark); `build-driver`'s bug report read a log's version 2 letters late.
+- Upstream's default mod repository is upstream's game's: none here (`modtool` `DEFAULT_REPOS`). The fake game of
+  `modtool`'s tests is upstream's game, so it leaves this mod's rows out of the menu; its Discord example, the menu's
+  checks of `docs/user/` and the website's schema are skipped where their part is missing.
+- The build needs VMA's headers (`INHALE_VMA_HEADERS`, as upstream's builder asks).
+- Of upstream's `de8dee94e` (#3110, the next milestone's range), the hunk of `host/hos_file_windows.c` that
+  `tests/test_utf8_paths.py` asks for is brought over early, as upstream wrote it.
+- From here the game starts only from the builder (`inhale-builder play`, upstream's "Only the builder starts the
+  game"): a headless walk plays a scratch profile under `work/` with the walk's saves in its `saves/`.
+
+**Checked.** `tests/run_all.py --strict`: 795 passed, 1 failed, 12 skipped (Windows-only and a Vulkan 1.3 device). The
+failure is `tests/test_lifter.py`, upstream's own: clippy's `collapsible_if` in `build-core/src/sandbox_linux.rs` and
+`sysmod-cheats`' tests not compiling, both upstream's text, and upstream's 3 failing `cargo test`s
+(`installed_versions_reuse_their_own_builds_with_one_profile`,
+`a_mod_written_off_the_first_time_is_installed_over_without_replace`, `the_repository_s_lock_and_the_table_agree`),
+which fail the same in upstream's tree at `674489ddf`.
+`cargo test --workspace` fails those 3 alone; clippy with that one lint allowed is clean. The rename has nothing left
+and `third_party/` is as its notes say. A build from the dump places the 9 kirby sites; a start holds back the
+shadows, sprint and widescreen mods ("not available for your game version") and starts `system/kirby`. S5's walk
+on the XTX matches v0.8.2's shot for shot (mean difference 0 to 3 of 255, as two v0.8.2 walks differ); on the iGPU
+its first 9 shots match, and later ones follow another path, as the two v0.8.2 walks there also differ from each
+other (the step the game takes depends on the time a frame took). The iGPU's presents, 22 a second against 27 for
+v0.8.2 that day, are the PC's of the day: the M2 build walked the same day gives the same, at game speed 1.0.
+
+**Not checked.** Windows (the release's checks, at the last milestone); the player window and RecompLauncher building
+a fresh folder; the rows of upstream's game in mods without sites, which still show (the next milestone); a run
+with audio; the Walk key in the game (a headless script presses pad buttons alone); a v0.8 RecompLauncher player's
+settings (upstream's builder carries an older file from the game folder it builds, `builds/default`, and v0.8's was
+`Inhale/` in the install folder: they likely start at the defaults, while the saves are found).

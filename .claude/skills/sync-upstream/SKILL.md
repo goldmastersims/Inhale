@@ -39,11 +39,9 @@ take Longshot's change and put this fork's lines back on it. The usual places:
   check and `tests/test_microphone_test_gain.py` assert the version and conflict with it: take Longshot's lines.
 - **`assets/addresses.ini`**: the addresses of Longshot's own services (crash reports, performance statistics). Every
   key stays empty here, which turns each use off; a key Longshot adds arrives filled, so empty it.
-- **`gpu/vk/menu_i18n.h`** has nothing of this fork's and merges clean: this fork's rows are in
-  `gpu/vk/menu_i18n_inhale.h`. Keep it so; never settle anything by writing a row of this fork's there.
-  `python -I -B tests/test_menu_i18n_inhale.py` says what a sync moved under them: a retired text that Longshot
-  dropped (take it out of `kRetired`), a text of this fork's that Longshot now has (take the rows out here), or a new
-  text of Longshot's that this fork's menu does not show (its row stays; add the text to `kRetired`).
+- **`game/mods/menu/strings`** has nothing of this fork's and merges clean: this fork's rows' texts are in
+  `game/mods/kirby/strings`. Keep it so; never settle anything by writing a text of this fork's there.
+  `python -I -B tests/test_kirby_strings.py` says when a row of the kirby mod changed under its translations.
 - **`gpu/vk/vk_menu.cpp`**: this fork hides or rewords rows; keep its side of those rows on Longshot's new code, and
   run the checks that read the file (`git grep -l vk_menu.cpp tests`).
 - **The builder's messages about game files** (`builder/crates/game-files`, `build-driver`): keep this fork's wording

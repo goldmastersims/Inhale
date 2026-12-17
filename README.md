@@ -74,7 +74,7 @@ file that builds and plays from the command line (`inhale-builder build --game <
 ### With RecompLauncher
 
 [RecompLauncher](https://recomplauncher.com) installs `inhale-builder-<version>-<system>-recomplauncher.zip`: the
-builder as `Inhale.exe` (or `Inhale.x86_64`) and its `recomplauncher.json`. The launcher asks for your `.nup` or
+builder as `Inhale.exe` (or `Inhale`) and its `recomplauncher.json`. The launcher asks for your `.nup` or
 folder, and the builder builds the game into the install folder's `builds\default` and starts it, with a few of the
 menu's settings on the launcher's page. Your saves and settings are in the launcher's profile, `Inhale` in its config
 folder; saves from v0.8 and before are copied there at the first start (they stay where they were too). Each update
@@ -120,7 +120,8 @@ In Inhale Builder:
    first that the game is up to date with your copy and this version, and builds it again when it is not.
 
 Your saves and settings are in the profile, the same one RecompLauncher uses: `%APPDATA%\Inhale` on Windows,
-`~/.config/Inhale` on Linux (`saves/` and `settings.ini`). The first Play copies your saves there from where v0.8 and
+`~/.config/Inhale` on Linux (`saves/`, and `settings/settings.toml`, which the game makes once from an older
+`settings.ini` there, keeping your choices). The first Play copies your saves there from where v0.8 and
 before kept them: on Linux `~/.local/share/inhale`, on Windows the game folder Inhale Builder built into
 (`%USERPROFILE%\Games\Inhale` by default). They stay in the old place too. Once the new game has your saves, the old
 game folder can be deleted.
@@ -140,6 +141,10 @@ memory), **High** 2800 (about 47 MB), **Highest** 4096 (about 101 MB). **Auto**,
 graphics card's memory: the game's size on 4 and 6 GB, High on 8 GB, Highest on 12 GB or more. The game softens its
 shadows' edges, so the gain is small: edges a little tighter. On an RX 7900 XTX at 3840 x 2160, Highest costs about
 0.5 ms of GPU time a frame over the game's size. The handheld profile keeps the game's own size.
+
+For now the menu also shows some rows made for Longshot's game, which change nothing in this one: the microphone rows,
+Sprint, Field of view, Text speed and size, Camera speed, Skip title, Damage taken, the cheats, Grass distance and the
+controller speaker's rows among them (up to v0.8 they were hidden). Walk mode and Walk speed work as before.
 
 **Local co-op.** Every controller plays as the first player unless **Controls, One controller per player** is on. With
 it on, each controller is a player of its own, in the order the controllers were connected, and the game's Play Co-op
@@ -306,9 +311,9 @@ cargo test --workspace --locked            # the builder's own tests
 ./target/release/inhale-builder check --game /path/to/your/package.nup   # is this the game and the build it needs
 ```
 
-`inhale-builder lift`, `compile` and `dev ...` run the build's steps one at a time for development (`dev sites`
-places the hook sites of `game/sites/` in an image and says where each one is). `docs/design.md` says how far each
-gets today and which switches help when one stops.
+`inhale-builder dev image`, `dev lift`, `dev compile` and the other `dev` commands run the build's steps one at a time
+for development (`dev sites` places the hook sites of `game/sites/` in an image and says where each one is).
+`docs/design.md` says how far each gets today and which switches help when one stops.
 
 ### Following Longshot
 
