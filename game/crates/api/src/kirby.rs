@@ -3,9 +3,10 @@
 //! A mod with a hook site the build does not place is held back already (the loader's `native_not_here`). These are
 //! the rest: the mods with no site that act on upstream's game alone (its hero's health, its camera, its title screen,
 //! its sounds, its maps' names), held back as those are; and the rows of mods that this game uses too, which set what
-//! only upstream's game reads (its microphone, its items, its upscale network and render resolution, its frame cap
-//! and time step), hidden from the menu as a `shownIf` row is: kept, at their value, and never shown. The v0.8 menu
-//! hid the same rows (`gpu/vk/vk_menu.cpp` `is_oot_row`, gone with upstream's menu).
+//! only upstream's game reads (its microphone, its items and aiming, its upscale network and render resolution, its
+//! frame cap and time step, its anti-aliasing pass and ray tracing), hidden from the menu as a `shownIf` row is:
+//! kept, at their value, and never shown. The v0.8 menu hid the same rows (`gpu/vk/vk_menu.cpp` `is_oot_row`, gone
+//! with upstream's menu).
 
 /// The mods held back on this game.
 pub const HELD: [&str; 7] = [
@@ -22,7 +23,7 @@ pub const HELD: [&str; 7] = [
 pub const HELD_WHY: &str = "not available for your game version: it is made for another game";
 
 /// The rows hidden on this game: a mod's setting by its key, or every one of the mod's (`*`).
-pub const HIDDEN: [(&str, &str); 34] = [
+pub const HIDDEN: [(&str, &str); 47] = [
     // (the ocarina's microphone)
     ("system/audio", "microphone"),
     ("system/audio", "microphone_gain"),
@@ -42,6 +43,11 @@ pub const HIDDEN: [(&str, &str); 34] = [
     ("system/controls", "hookshot_cancel"),
     ("system/controls", "dualsense_crisp_notes"),
     ("system/controls", "dualsense_hd_triggers"),
+    ("system/controls", "ocarina_controls"),
+    // (its aiming: the slingshot's, the bow's and the hookshot's, by stick and by mouse)
+    ("system/controls", "invert_aim_x"),
+    ("system/controls", "invert_aim_y"),
+    ("system/controls", "mouse_aim_sensitivity"),
     ("system/sprint-walk", "sprint"),
     // (its saves and cutscenes)
     ("system/developer", "autosave:"),
@@ -56,6 +62,17 @@ pub const HIDDEN: [(&str, &str); 34] = [
     ("system/graphics", "frame_rate_cap"),
     ("system/graphics", "frame_rate_cap_custom"),
     ("system/graphics", "frame_generation_by"),
+    // (its own anti-aliasing pass, by its programs' keys, gpu/vk/vk_draw.cpp game_aa_left_out)
+    ("system/graphics", "game_aa"),
+    // (ray tracing, built on its scenes: their lamps, materials and lights)
+    ("system/graphics", "ray_tracing_preset"),
+    ("system/graphics", "rt_ambient_occlusion"),
+    ("system/graphics", "rt_global_illumination"),
+    ("system/graphics", "rt_lamp_shadows"),
+    ("system/graphics", "rt_lantern_lights"),
+    ("system/graphics", "rt_reflections"),
+    ("system/graphics", "rt_reflections_roughness"),
+    ("system/graphics", "rt_sun_shadows"),
     // (the simulated turf around its hero, the Detail heading's page)
     ("system/graphics", "sim_turf_actor_renderer"),
     ("system/graphics", "sim_turf_actor_preset"),

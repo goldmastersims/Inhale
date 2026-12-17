@@ -144,8 +144,9 @@ shadows' edges, so the gain is small: edges a little tighter. On an RX 7900 XTX 
 
 The menu hides the rows made for Longshot's game, which would change nothing in this one (the microphone rows, Sprint,
 Camera speed, the Debug tab's cheats, the ocarina's notes, Render resolution, the Upscaler, the Game frame rate cap,
-among others), as v0.8 did. Longshot's built-in mods for its game alone (Field of view, Damage taken, Skip title,
-Grass, Area names, the controller speaker's sounds) are listed in the Mods tab as not available for your game version.
+the aiming rows, Anti-aliasing and ray tracing, among others), as v0.8 did. Longshot's built-in mods for its game alone
+(Field of view, Damage taken, Skip title, Grass, Area names, the controller speaker's sounds) are listed in the Mods tab
+as not available for your game version.
 Walk mode and Walk speed work as before.
 
 **Local co-op.** Every controller plays as the first player unless **Controls, One controller per player** is on. With
