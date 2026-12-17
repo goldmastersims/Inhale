@@ -31,11 +31,13 @@ FIXTURE = r"""
 #include <cstdlib>
 #include <cstring>
 #define FRAME 240
-static int ini_centre = -1;   // (the options file's centre_to_front=, -1 no line)
-int hos_ini_option(const char *key, int otherwise) {
-    return !std::strcmp(key, "centre_to_front") && ini_centre >= 0 ? ini_centre : otherwise;
-}
+static int ini_centre = -1;   // (the menu row's centre_to_front as the run started, -1 no game's snapshot)
 #include "kirby_option.h"
+const LsSettings *game_settings_at_start(void) {
+    static LsSettings s;
+    s.centre_to_front = ini_centre;
+    return ini_centre >= 0 ? &s : nullptr;
+}
 @HELPER@
 static void set_env(const char *v) {
 #ifdef _WIN32

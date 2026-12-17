@@ -38,6 +38,7 @@ pub mod game_layout;
 pub mod game_log;
 pub mod jobs;
 pub mod key;
+pub mod kirby_trap; // (inhale) the crash block's guest_trap (host/kirby_trap_note.c)
 pub mod lock;
 pub mod memory;
 pub mod message_box;

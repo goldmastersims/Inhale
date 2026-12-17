@@ -229,6 +229,9 @@ pub fn crash(seen: &Seen, run: &RunFacts, who: &Who, host: &str) -> String {
             fp = next;
         }
     }
+    if let Some((pc, kind)) = &h.guest_trap {
+        o.put("guest_trap", format!("0x{pc:x} {kind}")); // (inhale) build_core::kirby_trap
+    }
     o.put(
         "dump",
         match &seen.dump {
@@ -400,6 +403,18 @@ mod tests {
             when: 1_000_100,
             dump: None,
         }
+    }
+
+    /// (inhale) The lifted code's trap, which the block holds (build_core::kirby_trap), in a line of its own: issue #4.
+    #[test]
+    fn a_trap_the_block_holds_is_its_own_line() {
+        let run = RunFacts { pid: 42, started: 1_000_000, log: String::new() };
+        let mut seen = canned();
+        assert!(!crash(&seen, &run, &who(), "h").contains("guest_trap"), "none noted, no line");
+        seen.block[576..584].copy_from_slice(&0x8090_1dc0u64.to_le_bytes());
+        seen.block[584..597].copy_from_slice(b"indirect call");
+        let text = crash(&seen, &run, &who(), "h");
+        assert!(text.contains("guest_trap: 0x80901dc0 indirect call\ndump: off"), "{text}");
     }
 
     #[test]

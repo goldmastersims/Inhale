@@ -15,14 +15,14 @@
    stands over it. Its Keep speed under 20 FPS row chooses the ceiling of 6.0, in play; HOS_KIRBY_KEEP_SPEED=1 or 0
    stands over it. HOS_FPS_LOG=1 logs the presents and the game's speed every 300 presents. */
 #include "hos.h"
-#include "../gpu/vk/vk_api.h"   /* (HOS_OPT_KIRBY_FPS, HOS_OPT_KIRBY_KEEP_SPEED) */
 #ifndef INHALE_ENV_H
 #include "../gpu/vk/compat/inhale_env.h"
 #endif
 #include <string.h>
 
 int kirby_wide_ok(void);                /* kirby_wide.c: the lifted main is this game's build */
-int rx_option(int id, int otherwise);   /* rx_backend.c */
+#include "../game/game.h"   /* (LsSettings: the Graphics tab's Frame rate and Keep speed rows, game/mods/kirby) */
+const LsSettings *game_settings(void);   /* (host/game_settings.h: NULL before the game's first snapshot) */
 
 #define KIRBY_FPS_HOLDER 0x82c39c68ULL
 
@@ -65,7 +65,8 @@ void kirby_fps_apply(int want30) {
 int kirby_fps_want30(void) {
     static int env = -1;
     if (env < 0) env = env_int("HOS_KIRBY_FPS", 0);
-    return env == 30 || (env != 60 && rx_option(HOS_OPT_KIRBY_FPS, 0) != 0);
+    const LsSettings *s = game_settings();
+    return env == 30 || (env != 60 && s && s->kirby_frame_rate != 0);
 }
 
 /* The ceiling the Keep speed row holds: six vsyncs, so 10 frames a second. 4.0 would stop at 15, above the 14.5 an Intel
@@ -101,7 +102,8 @@ void kirby_fps_keep_speed(int want) {
 int kirby_fps_want_speed(void) {
     static int env, read;
     if (!read) env = env_int("HOS_KIRBY_KEEP_SPEED", -1), read = 1;
-    return env == 1 || (env != 0 && rx_option(HOS_OPT_KIRBY_KEEP_SPEED, 0) != 0);
+    const LsSettings *s = game_settings();
+    return env == 1 || (env != 0 && s && s->kirby_keep_speed != 0);
 }
 
 /* HOS_FPS_LOG=1: every 300 presents, the controller's state, the presents a second and the game's speed (the steps a

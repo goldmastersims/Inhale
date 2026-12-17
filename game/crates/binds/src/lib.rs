@@ -99,6 +99,7 @@ mod vk {
     pub const XBUTTON1: u8 = 0x05;
     pub const XBUTTON2: u8 = 0x06;
     pub const TAB: u8 = 0x09;
+    pub const RETURN: u8 = 0x0d; // (inhale) Enter: A's second key here (KEY_DEFAULT_KIRBY)
     pub const SHIFT: u8 = 0x10;
     pub const CONTROL: u8 = 0x11;
     pub const CAPITAL: u8 = 0x14;
@@ -151,6 +152,36 @@ const KEY_DEFAULT: [[u8; 2]; N] = [
     [0, 0],
     [0, 0],
 ];
+
+/// (inhale) This fork's game's default keys (Kirby and the Forgotten Land's default controls, Type A), over upstream's:
+/// A, jump and confirm, on Space and on Enter, so a pad's A that Steam Input sends as Enter is A again; B, attack and
+/// cancel, on E and the mouse's left button; X, the stocked item, on F; Y, held to drop the ability, on Q, away from the
+/// mouse; L, guard, on Shift and the mouse's right button; ZL on Z, ZR on X. The rest are upstream's.
+const KEY_DEFAULT_KIRBY: [[u8; 2]; N] = {
+    let mut t = KEY_DEFAULT;
+    t[A] = [vk::SPACE, vk::RETURN];
+    t[B] = [b'E', vk::LBUTTON];
+    t[X] = [b'F', 0];
+    t[Y] = [b'Q', 0];
+    t[6] = [vk::SHIFT, vk::RBUTTON]; // (L)
+    t[control::ZL] = [b'Z', 0];
+    t[9] = [b'X', 0]; // (ZR)
+    t
+};
+/// (inhale) Whether the default keys are this fork's game's ([`KEY_DEFAULT_KIRBY`]): set by the game for its build
+/// ([`kirby_keys`]), before it reads the controls. Upstream's table otherwise: upstream's game, and the tests, which are
+/// written for it (Sprint's Shift taken from B).
+static KIRBY_KEYS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// (inhale) The default keys this fork's game's ([`KEY_DEFAULT_KIRBY`]) or upstream's.
+pub fn kirby_keys(on: bool) {
+    KIRBY_KEYS.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// (inhale) The default keys in effect.
+fn keys() -> [[u8; 2]; N] {
+    if KIRBY_KEYS.load(std::sync::atomic::Ordering::Relaxed) { KEY_DEFAULT_KIRBY } else { KEY_DEFAULT }
+}
 
 /// Sprint's moves, as `sprint_auto_bind` holds them (`HOS_SPRINT_AUTO_*`): what turning Sprint on moved, so that
 /// turning it off puts back no more than that.
@@ -239,7 +270,7 @@ pub struct Table {
 
 impl Default for Table {
     fn default() -> Self {
-        let mut slots = Slots { pad: [[-1; 2]; N], key: KEY_DEFAULT };
+        let mut slots = Slots { pad: [[-1; 2]; N], key: keys() }; // (inhale) keys()
         for (slot, code) in slots.pad.iter_mut().zip(PAD_DEFAULT) {
             slot[0] = pad_slot(code).unwrap_or(-1);
         }
@@ -287,7 +318,7 @@ impl Table {
         {
             t.sprint_auto = flags;
         }
-        let walk = KEY_DEFAULT[WALK][0];
+        let walk = keys()[WALK][0]; // (inhale) keys()
         let taken = !walk_named && t.slots.key.iter().enumerate().any(|(i, k)| i != WALK && k.contains(&walk));
         if taken {
             t.slots.key[WALK][0] = 0;
@@ -524,7 +555,7 @@ impl Table {
     /// A control's default inputs with the Sprint setting at `sprint`: (the pad's, the first key, the second).
     fn defaults_of(&self, button: usize, sprint: bool) -> (i32, i32, i32) {
         let mut primary = if button < SWITCH_N { PAD_DEFAULT[button] } else { -1 };
-        let [mut first, second] = KEY_DEFAULT[button].map(i32::from);
+        let [mut first, second] = keys()[button].map(i32::from); // (inhale) keys()
         let shift = i32::from(vk::SHIFT);
         if sprint && button == SPRINT {
             primary = pad::LSTICK;
@@ -681,3 +712,7 @@ impl Table {
 
 #[cfg(test)]
 mod tests;
+
+/// (inhale) This fork's keys: src/kirby_tests.rs.
+#[cfg(test)]
+mod kirby_tests;

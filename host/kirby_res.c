@@ -129,14 +129,14 @@ void kirby_read_done(const char *guest, int64_t off, uint8_t *buf, uint64_t n) {
     const int shaped = hos_wide_ratio > 0.0f && wide && !hos_handheld();   /* (handheld: the file as read, as at 16:9) */
     if (shaped) kirby_scn_shape((uint32_t)wide, (uint32_t)(wide >> 32), &w, &h);
     /* (the Dynamic resolution row, kirby_dynamic_res=, under HOS_DYNAMIC_RES) */
-    const int steps = kirby_option("HOS_DYNAMIC_RES", "kirby_dynamic_res", 0);
+    const int steps = kirby_option("HOS_DYNAMIC_RES", kirby_dynamic_res, 0);
     kirby_scn_patch(guest, off, buf, n, w, h, !hos_handheld() && !steps, shaped);
     /* (handheld: the scene held at HOS_SCENE_HEIGHT lines, else the Handheld scene size row's (handheld_scene_size=:
        0 the game's sizes, 1 900, 2 720, 3 540, 4 360), unless the game's steps are asked for) */
     static const int row_lines[] = {0, 900, 720, 540, 360};
     int lines = env_int("HOS_SCENE_HEIGHT", -1);   /* (unset, empty or not a number: the row's) */
     if (lines < 0) {
-        const int row = hos_ini_option("handheld_scene_size", 0);
+        const int row = HOS_SETTING_START(handheld_scene_size, 0);
         lines = row >= 0 && row < 5 ? row_lines[row] : 0;
     }
     if (hos_handheld() && lines > 0 && !steps)

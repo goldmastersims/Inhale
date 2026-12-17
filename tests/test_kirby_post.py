@@ -1,7 +1,7 @@
 """Game-free test of the Depth of field row (gpu/vk/kirby_post.h): the DoF code keys match the three DoF fragment stages
 and nothing else on made-up program code strings (the shared vertex stage alone does not), each program is asked once,
-vk_draw.cpp leaves a draw out only with the row Off and after RX_VK_SKIP_CODE's block, and the row is hidden only while the
-other game runs.
+vk_draw.cpp leaves a draw out only with the row Off and after RX_VK_SKIP_CODE's block, and the row is the kirby mod's
+(game/mods/kirby/mod.toml), which another game's build holds back with its sites, in the renderer's snapshot.
 
     python -I tests/test_kirby_post.py --cxx clang++
 """
@@ -9,13 +9,14 @@ import argparse
 import subprocess
 import sys
 import tempfile
+import tomllib
 from pathlib import Path
 
 RUN_ALL_ARGS = ["--cxx", "{cxx}"]
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent))   # (python -I leaves the check's own folder off the path)
-from srccut import block, between
+from srccut import between  # noqa: E402
 
 FIXTURE = r'''
 #include <cassert>
@@ -55,21 +56,15 @@ def main():
                          "// Wait for translation before reading its stages.")
     assert "if (!opts.dof && kirby_post::is_dof(cp->key, [&] { return program_code_keys(s); })) return;" in after_skip, \
         "vk_draw.cpp: the Depth of field row's skip is not after RX_VK_SKIP_CODE's block"
-    # (the row, a module's (gpu/vk/menu/kirby_dof.cpp): an On/Off toggle in the Detail section, On by default (vk_menu.h);
-    # vk_menu.cpp hides it only for the other game)
-    module = (ROOT / "gpu/vk/menu/kirby_dof.cpp").read_text(encoding="utf-8")
-    row = between(module, '.key = "depth_of_field",', "},")
-    for field in ('.label = "Depth of field",', ".kind = menu::Kind::Toggle,", ".value = &opts.dof,", ".lo = 0, .hi = 1,"):
-        assert field in row, "kirby_dof.cpp: the row lost %s" % field
-    assert '.section("detail")' in module and 'menu::before("shadow_resolution")' in module, \
-        "kirby_dof.cpp: the row is not in the Detail section before Shadow resolution"
-    menu = (ROOT / "gpu/vk/vk_menu.cpp").read_text(encoding="utf-8")
+    # (the row: the kirby mod's, an On/Off toggle in the Detail section, On by default, in the renderer's snapshot
+    # (gpu/vk/menu/kirby_settings.cpp), and On before the first one (vk_menu.h); held back with the mod on another build)
+    rows = tomllib.loads((ROOT / "game/mods/kirby/mod.toml").read_text(encoding="utf-8"))["settings"]
+    (row,) = [r for r in rows if r["id"] == "depth_of_field"]
+    assert row["label"] == "Depth of field" and row["type"] == "toggle" and row["default"] is True, row
+    assert row["place"]["section"] == "detail" and "renderer" in row["abi"] and "restart" not in row, row
+    assert "opts.dof = now.depth_of_field;" in (ROOT / "gpu/vk/menu/kirby_settings.cpp").read_text(encoding="utf-8")
     assert "int dof = 1;" in (ROOT / "gpu/vk/vk_menu.h").read_text(encoding="utf-8")
-    assert "bool kirby_row(const Row& r) {\n    return r.value == &opts.dof ||" in menu
-    shown = block(menu, "bool row_shown(int i) {")
-    assert "(!kirby_row(rows[i]) || other_game.load(std::memory_order_relaxed) != 1)" in shown, \
-        "row_shown: the Depth of field row is not hidden for the other game"
-    assert "v == &opts.dof" not in block(menu, "bool is_oot_row(const Row& r) {"), "the row must not be one of the other game's"
+    assert (ROOT / "game/mods/kirby/sites.toml").is_file(), "the kirby mod has no sites: its rows show on another build"
 
     with tempfile.TemporaryDirectory() as tmp:
         test = Path(tmp) / "test.cpp"

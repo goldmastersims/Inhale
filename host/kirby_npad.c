@@ -5,7 +5,7 @@
    reads as connected, and the applet always answers one player: so every pad moved Kirby, and co-op said only one
    controller was connected.
 
-   With the Controls tab's "One controller per player" on (HOS_OPT_PAD_PER_PLAYER), the controllers SDL has open are the
+   With the Controls tab's "One controller per player" on (pad_per_player), the controllers SDL has open are the
    players in the order of pad_sdl.c's slots (host/pad_sdl.c hos_sdl_pad_player): the first is No.1's, with the keyboard
    and the mouse as before, the second No.2's, and so on to No.8. That is the order they were connected in until one is
    unplugged: the players after it move up one, and a pad plugged in then takes the lowest free slot. Off, the default, everything is as upstream has it: every
@@ -18,9 +18,9 @@
    last's. XInput's pads, read only when SDL has none, stay No.1's. */
 #include <stdint.h>
 #include <string.h>
-#include "../gpu/vk/vk_api.h"
 
-int rx_option(int id, int otherwise);
+#include "../game/game.h"   /* (LsSettings: the Controls tab's One controller per player, game/mods/kirby) */
+const LsSettings *game_settings(void);   /* (host/game_settings.h: NULL before the game's first snapshot) */
 void hos_log(const char *fmt, ...);
 int hos_sdl_pad_players(void);   /* (pad_sdl.c: the open pads that give input) */
 int hos_sdl_pad_player(int player, uint64_t *buttons, int32_t stick[4]);
@@ -30,7 +30,10 @@ void rh_push_player(int player, int side, const float value[4]);   /* (host/rumb
 
 enum { KIRBY_NPADS = 8 };   /* (No.1 to No.8, ids 0 to 7) */
 
-int kirby_npad_split(void) { return rx_option(HOS_OPT_PAD_PER_PLAYER, 0) != 0; }
+int kirby_npad_split(void) {
+    const LsSettings *s = game_settings();
+    return s && s->pad_per_player;
+}
 
 /* how many players have a controller: 1 with the row off or no pad (No.1 is the keyboard's then), else the pads open */
 int kirby_npad_players(void) {

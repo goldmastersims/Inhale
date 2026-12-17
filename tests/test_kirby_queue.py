@@ -55,6 +55,7 @@ PREFIX = r'''
 #include <assert.h>
 #include <stdarg.h>
 #include <stdint.h>
+#include "game/settings_abi.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -145,10 +146,13 @@ static int env_on(const char *name) {   /* (the "1" and "0" of the runs below: u
     return v && *v && strcmp(v, "0") != 0;
 }
 void hos_log(const char *fmt, ...) { (void)fmt; }
-/* the options file (host/kirby_option.h): kirby_queue_order= as KIRBY_TEST_INI_QUEUE_ORDER has it, no line without it */
-int hos_ini_option(const char *key, int otherwise) {
+/* the settings the run started with (host/kirby_option.h): kirby_queue_order as KIRBY_TEST_INI_QUEUE_ORDER has it, none
+   (before the game's first snapshot) without it */
+const LsSettings *game_settings_at_start(void) {
+    static LsSettings start;
     const char *v = getenv("KIRBY_TEST_INI_QUEUE_ORDER");
-    return !strcmp(key, "kirby_queue_order") && v ? atoi(v) : otherwise;
+    start.kirby_queue_order = v ? atoi(v) : 0;
+    return v ? &start : NULL;
 }
 static void die(const char *fmt, ...) { va_list ap; va_start(ap, fmt); vprintf(fmt, ap); va_end(ap); exit(91); }
 static void check_handle(uint64_t h) { (void)h; }
@@ -345,7 +349,7 @@ def main():
         test.write_text(PREFIX + "\n".join(cut) + SUFFIX, encoding="utf-8")
         exe = Path(tmp) / "test"
         # (-x c before each file: g++ 16 takes the second of two .c files as C++ after a single one)
-        subprocess.run([args.cxx, "-std=gnu11", "-Wall", "-Werror", "-I", str(ROOT / "host/posix"),
+        subprocess.run([args.cxx, "-std=gnu11", "-Wall", "-Werror", "-I", str(ROOT), "-I", str(ROOT / "host/posix"),
                         "-x", "c", str(ROOT / "host/kirby_queue.c"), "-x", "c", str(test), "-o", str(exe), "-pthread"],
                        check=True)
         # (each switch is read once, so each way is a run of its own)

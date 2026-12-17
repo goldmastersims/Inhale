@@ -6,19 +6,19 @@
    title holds, at 0x173ec40, ShadowMapResolutionConsole and ShadowMapResolutionHandheld as two u32, 1400 and 980.
    Docked, every stage seen draws its map at 1400 x 1400, which is coarse at a PC's resolutions.
 
-   As the file is read, the console size becomes the row's: 0 (Game's) leaves it, 1 (High) 2800, twice the game's,
-   2 (Highest) 4096, the largest side every Vulkan device can make. The handheld size stays the game's, as the handheld
+   As the file is read, the console size becomes the row's (game/mods/kirby/mod.toml kirby_shadow_resolution, Auto
+   resolved from the renderer's memory tier as upstream's shadows mod resolves its own): Game's leaves it, High 2800,
+   twice the game's, Highest 4096, the largest side every Vulkan device can make. The handheld size stays the game's, as the handheld
    profile keeps the frame sizes (host/kirby_res.c). The size is raised, never lowered. The bytes are checked first: another
    version of the file is left as it is, and says so. The file is read once, at the start, so a change applies after a
-   restart: the read tells the menu the level it applied, the row's value this run started with (gpu/vk/vk_menu.cpp
-   menu_option_set), so that a change of it is tagged After restart and closing the menu asks to restart. */
+   restart (the row's restart, which the game's settings keep: the value this run started with is read). */
 #include <stdint.h>
 #include <string.h>
-#include "../gpu/vk/vk_api.h"
+#include "../game/game.h"   /* (LsSettings, LsRendererStatus) */
 
 void hos_log(const char *fmt, ...);
-int rx_option(int id, int otherwise);
-void rx_option_set(int id, int value);
+const LsSettings *game_settings_at_start(void);   /* (game/game.h: the settings this run started with, NULL with no game) */
+const LsRendererStatus *rx_status(void);           /* (host/rx_backend.c: NULL with no renderer) */
 
 #define KIRBY_SHADOW_AT 0x173ec40
 static const uint32_t kirby_shadow_game[2] = {1400, 980};   /* (console, handheld), as the game ships them */
@@ -34,7 +34,7 @@ static int64_t kirby_shadow_where(const char *guest, int64_t off, uint64_t n) {
 }
 
 /* The read of [off, off + n) of a file the game opened as guest, now in buf: the console size raised to the level's
-   (HOS_OPT_SHADOW_RES, Auto resolved: 0 the game's, 1 High, 2 Highest) when the pair is there whole. Returns 1 when
+   (kirby_shadow_level: 0 the game's, 1 High, 2 Highest) when the pair is there whole. Returns 1 when
    it was changed. */
 int kirby_shadow_patch(const char *guest, int64_t off, uint8_t *buf, uint64_t n, int level) {
     const int64_t at = kirby_shadow_where(guest, off, n);
@@ -54,12 +54,17 @@ int kirby_shadow_patch(const char *guest, int64_t off, uint8_t *buf, uint64_t n,
     return 1;
 }
 
-/* kirby_res.c's kirby_read_done, for ScnCommon.bin's reads. Where the known pair is read, the level applied (Game's
-   too) is told to the menu: what this run draws, the Shadow resolution row's start value for its restart */
+/* The level of the row's value (0 Auto, 1 Game's, 2 High, 3 Highest) for the renderer's memory tier (1 Minimum ...
+   5 Ultra, 0 not known): Auto the game's on Minimum and Low, High on Balanced or not known, Highest from High up */
+int kirby_shadow_level(int row, int tier) {
+    if (row >= 1 && row <= 3) return row - 1;
+    return tier == 1 || tier == 2 ? 0 : tier >= 4 ? 2 : 1;
+}
+
+/* kirby_res.c's kirby_read_done, for ScnCommon.bin's reads */
 void kirby_shadow_read(const char *guest, int64_t off, uint8_t *buf, uint64_t n) {
-    const int level = rx_option(HOS_OPT_SHADOW_RES, 0);
-    const int64_t at = kirby_shadow_where(guest, off, n);
-    const int known = at >= 0 && !memcmp(buf + at, kirby_shadow_game, sizeof kirby_shadow_game);
+    const LsSettings *s = game_settings_at_start();
+    const LsRendererStatus *st = rx_status();
+    const int level = kirby_shadow_level(s ? s->kirby_shadow_resolution : 0, st ? st->memory_tier : 0);
     kirby_shadow_patch(guest, off, buf, n, level);
-    if (known) rx_option_set(HOS_OPT_SHADOW_RES, level);
 }

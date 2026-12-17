@@ -51,7 +51,8 @@ static uint64_t pad_raw[8];
 static int32_t pad_stick[8][4];
 static int rumbled = -1;
 static float rumble_lo, rumble_hi;
-int rx_option(int id, int otherwise) { return id == HOS_OPT_PAD_PER_PLAYER ? row_on : otherwise; }
+static LsSettings now;   /* (the settings' snapshot: the row, game/mods/kirby's pad_per_player) */
+const LsSettings *game_settings(void) { now.pad_per_player = row_on; return &now; }
 void hos_log(const char *fmt, ...) { (void)fmt; }
 int hos_sdl_pad_players(void) { return pads; }
 int hos_sdl_pad_player(int player, uint64_t *buttons, int32_t stick[4]) {
@@ -148,7 +149,7 @@ def main():
     hle = "\n".join(block(hid, marker) for marker in (
         "HLE(_ZN2nn3hid15GetNpadStyleSetERKj) {",
         "HLE(_ZN2nn3hid21ShowControllerSupportEPNS0_27ControllerSupportResultInfoERKNS0_20ControllerSupportArgE) {"))
-    npad = npad.replace('#include "../gpu/vk/vk_api.h"', '#include "%s"' % (ROOT / "gpu/vk/vk_api.h").as_posix())
+    npad = npad.replace('#include "../game/game.h"', '#include "%s"' % (ROOT / "game/game.h").as_posix())
     fixture = HARNESS.replace("@NPAD@", npad).replace("@HLE@", hle)
     compiler = shutil.which(args.cc)
     if not compiler:

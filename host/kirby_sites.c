@@ -1,8 +1,7 @@
-/* (inhale) The engine's callbacks at this fork's game's hook sites (game/sites/395fc326c2e5b1651d937074f8cfd75de63184d9/
-   sites.toml, game/sites.def's block of this game), each on from the start. The sites are only in that build's table, so
-   another build never reaches them. */
-#include "game_host.h"   /* (what the host gives the game: host/game_host.h) */
-#include "sites.h"
+/* (inhale) The engine's callbacks at this fork's game's hook sites (game/mods/kirby/sites.toml), each on from the start:
+   the core installs them as the host's C (game/crates/game-core/src/kirby.rs). The sites have a place only in that
+   build, so another build never reaches them. */
+#include "game_host.h"   /* (what the host gives the game side, and Ctx) */
 #include <string.h>
 
 void kirby_wide_aspect(uint64_t *v);   /* (host/kirby_wide.c) */

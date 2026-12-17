@@ -271,7 +271,7 @@ std::atomic<int> stats_asked{0};   // (the most detail asked since the last seco
 int fps_cap_now() {
     // (inhale) the Frame rate's 30, HOS_KIRBY_FPS over it: the game draws 30 (host/kirby_fps.c)
     static const int kirby_env = env_int("HOS_KIRBY_FPS", 0);
-    if (kirby_env == 30 || (kirby_env != 60 && opts.kirby_fps)) return 30;
+    if (kirby_env == 30 || (kirby_env != 60 && settings_now().kirby_frame_rate)) return 30;   // (the snapshot: any thread)
     static const int env_max = getenv("HOS_FPS_MAX") ? std::max(1, atoi(getenv("HOS_FPS_MAX"))) : 0;
     return fps_stats::cap_rate(settings_now().frame_rate_cap, env_max, settings_now().frame_rate_cap_custom);
 }
@@ -1195,6 +1195,7 @@ static void menu_output_rebuilt(uint32_t width, uint32_t height) {
 void menu_option_set(int id, int value) {
     if (id == HOS_OPT_OOT_GAME) {   // (inhale: which game runs, once, before the first frame)
         other_game.store(value != 0, std::memory_order_relaxed);
+        if (!value && opts.hdr == 2) opts.hdr = 1;   // (inhale) HDR's Native held at Expanded here: MENU_SETTINGS(core)
         return;
     }
     if (id == HOS_OPT_VIBRATION_STATUS) {   // (longshot: what plays the controller used last, host/pad_sdl.c)
@@ -1684,16 +1685,15 @@ void menu_rumble_tick() {
 /// a system mod's) over the game, then the Insert menu, its body the mods' UI's hosted page (draw_menu)
 void draw_overlays(ui::Ctx& c, bool ui, bool open) {
     if (ui) ui_draw(c.d);   // ((longshot) UI: over the game and the start-up screen, under the menu)
-    const bool swkbd = kirby_swkbd::up();   // (inhale: the software keyboard, over everything else while the game waits)
-    if (open && !swkbd) draw_menu(c);
-    if (swkbd) kirby_swkbd::draw(c);   // (inhale: over the menu's, which it keeps closed)
+    if (open) draw_menu(c);
+    if (kirby_swkbd::up()) kirby_swkbd::draw(c);   // (inhale: the software keyboard, over everything while the game waits)
 }
 void menu_record(VkCommandBuffer cmd, uint32_t index, uint32_t w, uint32_t h, int colour_vision) {
     const bool start = startup_on.load(std::memory_order_acquire);
     const bool open = open_now.load(std::memory_order_relaxed);
     const bool ui = ui_shown();      // ((longshot) UI's frame: something to draw, or textures to take)
     const bool swkbd = kirby_swkbd::up();   // (inhale: the software keyboard, over everything else while the game waits)
-    if (!start && !open && !ui && !swkbd) {   // (nothing shows: no painter's frame, no render pass)
+    if (!start && !swkbd && !open && !ui) {   // (nothing shows: no painter's frame, no render pass)
         ui::idle();
         return;
     }
@@ -1786,7 +1786,11 @@ MENU_SETTINGS(output_size, "output_res") {
 }
 MENU_SETTINGS(core, "hdr", "anisotropic_filtering",
               "quality_preset", "button_prompts") {
-    take_setting(opts.hdr, now.hdr);   // (held while an Output resolution preview is under way: held_now)
+    // (inhale) HDR's Native held at Expanded in this game: it presents an SDR picture and never asks for HDR10, so Native
+    // would show the same picture with upstream's tone mapper over nothing (docs/design.md#2026-11-26-hdr-in-this-game);
+    // the file keeps the player's value. Before the host says which game runs, menu_option_set holds it
+    const int hdr = now.hdr == 2 && other_game.load(std::memory_order_relaxed) == 0 ? 1 : now.hdr;
+    take_setting(opts.hdr, hdr);   // (held while an Output resolution preview is under way: held_now)
     const bool aniso = take_setting(opts.anisotropy, now.anisotropic_filtering);
     const bool preset = take_setting(opts.preset, now.quality_preset);
     // (its rows, its mip trimming (memory_budget) and Auto (this PC)'s own state are the game's, engine_rules preset_lines)

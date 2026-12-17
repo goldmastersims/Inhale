@@ -67,7 +67,7 @@ static uint64_t handed;         /* the value of the last one handed over */
 
 static int order_on(void) {
     static int on = -1;
-    if (on < 0) on = kirby_option("HOS_KIRBY_QUEUE_ORDER", "kirby_queue_order", 1);   /* (the Debug tab's Graphics queue order row) */
+    if (on < 0) on = kirby_option("HOS_KIRBY_QUEUE_ORDER", kirby_queue_order, 1);   /* (the Debug tab's Graphics queue order row) */
     return on;
 }
 

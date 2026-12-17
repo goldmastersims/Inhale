@@ -27,6 +27,7 @@ FIXTURE = r'''
 #include <assert.h>
 #include <stdarg.h>
 #include <stdint.h>
+#include "game/settings_abi.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -36,11 +37,14 @@ static uint32_t out_w = 3840, out_h = 2160;
 static int handheld;
 uint32_t hos_output_size(int height) { return height ? out_h : out_w; }
 int hos_handheld(void) { return handheld; }
-/* the options file's lines the menu wrote (host/kirby_option.h): kirby_dynamic_res= and handheld_scene_size=, -1 none */
+/* the settings the run started with (host/kirby_option.h): kirby_dynamic_res and handheld_scene_size, -1 the row's
+   default (game/mods/kirby/mod.toml: off, and 0); none before the game's first snapshot with both -1 */
 static int ini_dynres = -1, ini_scene = -1;
-int hos_ini_option(const char *key, int otherwise) {
-    const int v = !strcmp(key, "kirby_dynamic_res") ? ini_dynres : !strcmp(key, "handheld_scene_size") ? ini_scene : -1;
-    return v >= 0 ? v : otherwise;
+const LsSettings *game_settings_at_start(void) {
+    static LsSettings start;
+    start.kirby_dynamic_res = ini_dynres > 0;
+    start.handheld_scene_size = ini_scene >= 0 ? ini_scene : 0;
+    return ini_dynres < 0 && ini_scene < 0 ? NULL : &start;
 }
 void kirby_shadow_read(const char *guest, int64_t off, uint8_t *buf, uint64_t n) { (void)guest, (void)off, (void)buf, (void)n; }
 int kirby_scn_patch(const char *guest, int64_t off, uint8_t *buf, uint64_t n, uint32_t out_w, uint32_t out_h, int fixed,
@@ -266,7 +270,7 @@ def main():
         test.write_text(FIXTURE, encoding="utf-8")
         exe = Path(tmp) / "test"
         # (-x c before each file: g++ 16 takes the second of two .c files as C++ after a single one)
-        subprocess.run([args.cxx, "-std=c11", "-Wall", "-Werror", "-x", "c", str(ROOT / "host/kirby_res.c"), "-x", "c",
+        subprocess.run([args.cxx, "-std=c11", "-Wall", "-Werror", "-I", str(ROOT), "-x", "c", str(ROOT / "host/kirby_res.c"), "-x", "c",
                         str(test), "-o", str(exe), "-lm"], check=True)
         out = subprocess.run([str(exe)], capture_output=True, text=True)
         sys.stdout.write(out.stdout)

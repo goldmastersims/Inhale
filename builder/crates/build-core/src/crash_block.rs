@@ -91,6 +91,8 @@ pub struct Head {
     pub stack_bytes: usize,
     /// See [`Head::stack_bytes`].
     pub guest_stack_bytes: usize,
+    /// (inhale) The lifted code's first trap: its address and its kind's label (host/kirby_trap_note.c), None for none.
+    pub guest_trap: Option<(u64, String)>,
 }
 
 fn u32_at(b: &[u8], at: usize) -> u32 {
@@ -141,6 +143,7 @@ impl Head {
             thread: text_at(b, 520, 48),
             stack_bytes: (u32_at(b, 568) as usize).min(STACK_CAP),
             guest_stack_bytes: (u32_at(b, 572) as usize).min(GUEST_CAP),
+            guest_trap: crate::kirby_trap::at(b), // (inhale)
         }
     }
 }

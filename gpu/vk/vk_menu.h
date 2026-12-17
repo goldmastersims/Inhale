@@ -47,7 +47,6 @@ struct Options {
     int anisotropy = 4;   // (longshot) Anisotropic filtering: 0 the game's own (1x or 2x), 1 2x, 2 4x, 3 8x, 4 16x (the
                           // device's limit at most; gpu/vk/vk_draw.cpp aniso_override)
     int dof = 1;          // (inhale) Depth of field: 1 the game's, 0 its DoF programs left out (gpu/vk/kirby_post.h)
-    int kirby_fps = 0;    // (inhale) Frame rate: 0 60, 1 30 at the game's speed (HOS_KIRBY_FPS over it; host/kirby_fps.c)
     int ultrawide = 1;    // the Aspect ratio row. Saved as ultrawide=, read once, at the start (host/hos_main.c): 1 the monitor's own
                           // shape (the default), 0 the game's 16:9 (an older file's 0 on a screen narrower than 16:9 moves to 1,
                           // options_version 6: host/hos_wide_size.h hos_aspect_on). In the menu, from menu_init on: a place in

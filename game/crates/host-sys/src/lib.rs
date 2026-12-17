@@ -95,12 +95,13 @@ pub mod locations;
 /// The host's own features that sit on the game's sites: the game side's callbacks read the site's registers and hand
 /// them over.
 pub mod features;
+/// (inhale) This fork's game's site callbacks (`src/kirby.rs`).
+pub mod kirby;
 
 /// The host's C callbacks for the game's sites (the zstd decodes'), as function pointers for
 /// a site's `Handler::C`. Under the stand-in host each is a callback that does nothing (0), so tests link without the
 /// host.
 pub mod sites;
-pub mod kirby; // (inhale) this fork's game's site callbacks: src/kirby.rs
 
 /// The renderer's state on the rendering sites (`host/nn_vi.c` sets it from the Insert menu's rows at each present): what
 /// the core's callbacks there read (`game_core::render`), and what they hand back to the host.

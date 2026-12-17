@@ -12,7 +12,7 @@ the step's ceiling at +0x34). No game, no game data.
   - a load's fixed step modes (0, 1): left; a 60 chosen during one waits for the mode to give the 1 back;
   - a controller that is not as known (another count of vsyncs, a step that cannot reach 2): left, said once;
   - another game's main: nothing read, nothing written;
-  - HOS_KIRBY_FPS=30 or 60 stands over the row (option 1002, asked every call); any other value is no choice.
+  - HOS_KIRBY_FPS=30 or 60 stands over the row (the settings' snapshot, read every call); any other value is no choice.
 
 Keep speed under 20 FPS, the same way on the step's ceiling:
 
@@ -23,12 +23,13 @@ Keep speed under 20 FPS, the same way on the step's ceiling:
   - another ceiling than the game's 3.0 (60.0, 4.0, 2.0): left, said once in a run, and nothing is held: off after it
     reads nothing; a 6.0 that was there before the row went on is not this file's, and off leaves it;
   - both rows on: the 30 takes hold over a ceiling of 6.0, whichever comes first, and each gives back its own alone;
-  - HOS_KIRBY_KEEP_SPEED=1 or 0 stands over the row (option 1003, asked every call); any other value is no choice;
+  - HOS_KIRBY_KEEP_SPEED=1 or 0 stands over the row (the same); any other value is no choice;
   - a present (kirby_fps_presented, cut too) asks both rows and holds both.
 
-And the source around it: the present calls it, the renderer answers the options from the rows, the rows are this
-game's and apply in play, each row is locked by its variable at a value that chooses and no other (locked_by, cut and
-compiled), and the FPS counter's target (fps_cap_now, cut and compiled) is 30 with the row or the variable at 30.
+And the source around it: the present calls it; the rows are the kirby mod's settings (game/mods/kirby/mod.toml), held
+back on another build with the mod, applied in play, each locked while its variable is set, both in the host's snapshot
+(game/settings_abi.h) and the Frame rate in the renderer's, read there from the snapshot; and the FPS counter's target
+(gpu/vk/vk_menu.cpp fps_cap_now, cut and compiled) is 30 with the row or the variable at 30.
 
     python -I tests/test_kirby_fps.py --cxx clang++
 """
@@ -37,13 +38,14 @@ import os
 import subprocess
 import sys
 import tempfile
+import tomllib
 from pathlib import Path
 
 RUN_ALL_ARGS = ["--cxx", "{cxx}"]
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent))   # (python -I leaves the check's own folder off the path)
-from srccut import between, block
+from srccut import between, block  # noqa: E402
 
 FIXTURE = r'''
 #include <assert.h>
@@ -53,6 +55,7 @@ FIXTURE = r'''
 #include <stdlib.h>
 #include <string.h>
 #include "gpu/vk/compat/inhale_env.h"
+#include "game/settings_abi.h"
 
 /* the guest's memory: the holder's 8 bytes in the image, and a heap for the pointer it holds and the controller */
 #define HOLDER 0x82c39c68ULL
@@ -76,7 +79,9 @@ void hos_log(const char *fmt, ...) { va_list ap; va_start(ap, fmt); vprintf(fmt,
 static int this_game = 1;
 int kirby_wide_ok(void) { return this_game; }
 static int row, row_speed, asked = -1;
-int rx_option(int id, int otherwise) { (void)otherwise; asked = id; return id == 1003 ? row_speed : row; }
+static LsSettings now;
+/* (the settings' snapshot, game/settings_abi.h's own: asked counts the reads) */
+const LsSettings *game_settings(void) { asked++; now.kirby_frame_rate = row, now.kirby_keep_speed = row_speed; return &now; }
 long long hos_now_ns(void) { return 0; }
 
 /* SOURCE */
@@ -209,9 +214,9 @@ int main(int argc, char **argv) {
     } else if (!strcmp(t, "want")) {   /* argv[2]: what the variable chooses, 30, 60 or 0 for the row's */
         const int env = atoi(argv[2]);
         for (row = 0; row < 2; row++) {
-            asked = -1;
+            asked = 0;
             assert(kirby_fps_want30() == (env == 30 || (env != 60 && row)));
-            assert(asked == (env ? -1 : 1002));   /* (the row is asked each time, it changes in play; not under the variable) */
+            assert(env || asked == 1);   /* (the row is read each time: it changes in play) */
         }
         row = 0;
         assert(kirby_fps_want30() == (env == 30));
@@ -339,28 +344,14 @@ int main(int argc, char **argv) {
     } else if (!strcmp(t, "want_speed")) {   /* argv[2]: what the variable chooses, 1, 0 or -1 for the row's */
         const int env = atoi(argv[2]);
         for (row_speed = 0; row_speed < 2; row_speed++) {
-            asked = -1;
+            asked = 0;
             assert(kirby_fps_want_speed() == (env == 1 || (env < 0 && row_speed)));
-            assert(asked == (env < 0 ? 1003 : -1));   /* (the row is asked each time, it changes in play; not under the variable) */
+            assert(env >= 0 || asked == 1);   /* (the row is read each time: it changes in play) */
         }
     } else {
         return 3;
     }
     puts("ok");
-    return 0;
-}
-'''
-
-# (locked_by as kirby_env_rows.cpp has it: argv[1] the variable's name, its value from the environment)
-LOCK_FIXTURE = r'''
-#include <cstdio>
-#include <cstdlib>
-#include <cstring>
-#include "gpu/vk/compat/inhale_env.h"
-/* SOURCE */
-int main(int, char** argv) {
-    const char* text = locked_by(argv[1]);
-    puts(text ? text : "free");
     return 0;
 }
 '''
@@ -373,10 +364,12 @@ MENU_FIXTURE = r'''
 #include "gpu/vk/compat/inhale_env.h"
 #include "gpu/vk/fps_stats.h"
 using namespace mkwvk;
-struct { int fps_cap = 0, kirby_fps = 0; } opts;
+static int row;   /* (the Frame rate row in the game's snapshot) */
+struct Now { int frame_rate_cap = 0, frame_rate_cap_custom = 0, kirby_frame_rate = 0; };
+static Now settings_now() { return {0, 0, row}; }   /* (the Frame rate cap row: Off, the game's own) */
 /* SOURCE */
 int main(int, char** argv) {
-    opts.kirby_fps = atoi(argv[1]);
+    row = atoi(argv[1]);
     printf("%d\n", fps_cap_now());
     return 0;
 }
@@ -391,40 +384,40 @@ WANT = [(None, 0), ("30", 30), ("60", 60), ("40", 0), ("", 0), ("on", 0)]
 WANT_SPEED = [(None, -1), ("1", 1), ("0", 0), ("2", -1), ("-1", -1), ("", -1), ("on", -1)]
 
 
+def setting(rows, key):
+    """The [[settings]] row of game/mods/kirby/mod.toml with id key"""
+    (row,) = [r for r in rows if r["id"] == key]
+    return row
+
+
 def check_source():
     vi = block((ROOT / "host/nn_vi.c").read_text(encoding="utf-8"), "void hos_vi_native_presented(")
     assert "kirby_fps_presented();" in vi, "hos_vi_native_presented no longer calls kirby_fps_presented"
     fps = (ROOT / "host/kirby_fps.c").read_text(encoding="utf-8")
-    api = (ROOT / "gpu/vk/vk_api.h").read_text(encoding="utf-8")
-    assert "enum { HOS_OPT_KIRBY_FPS = 1002 };" in api and "enum { HOS_OPT_KIRBY_KEEP_SPEED = 1003 };" in api
-    replay = (ROOT / "gpu/vk/vk_replay.cpp").read_text(encoding="utf-8")
-    assert "if (id == HOS_OPT_KIRBY_FPS) return opts.kirby_fps;" in replay, "the renderer no longer answers the option"
-    assert "if (id == HOS_OPT_KIRBY_KEEP_SPEED) return opts.kirby_keep_speed;" in replay, \
-        "the renderer no longer answers the Keep speed option"
-    # (the row: this game's, in play (no restart), locked by the variable at 30 or 60 alone)
-    rows = (ROOT / "gpu/vk/menu/kirby_env_rows.cpp").read_text(encoding="utf-8")
-    row = between(rows, '.key = "kirby_frame_rate",', 'menu::after("kirby_dynamic_res")')
-    assert ".value = &opts.kirby_fps," in row and '.choices = {"60", "30"},' in row and ".restart" not in row, row
-    assert 'locked_by("HOS_KIRBY_FPS")' in row and "Applies at once." in row, row
-    # (Keep speed under 20 FPS: a toggle, off unless chosen, in play, locked by the variable at 0 or 1 alone)
-    row = between(rows, '.key = "kirby_keep_speed",', 'menu::after("kirby_frame_rate")')
-    assert ".value = &opts.kirby_keep_speed," in row and ".kind = menu::Kind::Toggle," in row, row
-    assert ".restart" not in row and ".preset_exempt = true," in row, row
-    assert 'locked_by("HOS_KIRBY_KEEP_SPEED")' in row and "Applies at once." in row, row
-    assert "int kirby_keep_speed = 0;" in (ROOT / "gpu/vk/vk_menu.h").read_text(encoding="utf-8"), \
-        "Keep speed under 20 FPS is off unless a player turns it on"
+    # (the rows: the kirby mod's, which another build holds back with its sites; in play (no restart), locked while the
+    # variable is set; in the host's snapshot, and the Frame rate in the renderer's for the FPS counter's target)
+    assert (ROOT / "game/mods/kirby/sites.toml").is_file(), "the kirby mod has no sites: its rows show on another build"
+    rows = tomllib.loads((ROOT / "game/mods/kirby/mod.toml").read_text(encoding="utf-8"))["settings"]
+    row = setting(rows, "kirby_frame_rate")
+    assert row["options"] == ["60", "30"] and row["default"] == 0 and "restart" not in row, row
+    assert [w["when"] for w in row["lockedWhen"]] == ["env.HOS_KIRBY_FPS"] and "Applies at once." in row["help"], row
+    assert set(row["abi"]) == {"host", "renderer"}, row
+    # (Keep speed under 20 FPS: a toggle, off unless chosen, in play, locked by its variable)
+    row = setting(rows, "kirby_keep_speed")
+    assert row["type"] == "toggle" and row["default"] is False and "restart" not in row and row["presetExempt"], row
+    assert [w["when"] for w in row["lockedWhen"]] == ["env.HOS_KIRBY_KEEP_SPEED"] and "Applies at once." in row["help"], row
+    assert "host" in row["abi"], row
     menu = (ROOT / "gpu/vk/vk_menu.cpp").read_text(encoding="utf-8")
-    shown = block(menu, "bool kirby_row(const Row& r) {")
-    assert "r.value == &opts.kirby_fps" in shown and "r.value == &opts.kirby_keep_speed" in shown, \
-        "kirby_row: the Frame rate and Keep speed rows must hide while the other game runs"
-    return fps, menu, rows
+    assert "settings_now().kirby_frame_rate" in block(menu, "int fps_cap_now() {"), \
+        "fps_cap_now no longer reads the Frame rate row from the game's snapshot"
+    return fps, menu
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cxx", default="c++")
     args = parser.parse_args()
-    fps, menu, rows = check_source()
+    fps, menu = check_source()
     cut = "\n".join([
         between(fps, "#define KIRBY_FPS_HOLDER", "\n"),
         block(fps, "static uint64_t kirby_fps_controller(void) {"),
@@ -440,7 +433,7 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         test = Path(tmp) / "test.c"
         test.write_text(FIXTURE.replace(
-            "/* SOURCE */", "enum { HOS_OPT_KIRBY_FPS = 1002, HOS_OPT_KIRBY_KEEP_SPEED = 1003 };\n" + cut),
+            "/* SOURCE */", cut),
             encoding="utf-8")
         exe = Path(tmp) / "test"
         subprocess.run([args.cxx, "-std=c11", "-Wall", "-Werror", "-I", str(ROOT), "-x", "c", str(test), "-o", str(exe)],
@@ -466,19 +459,6 @@ def main():
             env.pop("HOS_FPS_MAX", None)
             out = subprocess.run([str(exe), str(row)], capture_output=True, text=True, env=env)
             assert out.returncode == 0 and out.stdout.strip() == str(cap), (value, row, cap, out.stdout, out.stderr)
-        # (each row is locked by its variable at a value that chooses, and free at any other and without it)
-        test = Path(tmp) / "lock.cpp"
-        test.write_text(LOCK_FIXTURE.replace("/* SOURCE */", block(rows, "const char* locked_by(const char* name) {")),
-                        encoding="utf-8")
-        exe = Path(tmp) / "lock"
-        subprocess.run([args.cxx, "-std=c++20", "-Wall", "-Werror", "-I", str(ROOT), str(test), "-o", str(exe)], check=True)
-        for name, values in [("HOS_KIRBY_FPS", {None: 0, "30": 1, "60": 1, "40": 0, "0": 0, "": 0, "on": 0}),
-                             ("HOS_KIRBY_KEEP_SPEED", {None: 0, "1": 1, "0": 1, "2": 0, "-1": 0, "": 0, "on": 0})]:
-            for value, locked in values.items():
-                env = dict(clean) if value is None else dict(clean, **{name: value})
-                out = subprocess.run([str(exe), name], capture_output=True, text=True, env=env)
-                said = "Set by %s (inhale_env.txt or the environment): remove that line to choose here." % name
-                assert out.returncode == 0 and out.stdout.strip() == (said if locked else "free"), (name, value, out.stdout)
     print("test_kirby_fps: ok")
 
 

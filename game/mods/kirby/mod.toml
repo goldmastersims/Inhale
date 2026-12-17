@@ -1,0 +1,150 @@
+#:schema https://inhale.magicbean.dev/schemas/mod.schema.json
+# (inhale) This fork's game, Kirby and the Forgotten Land - Nintendo Switch 2 Edition + Star-Crossed World (build
+# 395fc326): its hook sites (sites.toml beside this file), whose callbacks are the host's C (host/kirby_sites.c),
+# installed at start by game_core::engine (game/crates/game-core/src/kirby.rs). Another build has no place for them,
+# and the game holds this mod back there.
+id = "system/kirby"
+name = "Kirby and the Forgotten Land"
+version = "1.0.0"
+description = "Far objects move at the frame rate, and the cameras take the screen's ratio."
+author = "Inhale"
+license = "GPL-3.0-or-later"
+api = "0.1"
+permissions = []
+system = { enabled = "always" }
+
+# The game's own rows, each kept in inhale_options.ini under the key it had there, and read by the host or the renderer
+# through the settings snapshot (abi: game/settings_abi.h). An environment switch that was the only way before
+# still chooses for the run over its row, which says so (host/kirby_option.h, host/kirby_fps.c).
+
+[[settings]]
+id = "pad_per_player"
+type = "toggle"
+label = "One controller per player"
+help = "On: each controller is a player of its own, in the order they were connected, for co-op. The first also has the keyboard and mouse. Off: every controller plays as the first player. Applies at once."
+default = false
+place = { tab = "controls", after = "controller_in_background" }
+store = "options"
+presetExempt = true
+abi = ["host"]
+
+[[settings]]
+id = "depth_of_field"
+type = "toggle"
+label = "Depth of field"
+help = "The blur the game puts on what is far from the camera. Off keeps the whole picture sharp. Applies at once."
+default = true
+place = { tab = "graphics", section = "detail", order = 0 }
+store = "options"
+presetExempt = true
+abi = ["renderer"]
+
+[[settings]]
+id = "kirby_shadow_resolution"
+type = "choice"
+label = "Shadow resolution"
+help = "The size of the shadow map: higher keeps the shadows of characters and scenery sharp instead of blocky, for more video memory and a little GPU time. Applies after a restart."
+options = ["Auto", "Game's", "High", "Highest"]
+default = 0
+hints = [
+  "Chosen from the graphics card's memory: the game's size on 4 and 6 GB, High on 8 GB, Highest on 12 GB or more.",
+  "1400 pixels a side, the console's. About 12 MB of video memory.",
+  "2800 pixels a side. About 47 MB of video memory.",
+  "4096 pixels a side. About 101 MB of video memory.",
+]
+place = { tab = "graphics", section = "detail", after = "depth_of_field", order = 1 }
+store = "options"
+presetExempt = true
+restart = true
+abi = ["host"]
+
+[[settings]]
+id = "handheld_scene_size"
+type = "choice"
+label = "Handheld scene size"
+help = "The size the handheld profile draws the scene at, stretched to the screen. Smaller is faster on a slow graphics card, such as a laptop's integrated one. Applies after a restart."
+options = ["1920 x 1080", "1600 x 900", "1280 x 720", "960 x 540", "640 x 360"]
+default = 0
+lockedWhen = [
+  { when = "env.HOS_SCENE_HEIGHT", text = "Set by HOS_SCENE_HEIGHT (inhale_env.txt or the environment): remove that line to choose here." },
+]
+place = { tab = "graphics", after = "handheld_profile" }
+store = "options"
+restart = true
+presetExempt = true
+abi = ["host"]
+
+[[settings]]
+id = "kirby_dynamic_res"
+type = "toggle"
+label = "Dynamic resolution"
+help = "On: the game lowers the scene's size under load, as on the console. Off keeps it at the Output resolution's. Applies after a restart."
+default = false
+lockedWhen = [
+  { when = "env.HOS_DYNAMIC_RES", text = "Set by HOS_DYNAMIC_RES (inhale_env.txt or the environment): remove that line to choose here." },
+]
+place = { tab = "graphics", after = "handheld_scene_size" }
+store = "options"
+restart = true
+presetExempt = true
+abi = ["host"]
+
+[[settings]]
+id = "kirby_frame_rate"
+type = "choice"
+label = "Frame rate"
+help = "60 is the game's. 30 draws half the frames at the same game speed, for a graphics card that holds 30 but swings under 60. On a card that stays under 30 it is slower than 60: leave it at 60 there. Applies at once."
+options = ["60", "30"]
+default = 0
+lockedWhen = [
+  { when = "env.HOS_KIRBY_FPS", text = "Set by HOS_KIRBY_FPS (inhale_env.txt or the environment): remove that line to choose here." },
+]
+place = { tab = "graphics", after = "kirby_dynamic_res" }
+store = "options"
+presetExempt = true
+abi = ["renderer", "host"]
+
+[[settings]]
+id = "kirby_keep_speed"
+type = "toggle"
+label = "Keep speed under 20 FPS"
+help = "Off is the game's: under 20 frames a second it goes into slow motion. On keeps the game's speed down to 10 frames a second, with larger steps than the game's makers allowed: turn it off if something passes through a wall or a floor. Applies at once."
+default = false
+lockedWhen = [
+  { when = "env.HOS_KIRBY_KEEP_SPEED", text = "Set by HOS_KIRBY_KEEP_SPEED (inhale_env.txt or the environment): remove that line to choose here." },
+]
+place = { tab = "graphics", after = "kirby_frame_rate" }
+store = "options"
+presetExempt = true
+abi = ["host"]
+
+[[settings]]
+id = "centre_to_front"
+type = "toggle"
+label = "Centre in front speakers"
+help = "In a 5.1 mix, the centre channel also goes to the front pair, so a headset's virtual surround or a driver that drops the centre still plays it. Applies after a restart."
+default = true
+lockedWhen = [
+  { when = "env.HOS_AUDIO_CENTRE", text = "Set by HOS_AUDIO_CENTRE (inhale_env.txt or the environment): remove that line to choose here." },
+]
+place = { tab = "audio", after = "audio_output" }
+store = "options"
+restart = true
+presetExempt = true
+abi = ["host"]
+
+[[settings]]
+id = "kirby_queue_order"
+type = "choice"
+label = "Graphics queue order"
+help = "The order the game's graphics work reaches your PC in. Arrival is v0.2.0's, in which the crystal covering of the Star-Crossed World stages vanishes for single frames: try it only if the picture goes wrong where an older version drew it right. Applies after a restart."
+options = ["Arrival", "The game's"]
+default = 1
+lockedWhen = [
+  { when = "env.HOS_KIRBY_QUEUE_ORDER", text = "Set by HOS_KIRBY_QUEUE_ORDER (inhale_env.txt or the environment): remove that line to choose here." },
+]
+place = { tab = "debug" }
+store = "options"
+restart = true
+presetExempt = true
+abi = ["host"]

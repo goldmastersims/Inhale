@@ -157,6 +157,23 @@ impl Tables {
         Ok(out)
     }
 
+    /// (inhale) The builds a built-in mod's sites name and no core site does (this fork's game, `game/mods/kirby`),
+    /// sorted: [`load`] reads only the tables that name such a build, and the game's table of placed sites lists it.
+    pub fn own_builds(&self) -> Result<Vec<String>, ReadError> {
+        let core = self.builds()?;
+        let mut out: Vec<String> = self
+            .owned_definitions()?
+            .iter()
+            .filter(|(o, _)| o != CORE)
+            .filter_map(|(_, d)| d.get("builds").and_then(toml::Value::as_table))
+            .flat_map(|b| b.keys().cloned())
+            .filter(|k| !core.iter().any(|c| names_build(c, k)))
+            .collect();
+        out.sort();
+        out.dedup();
+        Ok(out)
+    }
+
     /// Every site's row, the core's then each built-in mod's ([`Tables::definition_files`]), each with its owner. A
     /// site defined twice (by two owners, or twice by one) is refused: a site has one owner.
     pub fn owned_definitions(&self) -> Result<Vec<(String, Table)>, ReadError> {

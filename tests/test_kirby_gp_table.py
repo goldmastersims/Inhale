@@ -27,7 +27,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def fixture():
     main_c = (ROOT / "host/hos_main.c").read_text(encoding="utf-8")
-    defaults = between(main_c, "    hos_options_choose();\n", "    game_init();")
+    # (the two switches set right after the settings file is chosen, up to the Windows sandbox's start)
+    defaults = between(main_c, "    hos_options_choose();\n", "#ifdef _WIN32\n    // doc: docs/dev/reference/sandbox.md#windows")
     defaults = defaults[len("    hos_options_choose();\n"):].rstrip()
     coopmat = (ROOT / "gpu/vk/vk_coopmat.cpp").read_text(encoding="utf-8")
     wanted = block(coopmat, "int table_loads_wanted(")

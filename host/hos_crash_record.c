@@ -27,7 +27,8 @@ _Static_assert(offsetof(HosCrashBlock, ended) == 8 && offsetof(HosCrashBlock, cl
                offsetof(HosCrashBlock, pc) == 48 && offsetof(HosCrashBlock, guest) == 96 &&
                offsetof(HosCrashBlock, run_id) == 352 && offsetof(HosCrashBlock, version) == 392 &&
                offsetof(HosCrashBlock, thread) == 520 && offsetof(HosCrashBlock, stack_bytes) == 568 &&
-               offsetof(HosCrashBlock, exception_record) == 1024 && offsetof(HosCrashBlock, context) == 1280,
+               offsetof(HosCrashBlock, exception_record) == 1024 && offsetof(HosCrashBlock, context) == 1280 &&
+               offsetof(HosCrashBlock, guest_trap_pc) == 576 && offsetof(HosCrashBlock, guest_trap) == 584,   /* (inhale) */
                "build_core::crash_block reads the block at these offsets");
 _Static_assert(HOS_CRASH_GUEST_AT + HOS_CRASH_GUEST_CAP <= HOS_CRASH_BLOCK_SIZE, "the copies fit");
 
@@ -142,6 +143,16 @@ int hos_crash_record_write(const HosCrashContext *c) {
         flags |= HOS_CRASH_F_GUEST;
     copy_in(offsetof(HosCrashBlock, thread), (uintptr_t)c->thread, sizeof b->thread - 1);
     b->thread[sizeof b->thread - 1] = 0;
+    {   /* (inhale) a trap from the lifted code: its address and a fixed label for its kind, as the reason says "hos_fatal"
+           alone (host/kirby_trap_note.c). The process's first trap, so a record another thread's fault won has it too */
+        const char *kirby_trap_noted(uint64_t *pc);
+        uint64_t trap_pc = 0;
+        const char *trap_label = kirby_trap_noted(&trap_pc);
+        if (trap_label) {
+            b->guest_trap_pc = trap_pc;
+            strncpy(b->guest_trap, trap_label, sizeof b->guest_trap - 1);
+        }
+    }
 #ifdef _WIN32
     b->tid = GetCurrentThreadId();
     if (c->native_exception && c->native_context) {

@@ -1,4 +1,4 @@
-"""Game-free test of HDR in this game: the presented picture's view in vk_replay.cpp's do_present, and the HDR rows in
+"""Game-free test of HDR in this game: the presented picture's view in vk_replay.cpp's do_present, and the HDR row's hold in
 vk_menu.cpp (docs/design.md#2026-11-26-hdr-in-this-game).
 
 This game presents RGBA8_SRGB over an RGBA8 image. do_present made the view the present's scale and HDR passes read in the
@@ -11,15 +11,14 @@ This checks, with no game and no GPU:
   UNORM format and not called sRGB; a UNORM picture and Native's RGB10A2 one are read as they were;
 - what the HDR pass makes of mid grey (sRGB 0.5) through that view: hdr_encode.comp's sRGB decode, once, about 0.214 of
   the paper white;
-- the rows (is_oot_row, env_override, saved_value, other_rows_hold and menu_option_set's HOS_OPT_OOT_GAME branch, cut out by
-  their text): with this game the HDR row stops at Expanded, a saved Native is held at Expanded for the run (the file keeps
-  its value), the tone mapper is held at Vanilla, and the HDR and HDR contrast rows take help that does not speak of
-  Native; with the other game all of it is as it was.
+- the row (vk_menu.cpp's MENU_SETTINGS(core) take of the HDR setting and menu_option_set's HOS_OPT_OOT_GAME branch, cut
+  out by their text): with this game a saved Native is held at Expanded for the run (the file keeps its value), whether
+  the settings or the host's word comes first; with the other game all three are as they were. The menu's own HDR row,
+  its help and the tone mapper's, are game/mods/graphics' since upstream's mod API (the fork's menu filter: M4).
 
     python -I -B tests/test_kirby_hdr.py --cxx clang++
 """
 import argparse
-import re
 import subprocess
 import sys
 import tempfile
@@ -73,79 +72,35 @@ int main() {
 ROWS = r'''
 #include <atomic>
 #include <cstdio>
-#include <cstring>
-#include <mutex>
-#include <vector>
-enum MenuTab { TAB_GRAPHICS, TAB_AUDIO, TAB_DEBUG, TAB_SIM_TURF };
-namespace menu { struct Setting; }
-constexpr int HOS_OPT_OOT_GAME = 1;
-/* OPTIONS */
-Options opts;
-struct Row {
-    MenuTab tab;
-    const char* name;
-    int* value;
-    int lo, hi, step;
-    const char* (*text)(int v);
-    const char* help;
-    const char* (*hint)(int v, int variant) = nullptr;
-    bool restart = false;
-    bool preset_exempt = false;
-    signed char cheat = -1;
-    bool heading = false;
-    const menu::Setting* setting = nullptr;
-};
-std::vector<Row> rows;
-std::recursive_mutex menu_mu;
-struct { void restart_value(int, int) {} } restart_state;
-int restart_slot_of(const Row&) { return 0; }
-int row_restart_value(const Row&) { return 0; }
-void samplers_changed() {}
-const char* hn_preset_plain(int, int) { return nullptr; }
-const char* hn_shadow_res_kirby(int, int) { return nullptr; }
-const char* const kPresetHelpPlain = "";
-const char* const kLaptopHelpPlain = "";
-const char* const kShadowHelpKirby = "";
-bool is_laptop_row(const Row&) { return false; }
+enum { HOS_OPT_OOT_GAME = 1000 };
+struct { int hdr = 0; } opts;
 std::atomic<int> other_game{-1};
-/* ACTUAL */
-void option_set(int id, int value) { /* BRANCH */ }
-#define CHECK(name, cond) do { if (!(cond)) { std::printf("FAIL: %s (line %d)\n", name, __LINE__); return 1; } } while (0)
-const char* const kHdrHelp = "with Native";
-const char* const kContrastHelp = "with Native too";
-int run(int game) {
-    opts = Options{};
-    env_override_count = 0;
-    rows = {Row{TAB_GRAPHICS, "HDR", &opts.hdr, 0, 2, 1, nullptr, kHdrHelp},
-            Row{TAB_GRAPHICS, "HDR contrast", &opts.hdr_contrast, 50, 200, 5, nullptr, kContrastHelp},
-            Row{TAB_GRAPHICS, "HDR tone mapper", &opts.hdr_tonemap, 0, 1, 1, nullptr, ""}};
-    opts.hdr = 2, opts.hdr_tonemap = 1;   // (the file's: Native, PsychoV35)
-    option_set(HOS_OPT_OOT_GAME, game);
-    if (game) {
-        CHECK("the other game: HDR stays Native, its row goes to Native", opts.hdr == 2 && rows[0].hi == 2);
-        CHECK("the other game: the tone mapper stays PsychoV35", opts.hdr_tonemap == 1);
-        CHECK("the other game: the rows' help stays upstream's", rows[0].help == kHdrHelp && rows[1].help == kContrastHelp);
-        CHECK("the other game: the tone mapper is its row", is_oot_row(rows[2]) && !is_oot_row(rows[0]));
-        return 0;
-    }
-    CHECK("this game: the HDR row stops at Expanded", rows[0].lo == 0 && rows[0].hi == 1);
-    CHECK("this game: a saved Native runs as Expanded", opts.hdr == 1);
-    CHECK("this game: the file keeps Native", saved_value(&opts.hdr) == 2);
-    CHECK("this game: the tone mapper is hidden", is_oot_row(rows[2]) && !is_oot_row(rows[0]) && !is_oot_row(rows[1]));
-    CHECK("this game: the tone mapper is held at Vanilla, the file keeps its own", opts.hdr_tonemap == 0 && saved_value(&opts.hdr_tonemap) == 1);
-    CHECK("this game: the HDR row's help", rows[0].help == kHdrHelpKirby);
-    CHECK("this game: the HDR contrast row's help", rows[1].help == kHdrContrastHelpKirby);
-    CHECK("this game: no Native in the help", !strstr(kHdrHelpKirby, "Native") && !strstr(kHdrContrastHelpKirby, "Native"));
-    opts.hdr = 0;   // (Off chosen in the menu: the player's from now on)
-    CHECK("this game: Off chosen is saved as Off", saved_value(&opts.hdr) == 0);
-    opts.hdr = 1;
-    other_rows_hold();   // (again, at the replay's next window: Expanded stays the player's)
-    CHECK("this game: Expanded chosen stays Expanded", opts.hdr == 1 && saved_value(&opts.hdr) == 1);
-    return 0;
+template <class T> bool take_setting(T& v, const T& now) { const bool changed = v != now; v = now; return changed; }
+struct Now { int hdr; };
+void take(const Now& now) {
+/* TAKE */
 }
+void menu_option_set(int id, int value) {
+/* BRANCH */
+}
+#define CHECK(x) do { if (!(x)) { printf("FAIL:%d %s\n", __LINE__, #x); return 1; } } while (0)
 int main() {
-    if (run(1) || run(0)) return 1;
-    std::printf("ok\n");
+    take({2});   // (before the host says which game runs: Native as the file has it)
+    CHECK(opts.hdr == 2);
+    menu_option_set(HOS_OPT_OOT_GAME, 0);   // (this game: held at Expanded)
+    CHECK(opts.hdr == 1);
+    take({2});
+    CHECK(opts.hdr == 1);
+    take({0});   // (Off and Expanded as chosen)
+    CHECK(opts.hdr == 0);
+    take({1});
+    CHECK(opts.hdr == 1);
+    other_game = -1, opts.hdr = 0;
+    menu_option_set(HOS_OPT_OOT_GAME, 1);   // (the other game: all three as they were)
+    take({2});
+    CHECK(opts.hdr == 2);
+    menu_option_set(HOS_OPT_OOT_GAME, 1);
+    CHECK(opts.hdr == 2);
     return 0;
 }
 '''
@@ -196,24 +151,11 @@ def check_view(cxx, tmp):
 
 def check_rows(cxx, tmp):
     menu = (VK / "vk_menu.cpp").read_text(encoding="utf-8")
-    texts = [between(menu, "const char* const %s =" % k, '";\n') + '";' for k in ("kHdrHelpKirby", "kHdrContrastHelpKirby")]
-    actual = "\n".join(texts + [
-        block(menu, "bool is_oot_row(const Row& r) {"),
-        between(menu, "struct EnvOverride {", "/// The value save() writes"),
-        block(menu, "int saved_value(int* value) {"),
-        block(menu, "bool env_holds(const int* value) {"),
-        block(menu, "void other_rows_hold() {"),
-        "bool other_rows() { return other_game.load(std::memory_order_relaxed) != 0; }",
-    ])
+    take = between(menu, "    const int hdr = now.hdr == 2", "take_setting(opts.hdr, hdr);") + "take_setting(opts.hdr, hdr);"
     branch = block(menu, "if (id == HOS_OPT_OOT_GAME) {")
-    fields = sorted(set(re.findall(r"opts\.(\w+)", actual + branch)) | {"hdr", "hdr_contrast", "hdr_tonemap"})
-    arrays = {"pad_speaker": 12}
-    options = "struct Options {\n%s\n};" % "\n".join(
-        "    int %s%s{};" % (f, "[%d]" % arrays[f] if f in arrays else "") for f in fields)
-    source = ROWS.replace("/* OPTIONS */", options).replace("/* ACTUAL */", actual).replace("/* BRANCH */", branch)
-    compile_run(cxx, source, tmp, "rows")
-    print("PASS: the HDR rows: Off and Expanded with this game (a saved Native held at Expanded, the tone mapper hidden, "
-          "help without Native), all three with the other")
+    compile_run(cxx, ROWS.replace("/* TAKE */", take).replace("/* BRANCH */", branch), tmp, "rows")
+    print("PASS: the HDR row: a Native held at Expanded with this game, whichever comes first, the settings or the host's "
+          "word; all three with the other")
 
 
 def main():

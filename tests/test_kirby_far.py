@@ -1,4 +1,4 @@
-"""Far animated objects at the frame rate (game/sites/395fc326.../, game/kirby_sites.c), game-free.
+"""Far animated objects at the frame rate (game/mods/kirby/sites.toml, host/kirby_sites.c), game-free.
 
 The game sorts each animated object into an update level by its distance to the camera (f_80901dc0: level 1 every
 second frame, level 2 one in four). Three branches change, as v3's nx2/kirby_far.py changed their words before the builder
@@ -8,19 +8,18 @@ moved to Rust (docs/design.md, "far objects at 30 and 15 updates a second"):
   main+0x8e21f4  b.pl  (not past step 1: near)             always taken  (a branch site whose callback answers 1)
   main+0x8e2180  b.pl  (not past step 2: on to step 1)     always taken  (a branch site whose callback answers 1)
 
-Checked: each site is in the build's own table at that instruction, with that form; the table's words match the game's
-branch there (its condition and register fields; the target is masked); its game/sites.def line names a callback of
-game/kirby_sites.c that answers so, compiled and called; each has its HOS_SITE_OUTCOME line (a worker thread's branch);
-and the shared table, which the other game's build reads, has none of them.
+Checked: each site is in the kirby mod's table at that instruction of build 395fc326, with that form, on a worker
+thread; the table's words match the game's branch there (its condition and register fields; the target is masked); its
+row's engine names the callback of host/kirby_sites.c that game-core installs for it (kirby.rs), which answers so,
+compiled and called; and the shared table, which the other game's build reads, has none of them. That the rows' outcome
+sites are the host's is builder/crates/sites/tests/kirby_repository.rs.
 
     python -I -B tests/test_kirby_far.py [--cc gcc]
 """
 import argparse
-import re
 import subprocess
 import sys
 import tempfile
-import tomllib
 from pathlib import Path
 
 RUN_ALL_ARGS = ["--cc", "gcc"]
@@ -28,9 +27,8 @@ RUN_ALL_ARGS = ["--cc", "gcc"]
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent))   # (python -I leaves the check's own folder off the path)
 from srccut import block  # noqa: E402
+import kirby_sites_table as table  # noqa: E402
 
-BUILD_ID = "395fc326c2e5b1651d937074f8cfd75de63184d9"
-TABLE = ROOT / "game/sites" / BUILD_ID
 MAIN = 0x80020000   # (main's base in the lift's image: a table's f_<address> is main + the offset)
 # (site, offset in main, the game's word there, the form, the answer)
 FAR = (("kirby.farStepOne", 0x8e21a0, 0x54fffa64, "allow", 0),      # b.mi #0x8e20ec
@@ -53,30 +51,24 @@ def main():
     parser.add_argument("--cc", default="gcc")
     args = parser.parse_args()
     bad = []
-    defs = {d["name"]: d for d in tomllib.loads((TABLE / "sites.toml").read_text(encoding="utf-8"))["site"]}
-    locs = {d["name"]: d for d in tomllib.loads((TABLE / "locations.toml").read_text(encoding="utf-8"))["site"]}
-    host = (ROOT / "game/sites.def").read_text(encoding="utf-8")
-    engine = {n: fn for _, n, fn in re.findall(r'^HOS_SITE_ENGINE\((\w+), "([^"]+)", (\w+)\)', host, re.M)}
-    outcome = set(re.findall(r'^HOS_SITE_OUTCOME\(\w+, "([^"]+)"\)', host, re.M))
-    shared = (ROOT / "game/sites/sites.toml").read_text(encoding="utf-8")
-    sites_c = (ROOT / "game/kirby_sites.c").read_text(encoding="utf-8")
+    rows, engine = table.rows(), table.installed()
+    shared = table.SHARED.read_text(encoding="utf-8")
+    sites_c = table.SITES_C.read_text(encoding="utf-8")
     calls = []
     for site, off, word, form, answer in FAR:
-        d, loc = defs.get(site, {}), locs.get(site, {})
+        d, loc = rows.get(site, ({}, {}))
         if d.get("at") != form or d.get("thread") != "worker":
             bad.append("%s: not a worker thread's %s site in the build's table" % (site, form))
-        at = int(loc.get("function", "f_0")[2:], 16) + loc.get("offset", 0) - MAIN if loc else None
+        at = table.main_offset(loc, MAIN)
         if at != off:
             bad.append("%s: at main+%s, expected main+%#x" % (site, "%#x" % at if at is not None else "nowhere", off))
-        # (a site with its own signature there: it must fit the game's branch; one `in` another's function borrows it)
+        # (a site with its own signature there: it must fit the game's branch; one `within` another's borrows it)
         if "signature" in loc and loc.get("signature_offset") == loc.get("offset") and not word_matches(loc["signature"], word):
             bad.append("%s: the signature does not fit the game's word %08x" % (site, word))
-        if site not in outcome:
-            bad.append("%s: no HOS_SITE_OUTCOME line (it changes the outcome on a worker thread)" % site)
         if '"%s"' % site in shared:
             bad.append("%s: in the shared table, which the other game's build reads" % site)
-        if site not in engine:
-            bad.append("%s: no HOS_SITE_ENGINE line" % site)
+        if not engine.get(site) or d.get("engine") != engine[site]:
+            bad.append("%s: its row's engine %r is not the callback game-core installs (%r)" % (site, d.get("engine"), engine.get(site)))
             continue
         calls.append((site, engine[site], answer))
     if bad:
@@ -96,7 +88,7 @@ def main():
     if bad:
         raise SystemExit("FAIL:\n  " + "\n  ".join(bad))
     print("PASS: the three distance branches in the build's table at their instructions, as the game's words there;"
-          " the allow answered 0, the two branches 1; outcome lines; none in the shared table")
+          " the allow answered 0, the two branches 1, each the callback installed; none in the shared table")
 
 
 if __name__ == "__main__":

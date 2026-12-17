@@ -160,6 +160,7 @@ impl DocOptions {
         dirty: bool,
         owners: BTreeMap<String, String>,
     ) -> Self {
+        binds::kirby_keys(game_core::kirby::running()); // (inhale) this game's default keys, before any is read
         let held = overrides
             .iter()
             .map(|(k, t)| {

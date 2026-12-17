@@ -33,9 +33,9 @@
 int rx_swkbd_frame(const MkwVkSwkbd *state);
 void rx_swkbd_close(void);
 int hos_text_take(int focus, uint32_t *out, int max);
-/* the pads read now and what the Switch's buttons are bound to (host/nn_hid.c) */
+/* the pads read now (host/nn_hid.c), and what the Switch's buttons are bound to (game/game.h: inhale-game's binds.rs) */
 uint32_t kirby_pads_poll(void);
-int hos_binding(int set, int button, int slot);
+int game_binding(int set, int button, int slot);
 
 enum { SWKBD_TEXT = 64 };          /* an answer with its NUL, and what one line of the keyboard shows: far more than a code */
 enum { SWKBD_UNITS = 0x17F };      /* the most UTF-16 units the game's own copy of the answer takes (it compares with 0x17F) */
@@ -113,7 +113,7 @@ static int swkbd_frame(const char *text, int len, int caret) {
    confirm and back are (gpu/vk/vk_menu_keys.h confirm_back: one bound to no face button falls back to the bottom one
    accepting and the right one leaving) */
 static void swkbd_pad_keys(uint32_t *accept, uint32_t *leave) {
-    const int a = hos_binding(HOS_BIND_PAD, HOS_SW_A, 0), b = hos_binding(HOS_BIND_PAD, HOS_SW_B, 0);
+    const int a = game_binding(HOS_BIND_PAD, HOS_SW_A, 0), b = game_binding(HOS_BIND_PAD, HOS_SW_B, 0);
     const int ok = a >= HOS_PAD_SOUTH && a <= HOS_PAD_NORTH ? a : HOS_PAD_SOUTH;
     const int back = b >= HOS_PAD_SOUTH && b <= HOS_PAD_NORTH && b != ok ? b : ok == HOS_PAD_EAST ? HOS_PAD_SOUTH : HOS_PAD_EAST;
     *accept = 1u << ok, *leave = 1u << back;
@@ -127,7 +127,7 @@ static int swkbd_held(uint32_t pad) {
         return 1;
     for (int i = 0; i < HOS_KEY_N; i++)
         for (int slot = 0; slot < 2; slot++) {
-            const int vk = hos_binding(HOS_BIND_KEY, i, slot);
+            const int vk = game_binding(HOS_BIND_KEY, i, slot);
             if (vk >= VK_BACK && vk <= 0xFF && (GetAsyncKeyState(vk) & 0x8000)) return 1;
         }
     return 0;

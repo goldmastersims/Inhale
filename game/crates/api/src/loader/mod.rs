@@ -546,6 +546,9 @@ pub struct Resolved {
 /// not place (one of its own the build had no place for, so the build left the whole mod out: `site_table::load`).
 /// `None` when every one is placed, or the build is one the tables do not name at all.
 fn native_not_here(man: &crate::mods::Manifest) -> Option<String> {
+    if man.id == "system/sprint-walk" && game_core::kirby::running() {
+        return None; // (inhale) its Walk, the keyboard's, needs no site; this fork's game never reaches its Sprint's
+    }
     let lost: Vec<&str> = man.sites.iter().copied().filter(|s| game_sites::placed_in_build(s) == Some(false)).collect();
     (!lost.is_empty()).then(|| {
         format!(
@@ -3464,6 +3467,8 @@ fn native_manifest(m: &crate::mods::Manifest) -> Result<ModManifest, String> {
     Ok(parsed)
 }
 
+#[cfg(test)]
+mod kirby_tests; // (inhale) sprint-walk's Walk on this fork's game
 #[cfg(test)]
 mod tests;
 

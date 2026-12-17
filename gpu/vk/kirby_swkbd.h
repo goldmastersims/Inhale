@@ -6,7 +6,7 @@
 #pragma once
 
 #include "vk_api.h"   // (MkwVkSwkbd: what a frame shows)
-#include "vk_ui.h"    // (ui::Ctx)
+#include "vk_ui_theme.h"   // (ui::Ctx)
 
 namespace mkwvk::kirby_swkbd {
 

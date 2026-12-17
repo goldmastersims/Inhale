@@ -948,13 +948,15 @@ static int icons_file(const char *dir, int face, const char *rel, int font, char
     int ok = n && n <= (font ? FONT_ENTRIES : HOS_SW_N) && nsel && nsel <= 256 && (ent = (uint8_t *)malloc(20 * (size_t)n)) &&
              fread(ent, 1, 20 * (size_t)n, vf) == 20 * (size_t)n;
     int sel[FONT_ENTRIES + 1] = {0}, changed = 0;   /* (each label's selector now, -1 its default's) */
+    int binds[BINDS];   /* (inhale) the controls now: each button's pad input, then its first key (prompts_binds.c) */
+    hos_prompts_current_binds(binds);
     uint64_t h = fnv(0xcbf29ce484222325ull, rel, strlen(rel));   /* (inhale) an archive's own cache file, on the same controls */
     for (uint32_t i = 0; ok && i < n; i++) {
         const uint32_t sw = rd32le(ent + 20 * i);
         ok = sw < HOS_SW_N;
         if (!ok) break;
         /* (the pad input, or the first key; a paddle, or no key: the default's icon) */
-        const int p = face == HOS_PROMPT_KEYBOARD ? first_key((int)sw) : hos_binding(HOS_BIND_PAD, (int)sw, 0);
+        const int p = face == HOS_PROMPT_KEYBOARD ? binds[HOS_SW_N + sw] : binds[sw];
         const int valid = p >= (face == HOS_PROMPT_KEYBOARD ? 1 : 0) && (uint32_t)p < nsel;
         sel[i] = valid && (uint32_t)p != rd32le(ent + 20 * i + 16) ? p : -1;
         if (sel[i] >= 0) changed = 1, h = fnv(fnv(h, &sw, sizeof sw), &sel[i], sizeof sel[i]);

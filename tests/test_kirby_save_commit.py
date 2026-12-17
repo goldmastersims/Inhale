@@ -58,6 +58,9 @@ int hos_blank_cached_icon(const char *guest, const char *host) { (void)guest; (v
 int hos_ultrawide_redirect(const char *guest, char *out, size_t cap) { (void)guest; (void)out; (void)cap; return 0; }
 int hos_stand_in_damaged(const char *guest, char *path, size_t cap) { (void)guest; (void)path; (void)cap; return 0; }
 void kirby_read_done(const char *guest, int64_t off, uint8_t *buf, uint64_t n) { (void)guest; (void)off; (void)buf; (void)n; }
+/* (the game side's: the builder said nothing, and the mods' storage hears no save) */
+int game_builder_said(const char *key, char *out, size_t cap) { (void)key; (void)out; (void)cap; return 0; }
+void game_save_note(int kind, const char *relative) { (void)kind; (void)relative; }
 '''
 
 MAIN = r'''

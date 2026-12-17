@@ -66,7 +66,8 @@ fn form_variant(at: &str) -> &'static str {
 /// out whole (`site_table::load`, as the lift reads them). A site found by its signature alone in a build is not here:
 /// the game holds back a built-in mod that needs one.
 fn placed_tables(tables: &site_table::Tables, host: &site_table::HostList) -> Vec<(String, Vec<String>)> {
-    let builds = tables.builds().unwrap_or_else(|e| panic!("{e}"));
+    let mut builds = tables.builds().unwrap_or_else(|e| panic!("{e}"));
+    builds.extend(tables.own_builds().unwrap_or_else(|e| panic!("{e}"))); // (inhale) this fork's game's build too
     let mut out = Vec::new();
     for b in builds {
         let Some(loaded) = site_table::load(tables, &b, Some(host)).unwrap_or_else(|e| panic!("{e}")) else { continue };

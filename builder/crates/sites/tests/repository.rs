@@ -8,6 +8,8 @@ use std::path::PathBuf;
 
 /// The build the repository supports (the one table it must have).
 const SUPPORTED: &str = "e0f3ccfaf50065ae4ea01eb5aeb13b1a45da3348";
+/// (inhale) This fork's game's mod (game/mods/kirby): its sites are its build's alone.
+const KIRBY: &str = "system/kirby";
 
 fn game() -> PathBuf {
     PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../game"))
@@ -24,14 +26,17 @@ fn every_table_reads_and_each_rule_has_its_value() {
     let host = tables.host().unwrap().expect("game/sites/sites.toml");
     let builds = builds();
     assert!(builds.iter().any(|b| SUPPORTED.starts_with(b.as_str())), "no entries for the supported build");
-    let defs: Vec<toml::Table> = tables.owned_definitions().unwrap().into_iter().map(|(_, d)| d).collect();
+    // (inhale) this fork's game's mod is checked for its own build in kirby_repository.rs: the core's builds have none
+    // of its sites
+    let defs: Vec<toml::Table> =
+        tables.owned_definitions().unwrap().into_iter().filter(|(o, _)| o != KIRBY).map(|(_, d)| d).collect();
     let mut placed = std::collections::BTreeSet::new();
     for b in &builds {
         assert!(sites::is_build_key(b), "{b}: not a build's key");
         let loaded = load(&tables, b, Some(&host)).unwrap().unwrap_or_else(|| panic!("{b}: not supported"));
         // (every site is where its entry says in a supported build, none left to its signature alone nor left out:
         // what the lift places there, byte for byte, is what the tables say)
-        assert!(loaded.left_out.is_empty(), "{b}: {:?}", loaded.left_out);
+        assert!(loaded.left_out.iter().all(|l| l.owner == KIRBY), "{b}: {:?}", loaded.left_out); // (inhale) held back
         let alone: Vec<&str> = loaded.sites.iter().filter(|s| !s.located).map(|s| s.name.as_str()).collect();
         assert!(alone.is_empty(), "{b}: sites with no entry for the build: {alone:?}");
         let sites = loaded.sites;
@@ -77,7 +82,9 @@ fn every_table_reads_and_each_rule_has_its_value() {
     // (every engine callback's site is a row of a table, or nothing places its hook and the feature is silently gone)
     // (every engine feature's site is placed in a build, or the feature is silently gone)
     assert!(!host.engine.is_empty(), "no row names an engine callback: this check reads the tables wrong");
-    let unplaced: Vec<&String> = host.engine.iter().filter(|n| !placed.contains(*n)).collect();
+    // (inhale) less this fork's game's, its build's alone (kirby_repository.rs)
+    let unplaced: Vec<&String> =
+        host.engine.iter().filter(|n| !placed.contains(*n) && !n.starts_with("kirby.")).collect();
     assert!(unplaced.is_empty(), "engine sites no supported build places: {unplaced:?}");
 }
 
@@ -92,7 +99,14 @@ fn the_worker_outcome_sites_are_listed() {
         let want: std::collections::BTreeMap<String, String> =
             sites.iter().filter(|s| s.decides_on_worker()).map(|s| (s.ident(), s.name.clone())).collect();
         assert!(!want.is_empty(), "no worker-thread outcome site in {b}: this check reads the table wrong");
-        assert_eq!(host.outcome, want, "the rows' outcome sites are not {b}'s");
+        // (inhale) less this fork's game's (game/mods/kirby, kirby_repository.rs), which no core build places
+        let outcome: std::collections::BTreeMap<String, String> = host
+            .outcome
+            .iter()
+            .filter(|(_, n)| !n.starts_with("kirby."))
+            .map(|(i, n)| (i.clone(), n.clone()))
+            .collect();
+        assert_eq!(outcome, want, "the rows' outcome sites are not {b}'s");
     }
     // (each an engine feature's: a callback set at run time is refused there)
     let plain: Vec<&String> = host.outcome.values().filter(|n| !host.engine.contains(*n)).collect();

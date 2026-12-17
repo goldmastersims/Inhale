@@ -35,6 +35,8 @@ pub mod capture;
 pub mod chain;
 pub mod cost;
 mod ffi;
+#[cfg(test)]
+mod kirby_tests;
 pub mod lane;
 pub mod modsite;
 pub mod phase;
@@ -46,7 +48,7 @@ mod slot;
 pub mod snapshot;
 pub mod stats;
 mod table;
-pub mod vslot;
+pub mod vslot; // (inhale) this fork's game's build in the placed table
 
 pub use chain::{Handler, HandlerHandle, Retired, SharedSiteFn, SiteCx, SiteFn, SubFlags, SubHandle};
 pub use phase::{MainCell, MainThread, Phase, PhaseFn, PhaseHandle};

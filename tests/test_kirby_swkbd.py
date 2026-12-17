@@ -26,9 +26,9 @@ window's typed text and the clock:
   (build-driver's hle.rs takes those first), and neither is in build-driver's LIFTED;
 - the renderer gives its two functions: fill_replay_table (gpu/vk/vk_replay.cpp) or init_body sets every function of
   MkwVkRenderer, so the keyboard's frame is not NULL, which the host answers as a cancel at once, as before the fix;
-- the overlay (gpu/vk/kirby_swkbd.cpp, compiled whole with stand-ins for the renderer and Dear ImGui): no window
+- the overlay (gpu/vk/kirby_swkbd.cpp, compiled whole with stand-ins for the renderer and its painter): no window
   (HOS_HEADLESS=1, no swapchain) is a cancel; a minimized window keeps the keyboard up with no frame presented, so the
-  player's text is not lost; and the Accept and Cancel prompts are drawn even when the text fits at no size;
+  player's text is not lost; and the Accept and Cancel keys are drawn even when the text fits at no size;
 - and the Insert menu's keys (vk_menu.cpp menu_tick, cut and compiled with stand-ins): the keys pressed and the pad's
   buttons held while the keyboard is up are taken then, and are not new presses once it closes (Escape left the
   keyboard and opened the menu); the menu's other work (fullscreen, the output's countdown) goes on under it.
@@ -128,7 +128,7 @@ uint32_t kirby_pads_poll(void) { return pad_n ? pads[frames < pad_n ? frames : p
    left button, held all along, on ZR's: a mouse button is no key here) */
 enum { VK_LBUTTON = 0x01 };
 static int q_down_until;
-int hos_binding(int set, int button, int slot) {
+int game_binding(int set, int button, int slot) {
     if (set == HOS_BIND_KEY) return button == HOS_SW_X && slot == 1 ? 'Q' : button == HOS_SW_ZR && slot == 0 ? VK_LBUTTON : 0;
     if (slot) return -1;
     return set != HOS_BIND_PAD ? -1 : button == HOS_SW_A ? bound_a : button == HOS_SW_B ? bound_b : -1;
@@ -411,6 +411,12 @@ static bool menu_refresh, pad_last;
 static void logf(const char*, ...) {}
 static void mic_test_tick(bool) {}
 static struct { int menu_shortcut = 2, compact_menu_key = 0; } opts;
+struct Now { int menu_shortcut = 2; };
+static Now settings_now() { return {}; }   /* (the Insert shortcut: not the Menu shortcut's F1) */
+static void ui_tick() {}
+static void presses_tick() {}
+static std::atomic<bool> drs_probe_dirty{false};
+static void drs_publish_snapshot() {}
 namespace kirby_swkbd {
 static bool keyboard;
 static bool up() { return keyboard; }
@@ -482,15 +488,18 @@ OVERLAY_HARNESS = r"""
 #include <mutex>
 #include "vk_api.h"
 
-struct ImVec2 {
-    float x, y;
-    ImVec2(float a = 0, float b = 0) : x(a), y(b) {}
+namespace mkwvk {
+namespace paint {
+struct Vec2 { float x, y; };
+typedef unsigned Col;
+struct Font {};
+struct List {
+    void AddRectFilled(Vec2, Vec2, Col, float = 0) {}
+    void AddRect(Vec2, Vec2, Col, float = 0, float = 1, int = 0) {}
 };
-typedef unsigned ImU32;
-struct ImFont;
-struct ImDrawList {
-    void AddRectFilled(ImVec2, ImVec2, ImU32) {}
-};
+inline Col rgba(int, int, int, int = 255) { return 0; }
+}  // namespace paint
+}  // namespace mkwvk
 namespace mkwvk {
 struct {
     bool offscreen;
@@ -501,29 +510,28 @@ static uint32_t win_w, win_h;
 void present_image(void*, uint32_t, uint32_t, const int*) { presents++; }
 void kirby_window_size(uint32_t* w, uint32_t* h) { *w = win_w, *h = win_h; }
 namespace ui {
-const ImU32 kStartBg = 1, kInk = 2;
-struct Fonts { ImFont *heading, *strong; };
+using paint::Col;
+using paint::Font;
+using paint::Vec2;
+using paint::rgba;
+const Col kInk = 1, kSoft = 2, kBox = 3, kEdge = 4;
+const float kRound = 0;
+struct Fonts { Font *body, *strong, *heading; };
 struct Ctx {
-    ImDrawList* d;
+    paint::List* d;
     Fonts f;
     float s, w, h, safe;
     bool pad;
 };
-enum Glyph { kConfirm, kBack };
-struct Prompt { Glyph g; const char* what; };
-static int bars, chars;
-void text_centre(Ctx&, ImFont*, float, ImVec2, ImU32, const char*) {}
-void box(Ctx&, ImVec2, ImVec2) {}
-ImVec2 size_of(ImFont*, float px, const char*) { return ImVec2(px * 0.6f, px); }
-template <class Width>
-float fit_px(float px, float min_px, float step, float room, Width width) {
-    for (float f = px; f >= min_px; f -= step)
-        if (width(f) <= room) return f;
-    return 0;
+static int keys, chars;   /* (the text drawn: each typed character in the strong face, the keys' line in the body's) */
+static Font body_face, strong_face, heading_face;
+Vec2 size_of(Font*, float px, const char*, float = 0) { return {px * 0.6f, px}; }
+float text(Ctx& c, Font* f, float px, Vec2, Col, const char*, float = 0) {
+    if (f == c.f.strong) chars++;
+    if (f == c.f.body) keys++;
+    return px * 0.6f;
 }
-float text(Ctx&, ImFont*, float px, ImVec2, ImU32, const char*) { return chars++, px * 0.6f; }
-float mid_top(ImFont*, float, float y) { return y; }
-float prompt_bar(Ctx&, const Prompt*, int) { return bars++, 0; }
+float mid_top(Font*, float, float y) { return y; }
 }  // namespace ui
 }  // namespace mkwvk
 
@@ -548,14 +556,14 @@ int main() {
     check("minimized: up, and no frame presented", kirby_swkbd::frame(&kb) == 1 && presents == 1 && kirby_swkbd::up());
     kirby_swkbd::close();
     check("closed", !kirby_swkbd::up());
-    ImDrawList list;
-    ui::Ctx c{&list, {nullptr, nullptr}, 1, 1280, 720, 0, false};
+    paint::List list;
+    ui::Ctx c{&list, {&ui::body_face, &ui::strong_face, &ui::heading_face}, 1, 1280, 720, 0, false};
     kirby_swkbd::draw(c);
-    check("the text and the prompts", ui::chars == 5 && ui::bars == 1);
-    ui::chars = ui::bars = 0;
+    check("the text and the keys", ui::chars == 5 && ui::keys == 1);
+    ui::chars = ui::keys = 0;
     c.w = 90;   // (a box too narrow for the text at the smallest size)
     kirby_swkbd::draw(c);
-    check("too narrow for the text: the prompts all the same", ui::chars == 0 && ui::bars == 1);
+    check("too narrow for the text: the keys all the same", ui::chars == 0 && ui::keys == 1);
     if (!bad) puts("ok");
     return bad;
 }
@@ -563,7 +571,7 @@ int main() {
 
 
 def check_overlay(cxx: str) -> None:
-    """gpu/vk/kirby_swkbd.cpp: no window a cancel, minimized kept up, the prompts always drawn"""
+    """gpu/vk/kirby_swkbd.cpp: no window a cancel, minimized kept up, the keys always drawn"""
     source = (ROOT / "gpu/vk/kirby_swkbd.cpp").read_text(encoding="utf-8")
     body = "\n".join(line for line in source.split("\n") if not line.startswith("#include"))
     compiler = shutil.which(cxx)

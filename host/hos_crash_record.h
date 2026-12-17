@@ -46,7 +46,9 @@ typedef struct HosCrashBlock {
     char thread[48];               /*  520: the thread's name */
     uint32_t stack_bytes;          /*  568: how much of the host stack is copied at HOS_CRASH_STACK_AT */
     uint32_t guest_stack_bytes;    /*  572: and of the guest stack at HOS_CRASH_GUEST_AT */
-    uint8_t spare[448];            /*  576 */
+    uint64_t guest_trap_pc;        /*  576: (inhale) the lifted code's first trap (host/kirby_trap_note.c), 0 none */
+    char guest_trap[24];           /*  584: (inhale) and its kind's fixed label */
+    uint8_t spare[416];            /*  608 */
     uint8_t exception_record[256]; /* 1024: Windows: the EXCEPTION_RECORD (152 bytes) */
     uint8_t context[1280];         /* 1280: Windows: the CONTEXT (1232 bytes, 16-aligned) */
 } HosCrashBlock;

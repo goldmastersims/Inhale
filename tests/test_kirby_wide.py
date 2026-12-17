@@ -1,10 +1,10 @@
-"""This game's cameras at the screen's ratio (host/kirby_wide.c, its hook sites' callbacks in game/kirby_sites.c), game-free.
+"""This game's cameras at the screen's ratio (host/kirby_wide.c, its hook sites' callbacks in host/kirby_sites.c), game-free.
 
 The hook: an aspect of 16:9 in the register becomes hos_wide_ratio, so the projection the game then builds (p00 = p11 /
 aspect, main+0x74dd4c) is the one measured in the game at 21:9 (0.8977 at p11 2.1445); another aspect, or a ratio of 0
 (a 16:9 screen), is left as the game made it. The sites: six `after` sites in the build's table
-(game/sites/395fc326.../), each at the instruction the hook was measured after, each with its game/sites.def line
-naming the callback that hands it the right register; the shared table (the other game's) has none. Also the build id
+(game/mods/kirby/sites.toml), each at the instruction the hook was measured after, its row's engine the callback
+game-core installs for it (kirby.rs), which hands it the right register; the shared table (the other game's) has none. Also the build id
 host/hos_main.c lets through (kirby_wide_ok) is the one whose table has them.
 
 The frustum: the update levels judge an object outside the view by the planes the frustum builder (main+0x627680) makes
@@ -33,7 +33,6 @@ import re
 import subprocess
 import sys
 import tempfile
-import tomllib
 from pathlib import Path
 
 RUN_ALL_ARGS = ["--cc", "gcc"]
@@ -41,9 +40,9 @@ RUN_ALL_ARGS = ["--cc", "gcc"]
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent))   # (python -I leaves the check's own folder off the path)
 from srccut import block  # noqa: E402
+import kirby_sites_table as table  # noqa: E402
 
 BUILD_ID = "395fc326c2e5b1651d937074f8cfd75de63184d9"
-TABLE = ROOT / "game/sites" / BUILD_ID
 MAIN = 0x80020000   # (main's base in the lift's image: a table's f_<address> is main + the offset)
 
 FIXTURE = r'''
@@ -64,7 +63,7 @@ static uint8_t guest[256];
 static int stores;
 static uint64_t recomp_load32(Ctx *c, uint64_t a) { uint32_t v; (void)c; memcpy(&v, guest + (a - 0x5000), 4); return v; }
 static void recomp_store32(Ctx *c, uint64_t a, uint32_t v) { (void)c; memcpy(guest + (a - 0x5000), &v, 4); stores++; }
-/* game/kirby_sites.c's callbacks of the sites after main+0x776334 (x1 the script's block, the projection by columns and
+/* host/kirby_sites.c's callbacks of the sites after main+0x776334 (x1 the script's block, the projection by columns and
    the view after it) and main+0x627680 */
 FX_CALLBACK
 FRUSTUM_CALLBACK
@@ -138,31 +137,29 @@ WIDE = (("kirby.wideBuilder", 0x74dc80, "vreg[9]"),       # ldr s9, [x8, #0x10] 
         ("kirby.wideFrustum", 0x627680, "vreg[1]"),       # adrp x8, ...          (the frustum builder's first)
         ("kirby.wideUi", 0x85a808, "vreg[0], c->vreg[1]"),  # ld4 {v0.4s-v3.4s}, [x8]   (f_8087a75c: the camera's rows)
         ("kirby.wideEffects", 0x776334, "x[1]"))          # ldr x1, [x9, #0x10]   (f_807962e4: the script's block)
-SITES_C = (ROOT / "game/kirby_sites.c").read_text(encoding="utf-8")
-ENGINE = dict((n, fn) for _, n, fn in re.findall(r'^HOS_SITE_ENGINE\((\w+), "([^"]+)", (\w+)\)', (ROOT / "game/sites.def").read_text(
-    encoding="utf-8"), re.M))
+SITES_C = table.SITES_C.read_text(encoding="utf-8")
+ENGINE = table.installed()
 
 
 def callback(site):
-    """The site's callback, cut out of game/kirby_sites.c: its name and its C"""
+    """The site's callback, cut out of host/kirby_sites.c: its name and its C"""
     name = ENGINE[site]
     return name, block(SITES_C, "int %s(Ctx *A64_NOESC c)" % name)
 
 
 def table_checks():
     bad = []
-    defs = {d["name"]: d for d in tomllib.loads((TABLE / "sites.toml").read_text(encoding="utf-8"))["site"]}
-    locs = {d["name"]: d for d in tomllib.loads((TABLE / "locations.toml").read_text(encoding="utf-8"))["site"]}
-    shared = (ROOT / "game/sites/sites.toml").read_text(encoding="utf-8")
+    rows = table.rows()
+    shared = table.SHARED.read_text(encoding="utf-8")
     for site, off, reg in WIDE:
-        d, loc = defs.get(site, {}), locs.get(site, {})
+        d, loc = rows.get(site, ({}, {}))
         if d.get("at") != "after":
             bad.append("%s: not an after site in the build's table" % site)
-        at = int(loc.get("function", "f_0")[2:], 16) + loc.get("offset", 0) - MAIN if loc else None
+        at = table.main_offset(loc, MAIN)
         if at != off:
             bad.append("%s: at main+%s, expected main+%#x" % (site, "%#x" % at if at is not None else "nowhere", off))
-        if site not in ENGINE:
-            bad.append("%s: no HOS_SITE_ENGINE line in game/sites.def" % site)
+        if not ENGINE.get(site) or d.get("engine") != ENGINE[site]:
+            bad.append("%s: its row's engine %r is not the callback game-core installs (%r)" % (site, d.get("engine"), ENGINE.get(site)))
             continue
         name, text = callback(site)
         hand = "kirby_wide_ui(c->vreg[0], c->vreg[1])" if site == "kirby.wideUi" else (

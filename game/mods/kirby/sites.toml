@@ -1,0 +1,106 @@
+# (inhale) The hook sites of this fork's game, build 395fc326 (Kirby and the Forgotten Land, Switch 2 Edition + Star-Crossed
+# World), in the core's format (game/sites/sites.toml, docs/dev/reference/hooks.md): each site's definition and where it
+# is in that build (its builds.395fc326 entry). The core names no site of that build, so its table is read alone with
+# this one (game/crates/site-table's load). Every site is an engine feature's: its callback is the host's C
+# (host/kirby_sites.c), installed at start by game_core::engine (game/crates/game-core/src/kirby.rs), on from the start.
+#
+# What this file holds of the game: function names, offsets and a few masked instruction words per site, as few as find
+# the site exactly once. No other byte of the game (docs/dev/reference/hooks.md, "What a table may hold").
+format = 1
+
+# Far animated objects at the frame rate (docs/design.md, "far objects at 30 and 15 updates a second"). Each frame the
+# game sorts each animated object into an update level by its squared distance to the camera: level 0 updates every
+# frame, level 1 every second one, level 2 one in four. These three branches skip the first two distance steps, so an
+# object is judged near, as the Switch 1 game's 60 fps patch does for the first; an object outside the view keeps its
+# level 2 (the visibility test after them is the game's). Every answer the same.
+# 395fc326: f_80901dc0 sorts each animated object into its update level (the object's +0x84, +0x88 and +0x8c hold its
+# three distance steps, cumulative). The first step's compare is written twice, so two of its branches change.
+[[site]]
+name = "kirby.farStepOne"
+engine = "kirby_site_far_never"
+doc = "An object past the first distance step and with no second one is about to take level 1: an answer of 0 keeps it near"
+at = "allow"
+shape = "data"
+thread = "worker"
+builds.395fc326 = { fn = "f_80901dc0", offset = 0x3e0, signature_offset = 0x3e0, signature = "54000004/ff00001f 6f00e403" }   # (b.mi to the level 1 path; movi v3.2d, #0)
+
+[[site]]
+name = "kirby.farNotPastOne"
+engine = "kirby_site_far_always"
+doc = "An object's distance is tested against the first step: an answer of non-zero takes the branch of a near object"
+at = "branch"
+shape = "data"
+thread = "worker"
+builds.395fc326 = { fn = "f_80901dc0", within = "kirby.farStepOne", offset = 0x434 }   # (b.pl past the level 1 path)
+
+[[site]]
+name = "kirby.farNotPastTwo"
+engine = "kirby_site_far_always"
+doc = "An object's distance is tested against the second step: an answer of non-zero takes the branch of one not past it"
+at = "branch"
+shape = "data"
+thread = "worker"
+builds.395fc326 = { fn = "f_80901dc0", within = "kirby.farStepOne", offset = 0x3c0 }   # (b.pl to the first step's test)
+
+# The cameras at the screen's ratio (host/kirby_wide.c; docs/design.md, "issue #20, ultrawide"): an aspect of 16:9 in a
+# register becomes the picture's ratio (hos_wide_ratio), any other aspect is left.
+# 395fc326: the two projection builders (closures whose capture holds the aspect at +0x10), the per-frame camera
+# buffer's writer, and the frustum builder each frame's planes come from.
+[[site]]
+name = "kirby.wideBuilder"
+engine = "kirby_site_wide_s9"
+doc = "The first projection builder has loaded its capture's aspect (s9)"
+at = "after"
+shape = "data"
+thread = "worker"
+args = ["s9:f32:aspect"]
+builds.395fc326 = { fn = "f_8076dc50", offset = 0x30, signature_offset = 0x28, signature = "f9400113 bd400908 bd401109" }   # (ldr x19, [x8]; ldr s8, [x8, #8]; ldr s9, [x8, #0x10])
+
+[[site]]
+name = "kirby.wideBuilderOther"
+engine = "kirby_site_wide_s8"
+doc = "The second projection builder has loaded its capture's aspect (s8)"
+at = "after"
+shape = "data"
+thread = "worker"
+args = ["s8:f32:aspect"]
+builds.395fc326 = { fn = "f_8076dd4c", offset = 0x34, signature_offset = 0x30, signature = "bd40090b bd401108" }   # (ldr s11, [x8, #8]; ldr s8, [x8, #0x10])
+
+[[site]]
+name = "kirby.wideFrame"
+engine = "kirby_site_wide_s0"
+doc = "The per-frame camera buffer's aspect has been worked out (s0, the last graphics size's width over its height)"
+at = "after"
+shape = "data"
+thread = "worker"
+args = ["s0:f32:aspect"]
+builds.395fc326 = { fn = "f_8082e090", offset = 0x17c, signature_offset = 0x17c, signature = "1e211800 bd400261" }   # (fdiv s0, s0, s1; ldr s1, [x19])
+
+[[site]]
+name = "kirby.wideFrustum"
+engine = "kirby_site_wide_s1"
+doc = "The frustum builder has started (its first instruction, which leaves s1, its aspect, not yet read)"
+at = "after"
+shape = "data"
+thread = "worker"
+args = ["s1:f32:aspect"]
+builds.395fc326 = { fn = "f_80647680", offset = 0x0, signature = "90000008/9f00001f 1e204044" }   # (adrp x8, *; fmov s4, s2)
+
+# The HUD, menus and 2D effects at their 16:9 shape in a picture of another one (host/kirby_wide.c kirby_wide_ui).
+[[site]]
+name = "kirby.wideUi"
+engine = "kirby_site_wide_ui"
+doc = "A 2D layer's camera has loaded its projection as rows (v0 the first, v1 the second), before the view takes it"
+at = "after"
+shape = "data"
+thread = "worker"
+builds.395fc326 = { fn = "f_8087a75c", offset = 0xac, signature_offset = 0xac, signature = "4c400900" }   # (ld4 {v0.4s-v3.4s}, [x8])
+
+[[site]]
+name = "kirby.wideEffects"
+engine = "kirby_site_wide_effects"
+doc = "The effect system's view closure has loaded the script's block (x1: the projection by columns, then the view)"
+at = "after"
+shape = "data"
+thread = "worker"
+builds.395fc326 = { fn = "f_807962e4", offset = 0x50, signature_offset = 0x50, signature = "f9400921 2f00e401" }   # (ldr x1, [x9, #0x10]; movi d1, #0)
