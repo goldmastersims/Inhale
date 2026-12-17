@@ -470,7 +470,7 @@ pub enum TextFont {
     /// The host's first ([`Fonts::add`]: the game's menu fonts, read from the player's own files), the one whose weight
     /// is nearest the text's first, then the UI's: the UI's alone when the host gave none.
     Game,
-    /// The Inhale Display face first, for the engine's wordmark.
+    /// The Longshot Display face first, for the engine's wordmark.
     Display,
 }
 
@@ -1326,7 +1326,7 @@ mod tests {
         let (families, missing) = run_families(&layout(&mut f, "Inhale", &display, 1.0));
         assert!(!missing);
         assert_eq!(families.len(), 1);
-        assert!(families[0].starts_with("Inhale Display"), "{families:?}");
+        assert!(families[0].starts_with("Longshot Display"), "{families:?}");
         assert_eq!(run_families(&layout(&mut f, "Inhale", &style(), 1.0)).0, ["Atkinson Hyperlegible Next"]);
     }
 

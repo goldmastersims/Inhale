@@ -1,6 +1,6 @@
 // The builder's windows (builder/crates/ui): the first run's setup (the copy of the game and the optional modules), a
 // build's progress, and a page (an error, a question, the crash window and its pages). They are drawn as the Inhale
-// Launcher's own (InhaleLauncher's ui/): its Ink palette and fonts (Inhale Display, Atkinson Hyperlegible Next), its
+// Launcher's own (InhaleLauncher's ui/): its Ink palette and fonts (Longshot Display, Atkinson Hyperlegible Next), its
 // frameless window with the stripe, the header (logo, name, version, − □ ×) and the 1 px edge; its build page's wizard
 // steps, poster title, game-file selector (found copies, Search again, Choose file, Choose folder), module cards and
 // licence dialog, and its side card ("Your build", rows, the full-width button); its build progress page; and its
@@ -31,7 +31,7 @@ global Ink {
     out property <color> russet: #a9573c;
     out property <color> olive: #56643a;
     out property <color> warning: #f4a487;
-    out property <string> display: "Inhale Display";
+    out property <string> display: "Longshot Display";
     out property <string> body: "Atkinson Hyperlegible Next";
     out property <float> tracking: -0.015;
     public pure function detail-width(page-width: length) -> length { return page-width * 0.345; }

@@ -68,6 +68,7 @@ KEEP_TEXT = [r"\(longshot(?=[):,]| (?!v\d|\{)|-amd\b)",    # the marks on upstre
              r"(?:Item|Weapon_Range)_Longshot",             # the other game's item of that name (game-core travel.rs),
              r'"Hookshot", "Longshot"', r'"Longshot", "Item_Longshot"',   # and its row and choice (game/mods/cheats)
              r"LongshotHud",                                # the FSR 3 patch's function (gpu/vk/shaders/, kept whole)
+             r"Longshot Display",                           # a font's family, as its file names it (builder/crates/ui/fonts)
              r"longshot (?:content [a-z]+(?: [a-z]+)*|ainb schema)(?: \d+)?"]   # a mod file's format line, a hash's
 #                                                    seed (game/crates/content: its vectors and players' ids hold them)
 # (whole spans with an answer of their own. The window's application id is under upstream's domain, and this fork has

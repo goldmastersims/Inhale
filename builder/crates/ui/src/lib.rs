@@ -1,7 +1,7 @@
 //! The builder's windows, shown to a person (the builder's output with no `--output`, when a desktop is there): the
 //! first run's setup (the game's .nup and the optional modules), a build's progress, an error, the crash window and its
 //! pages. Slint with only its winit back end and its software renderer (no Qt, no GPU: a crash may have been the
-//! GPU's), the Inhale Launcher's fonts embedded (Inhale Display, Atkinson Hyperlegible Next), drawn as the launcher's
+//! GPU's), the Inhale Launcher's fonts embedded (Longshot Display, Atkinson Hyperlegible Next), drawn as the launcher's
 //! redesign (ui/windows.slint).
 //!
 //! The windows live on a thread of their own, which runs Slint's event loop (Slint's winit back end lets it run off the

@@ -73,6 +73,10 @@ TEXTS = [
     ('options = ["Game\'s", "Longshot"]', 'options = ["Game\'s", "Inhale"]'),
     # the shaders' text is kept whole (KEEP_DIRS), and so is a name of it where a check reads it
     ('matches("FfxBoolean LongshotHud(").count()', 'matches("FfxBoolean LongshotHud(").count()'),
+    # a font's family name is the one its file holds, which the windows and the UI ask for by name; its file's is renamed
+    ('out property <string> display: "Longshot Display";', 'out property <string> display: "Longshot Display";'),
+    ('const LONGSHOT_DISPLAY: &[u8] = include_bytes!("fonts/LongshotDisplay-Black.ttf");',
+     'const INHALE_DISPLAY: &[u8] = include_bytes!("fonts/InhaleDisplay-Black.ttf");'),
     # a mod file's format line is the format's, whoever reads it, and a hash's seed the hash's (content's vectors)
     ('let h = fnv64_part(0xcbf2_9ce4_8422_2325, b"longshot content place");',
      'let h = fnv64_part(0xcbf2_9ce4_8422_2325, b"longshot content place");'),
