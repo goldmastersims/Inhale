@@ -3936,3 +3936,42 @@ follows the iGPU's second path from shot 10, as v0.8.2's two walks there do. A f
 build loaded the PC (load 33, 35 to 49 presents a second on the XTX) walked elsewhere: a walk needs an idle PC.
 
 **Not checked.** The menu and the Mods tab in a window (a headless walk shows neither); Windows.
+
+### 2026-12-17: the port to upstream 4, milestone 5 (`v4.0.0`)
+
+Upstream's `v4.0.0` (`b518d140`), 100 commits after milestone 4. What it brought that touches this fork:
+
+- **`MKWVK_API_VERSION`** is upstream's 98 plus one, 99: upstream's `page_written` (`MkwVkHost`) and
+  `display_refresh_mhz` (`MkwVkRenderer`) come first, this fork's members after them, as before.
+- **The lifted image's regions** (`A64Image` `region_*`, `builder/rt/a64.h`, `lift/src/whole/files.rs`): this fork's
+  `system_resource_size` stays last.
+- **Ray tracing** for upstream's game (`gpu/vk/vk_rt_*.cpp`, `rt_*.h`), built on its scenes (lamps, materials,
+  lights). Its rows default to Off; `vk_draw.cpp`'s pipeline note keeps upstream's lit-variant test with this fork's
+  own-key one (`!own_key && (...)`, the form `tests/test_pipeline_share.py` reads).
+- **New rows of upstream's game**, hidden here as milestone 4's (`kirby.rs` `HIDDEN`, 47 now): the ray-tracing preset
+  and its seven rows, Anti-aliasing (upstream's game's own pass, found by its programs' keys), the aiming rows (Invert
+  aiming X and Y, Mouse aim sensitivity) and Ocarina controls. The new `system/save-slots` mod is held back by its own
+  sites, as the widescreen, shadows and fog mods are; Fill title screen is the widescreen mod's.
+
+**Checked.** The rename has nothing left, `third_party/` is as its notes say. `tests/run_all.py --strict --jobs 6
+--timeout 2400`: 838 passed, 15 failed. Eight fail the same in upstream's tree at `v4.0.0` and are left out
+(`PROVENANCE.md`); `test_aim_invert.py` imports `test_pads_after_menu.py`, which this tree left out at `v3.1.1`, and is
+left out with it. Five were this fork's checks on the new code, repaired: `pipeline_share` (above), `pipe_by_program`
+(the lit variants' fields and `jobs_push_late` in its stand-ins), `tls_destructors` (`hos_fp_native` and
+`a64_fpn_mxcsr`), `kirby_save_commit` (`hos_movie_opened`), and `hygiene`, which takes upstream's Graphics rows' texts
+with their en dashes (the translations' keys, `game/mods/graphics/mod.toml` and its test). `test_lifter` fails on
+upstream's alone: clippy's `type_complexity` in `settings/service.rs` `MenuShared` and `ffi-gen`'s check that every
+function of `host/game_host.h` has a comment (`rx_menu_open`), both as upstream has them. `cargo test --workspace`:
+those and the widescreen mod's check that the renderer names none of its programs (upstream's `vk_rt_gi.cpp` does),
+upstream's; and the menu's cost test, which fails here and passes in upstream's tree: one frame of the search (the
+133rd) takes 2.7 to 2.9 ms here against 1.0 there, with the menu's sources the same and with or without the kirby mod.
+One unrelated line more in `search.tsx` moves it out (1.0 ms): the script engine's work falls in another frame here
+(likely its garbage collector, after this tree's other allocations), not a slower search. Left as it is.
+
+The build places this game's 9 sites. S5's walk on the XTX matches v0.8.2's shot for shot in both runs (under 1 of 255
+after the first shot, but for a hint bubble one shot early: 3.2); on the iGPU one run follows v0.8.2's first path (3 to
+7 from shot 9, Kirby a step apart), the other milestone 4's second (under 3), and both differ at shot 5 (about 21), as
+v0.8.2's own two walks there do. The log holds back save-slots as well, and on the iGPU the Mods tab's script is warned
+of once at the start (2 to 3 ms of a frame; 8 is a fault).
+
+**Not checked.** The menu and the Mods tab in a window; Windows.
