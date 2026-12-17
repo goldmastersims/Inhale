@@ -22,6 +22,11 @@ camera.pitchSpeedLevel2	core
 camera.update	core
 menu.focus	core
 menu.update	core
+pauseButtons.layout	core
+pauseButtons.screen	core
+pauseButtons.page	core
+pauseButtons.state	core
+pauseButtons.gone	core
 text.boxDraw	core
 text.boxLayout	core
 font.glyphRender	core
@@ -143,6 +148,7 @@ render.fixedScaleApply	core
 render.fixedScaleFlags	core
 present.eventPoll	core
 present.eventPollLoop	core
+frame.limiterWait	core
 present.pollSleep	core
 present.queueWait	core
 present.preAcquire	core
@@ -265,6 +271,7 @@ items.inventoryFrameWidget	core
 items.inventoryCursorWidget	core
 light.boxAcquired	core
 ui.listSetup	system/widescreen
+fog.paletteLinked	system/fog
 # (inhale) This fork's game's sites, its own built-in mod's (game/mods/kirby/sites.toml), 2026-12-16.
 kirby.farStepOne	system/kirby
 kirby.farNotPastOne	system/kirby

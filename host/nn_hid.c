@@ -899,7 +899,7 @@ static void pads_read(uint64_t *buttons, int32_t stick[4], int *deck_builtin_inp
     if (!sdl_pads && xinput_pads > 0) controlled = xinput_pads;   /* (XInput-only: no SDL pad to count it) */
     InterlockedExchange(&pad_raw_now, (LONG)raw);
     __atomic_store_n(&pad_count_now, (LONG)controlled, __ATOMIC_RELEASE);
-    /* Back and Start together open the Insert menu (gpu/vk/vk_menu.cpp, for pads whose Home button the system
+    /* Back and Start together open the Insert menu (gpu/vk/settings/, for pads whose Home button the system
        keeps): they reach the game only one at a time */
     const uint64_t chord = 1ULL << HOS_PAD_BACK | 1ULL << HOS_PAD_START;
     if ((raw & chord) == chord) raw &= ~chord;
@@ -928,6 +928,46 @@ uint32_t kirby_pads_poll(void) {
     int32_t stick[4] = {0};
     pads_read(&buttons, stick, NULL);
     return (uint32_t)pad_raw_now;
+}
+
+/* Fast-forward trigger/key state (#2800). Defined here, after pads_in_background(), so it can share the same
+   background-pad gate as read_input() and motion_counts() without a forward declaration.
+   Modes:
+   0 = Off, 1 = ZL, 2 = ZR, 3 = ZL + ZR, 4 = F2 key (VK_F2 = 0x71).
+   Returns 1 while the configured input is held, the menu/mods are not holding
+   input, and the input counts in the current window-focus state. */
+int hos_fast_forward_held(void) {
+    const int mode = HOS_SETTING(fast_forward_trigger, 0);
+    /* Suppress fast-forward while the menu or a mod owns input (replaces the
+       pre-mod-api rx_option(1, 0) check). */
+    if (mode <= 0 || hos_input_held()) return 0;
+    const int front = game_in_front();
+    /* F2 is a keyboard shortcut, so it only counts while the game window is in
+       front (avoid triggering fast-forward from another application). */
+    if (mode == 4) return front && key(0x71);
+    /* Controller triggers follow the same foreground / Controller-in-background
+       gate as read_input(); otherwise pad_raw_now retains stale bits from
+       before the window lost focus. */
+    if (!front && !pads_in_background(getenv("HOS_INPUT_BACKGROUND"), PADS_IN_BACKGROUND_SETTING))
+        return 0;
+    /* Load pad_after_menu atomically: read_input() updates it on the input
+       thread while this runs on the game thread, and no lock guards it
+       (pad_bind_lock was removed in #3108), so a plain read would be a data race. */
+    const uint64_t after_menu = __atomic_load_n(&pad_after_menu, __ATOMIC_RELAXED);
+    const uint64_t raw = (uint64_t)(uint32_t)pad_raw_now & ~(after_menu | hud_pad_mask());
+    switch (mode) {
+    case 1: return (raw & (1ULL << HOS_PAD_LTRIGGER)) != 0;
+    case 2: return (raw & (1ULL << HOS_PAD_RTRIGGER)) != 0;
+    case 3: return (raw & (1ULL << HOS_PAD_LTRIGGER)) != 0 && (raw & (1ULL << HOS_PAD_RTRIGGER)) != 0;
+    default: return 0;
+    }
+}
+
+/* Effective fast-forward speed multiplier in percent (100 = normal, 150..400 while held). */
+int hos_fast_forward_percent(void) {
+    if (!hos_fast_forward_held()) return 100;
+    const int pct = HOS_SETTING(fast_forward_speed, 200);
+    return pct >= 150 && pct <= 400 ? pct : 200;
 }
 
 /* (longshot) Whether a pad's motion counts: when its buttons do, with the game's window in front, or behind another
@@ -1015,12 +1055,18 @@ static int free_camera_on(void) {
     return game_setting_get("debug_tools") && game_setting_get("free_camera");
 }
 
+/* Two presses of Jump (X) within 300 ms take off or land, only while the player turned Double-tap to fly on: Enable
+   cheats alone must not arm it (a double press in play is easy to make by accident). Nor while the game waits for notes
+   (X is one of the ocarina's). mode: flight_mode(). Returns
+   whether Link flies, however the flight was switched on */
+
 static int flight_jump_shortcut(uint64_t *buttons, int mode, int menu_open, int free_camera) {
     static int64_t first_press;
     static int held, consume_jump;
-    const uint64_t jump = 1ULL << B_B;
+    const uint64_t jump = 1ULL << B_X;
     const int down = !!(*buttons & jump);
-    if (mode < 0 || menu_open || free_camera || !game_flight_shortcut_ready() || !game_in_front()) {
+    if (mode < 0 || !game_setting_get("double-tap_to_fly") || menu_open || free_camera || game_note_wait() ||
+        !game_flight_shortcut_ready() || !game_in_front()) {
         first_press = 0;
         held = 1;
         consume_jump = 0;
@@ -1031,6 +1077,7 @@ static int flight_jump_shortcut(uint64_t *buttons, int mode, int menu_open, int 
         if (first_press && now - first_press <= 300000000) {
             mode = !mode;
             game_setting_set("no-clip_flight", mode);   /* (made at the game's next frame, as the menu's change) */
+            hos_log("hid: double-tap of Jump: no-clip flight %s", mode ? "on" : "off");
             first_press = 0;
             consume_jump = mode == 0;
         } else {
@@ -1180,6 +1227,13 @@ static void read_input(uint64_t *buttons, uint64_t *taps, int32_t stick[4]) {
                     "the game's window behind another one, and the player's keyboard and mouse stay out");
     }
     input_in_front = game_in_front();
+    {   /* (longshot) a DualSense's or DualShock 4's touchpad as Map and Pause (pad_sdl.c; the Controls page's row): held as
+           Minus and Plus while the click is, where the pads count and not over the Insert menu */
+        int hos_pad_touch_presses(void);
+        const int touched = hos_pad_touch_presses();
+        if (touched && !hos_input_held() && (input_in_front || pads_in_background(getenv("HOS_INPUT_BACKGROUND"), PADS_IN_BACKGROUND_SETTING)))
+            *buttons |= (touched & 1 ? 1ULL << B_MINUS : 0) | (touched & 2 ? 1ULL << B_PLUS : 0);
+    }
     if (!input_in_front) {   /* (the pads alone, when the player asked for them behind other windows) */
         static const char *env;
         static int looked;
@@ -1201,11 +1255,16 @@ static void read_input(uint64_t *buttons, uint64_t *taps, int32_t stick[4]) {
         down = pb;
         static int menu_was;
         const int menu = hos_input_held();
-        if (menu || menu_was) pad_after_menu |= (uint32_t)pad_raw_now;   /* (the first read after the close too) */
-        else pad_after_menu &= (uint32_t)pad_raw_now;
+        uint64_t next_after = __atomic_load_n(&pad_after_menu, __ATOMIC_RELAXED);
+        if (menu || menu_was) next_after |= (uint32_t)pad_raw_now;   /* (the first read after the close too) */
+        else next_after &= (uint32_t)pad_raw_now;
+        /* Publish pad_after_menu atomically so readers on other threads, such as
+           hos_fast_forward_held(), can inspect it without a data race (no lock
+           guards it since #3108 removed pad_bind_lock). */
+        __atomic_store_n(&pad_after_menu, next_after, __ATOMIC_RELAXED);
         menu_was = menu;
         if (!menu) {
-            *buttons |= pad_after_menu ? bound_pad_buttons(pad_raw_game & ~pad_after_menu) : pb;
+            *buttons |= next_after ? bound_pad_buttons(pad_raw_game & ~next_after) : pb;
             stick_max(stick, ps);
             sprint_now = pad_sprint_down();
         }
@@ -1369,8 +1428,8 @@ static void npad_states(Ctx *c) {
             height = (int)(buttons >> B_R & 1) - (int)(buttons >> B_L & 1);
             memset(stick, 0, sizeof stick);
             buttons &= ~((1ULL << B_L) | (1ULL << B_R));
-        } else if (flying && !menu_open) {
-            const uint64_t climb = (1ULL << B_B) | (1ULL << B_R);
+        } else if (flying && !menu_open && !game_note_wait()) {   /* (the ocarina out: X is its note) */
+            const uint64_t climb = (1ULL << B_X) | (1ULL << B_R);
             const int vertical = !!(buttons & climb) - (int)(buttons >> B_L & 1);
             flight = (uint16_t)stick[0] | (uint64_t)(uint16_t)stick[1] << 16 |
                      (uint64_t)(uint16_t)vertical << 32;
@@ -1403,6 +1462,12 @@ static void npad_states(Ctx *c) {
                                    sprint_blocked);
         __atomic_store_n(&free_camera_axes, axes, __ATOMIC_RELAXED);
         __atomic_store_n(&free_camera_height, height, __ATOMIC_RELAXED);
+        /* (longshot) the Hookshot's squeeze to fire and let go to cancel (game-core's triggers; both off by default) */
+        _Static_assert(B_ZR == 9 && B_B == 1, "inhale-game's triggers.rs ZR and B");
+        int hos_pad_r2_pull(void);   /* (pad_sdl.c; -1 while its last poll is old: ZR gone then is no let-go to cancel on) */
+        const int r2 = hos_pad_r2_pull();
+        buttons = game_hookshot_input(buttons, r2, HOS_SETTING(hookshot_deep_fire, 0),
+                                      HOS_SETTING(hookshot_cancel, 0), menu_open || r2 < 0);
     }
     uint64_t hos_title_input(uint64_t buttons);   /* totk_title.c: the title menu's credits entries */
     if (connected && !played) buttons = hos_title_input(buttons);

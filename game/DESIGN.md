@@ -412,7 +412,7 @@ and no fixed pass kind of a system mod's.
   nits image, so Expanded and Native HDR are corrected by the same shader the SDR picture is.
 - **The Insert menu's own palette correction** (`vk_paint.cpp`, `gpu/vk/colour_vision.h`'s CPU `correct_srgb`): the
   menu is drawn after every output effect, by the renderer, so no mod's pass can reach it; it reads the colour-vision
-  mod's `colour_vision` setting (`menu_colour_vision_mode`) while that mod's effect runs (`fx_output_ran_of`).
+  mod's `colour_vision` setting (`colour_vision_mode`) while that mod's effect runs (`fx_output_ran_of`).
 - **Bypassing an SDR effect on Native HDR**: an output effect without `hdr` is not run on the game's own PQ codes
   (`unsupported`, saying so); the CRT mod reads `gfx.renderer().nativeHdr` to put its "Bypassed: Native HDR" hint on
   its row (`settings.setHints`, any mod's).
@@ -566,7 +566,10 @@ hears of it.
 
 **Events** (`[nodeId, name, payload]` at the mod's next frame, as today): `press`, `change`, `submit`, `focus`,
 `blur`, `reset`, `close`, `move`, `resize`, `pointer`, `layout` (`{width, height}`: the node's laid-out size, when it
-changes), `range` (`{first, last}`), `expire` (a root's lifetime ran out: always posted, the reconciler unmounts it). The UI thread keeps them for the main thread (`UiSink::take_events`), each with
+changes), `range` (`{first, last}`), `reorder` (`{from, to}`) and `grab` (the held item's index, -1 none) of a list the
+player puts in order (a Box with `onReorder`, its children the items, their handles Boxes with `part: "handle"`;
+`game_ui::core`'s `reorder`: the hold is the UI thread's alone, painted as an offset an item, the layout untouched),
+`expire` (a root's lifetime ran out: always posted, the reconciler unmounts it). The UI thread keeps them for the main thread (`UiSink::take_events`), each with
 its mod's serial.
 
 **Caps** (`game_ui::caps`): 2,000 nodes, 4,096 styles and 4 KiB a style's definition a mod; 8,192 ops and 1 MiB a

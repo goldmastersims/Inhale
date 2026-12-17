@@ -48,7 +48,6 @@ inline void guard_renderer(MkwVkRenderer& t) {
     MKWVK_GUARD(output_trial_phase);
     MKWVK_GUARD(output_trial_publish);
     MKWVK_GUARD(nvn_present_trial);
-    MKWVK_GUARD(control_state);
     MKWVK_GUARD(settings_apply);
     MKWVK_GUARD(capabilities);
     MKWVK_GUARD(renderer_status);
@@ -60,8 +59,10 @@ inline void guard_renderer(MkwVkRenderer& t) {
     MKWVK_GUARD(turf_stats);
     MKWVK_GUARD(shot_full);
     MKWVK_GUARD(frame_samples);
-    MKWVK_GUARD(nvn_release_may_wait);   // (inhale) this fork's member of vk_api.h (version 92)
-    MKWVK_GUARD(swkbd_frame);            // (inhale) the software keyboard (version 92)
+    MKWVK_GUARD(nvn_skip_tail_wait);
+    MKWVK_GUARD(pipeline_list);
+    MKWVK_GUARD(nvn_release_may_wait);   // (inhale) this fork's member of vk_api.h (version 97)
+    MKWVK_GUARD(swkbd_frame);            // (inhale) the software keyboard (version 97)
     MKWVK_GUARD(swkbd_close);
 #undef MKWVK_GUARD
 }

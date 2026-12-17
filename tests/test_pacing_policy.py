@@ -18,6 +18,8 @@ import tempfile
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from srccut import between, block  # noqa: E402
 from area_settings import HOS_SETTING_C  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from menu_model_fixture import renderer_text   # noqa: E402
 
 RUN_ALL_ARGS = ["--cxx", "{cxx}"]
 ROOT = Path(__file__).resolve().parents[1]
@@ -49,6 +51,8 @@ void hos_log(const char*, ...) {}
 void game_phase_run(GamePhase, uint64_t) {}   // (game/phases.h, through vk_api.h's game/game.h: nothing added here)
 void hos_background_pause_point() {}   // (host/background_pause.c: Pause in background, never held here)
 void hos_sleep_ns(int64_t ns) { slept_ns = ns; }
+int hos_ab_value(const char*, int normal) { return normal; }   // (host/hos.h: no HOS_AB run here)
+static void realtime_step(int64_t now);   // (nn_vi.c's, cut in below: the display queue's step calls it)
 bool per_frame = false;
 int setting_value(const char* field, int fallback) {
     if (!std::strcmp(field, "frame_rate_cap")) return opts.fps_cap;
@@ -69,6 +73,11 @@ int64_t movie_seen_ns;
 int64_t game_movie_seen_ns() { return movie_seen_ns; }
 uint32_t presented_cap;
 void game_presented(int64_t, uint32_t cap) { presented_cap = cap; }
+// (fast-forward, #2800: nn_vi.c hands the game the held trigger's speed just before game_presented. Pacing does not
+// depend on it, so the trigger reads as not held (100%) and the game's side only records what it was handed.)
+int hos_fast_forward_percent() { return 100; }
+int32_t fast_forward_percent = 100;
+void game_set_fast_forward(int32_t percent) { fast_forward_percent = percent; }
 volatile int64_t hos_acquire_slept_ns;
 volatile int hos_fps_timing;
 void InterlockedAdd64(volatile int64_t*, int64_t) {}
@@ -251,7 +260,7 @@ def source_cuts():
         return (ROOT / path).read_text(encoding="utf-8")
 
     host = read("host/nn_vi.c")
-    menu = read("gpu/vk/vk_menu.cpp")
+    menu = renderer_text()
     main = read("gpu/vk/vk_main.cpp")
     fg = read("gpu/vk/vk_framegen.cpp")
     replay = read("gpu/vk/vk_replay.cpp")
@@ -270,7 +279,7 @@ def source_cuts():
         "}",
         block(host, "static void realtime_step("),
         block(host, "HLE(_ZN2nn2vi24QueryDisplayVrrSupported"),
-        block(menu, "int menu_vsync() {"),
+        block(menu, "int vsync_row() {"),
         block(menu, "int fps_cap_now() {"),
         block(menu, "double fps_target_ms() {"),
         block(fg, "int framegen_capped("),

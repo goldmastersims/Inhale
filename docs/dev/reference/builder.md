@@ -151,7 +151,7 @@ that changed are made again.
 | `inhale-game` / `inhale-game.exe` | The game (`build_core::game_layout::program_name`), which the builder starts; a player never does (a folder built by the old Windows Builder had it as `bin/inhale.exe`, which `host/hos_paths.h` still reads) |
 | `inhale_vk.so` / `inhale_vk.dll` | The renderer, beside the game |
 | `inhale_nvngx.dll_nr.dll` | Windows, a build with NVIDIA's NGX SDK: DLSS 5's forwarder beside the renderer, through which it calls the community FP16 model ([DLSS 5](../../user/dlss5.md)); `gpu/vk/dlss_nr_forwarder.c`, linked by `build-compile`'s `link_forwarder` |
-| `libSDL2-2.0.so.0`, `renhdrum.so` / `SDL2.dll`, `SDL3.dll`, `renhdrum.dll` | The controllers' libraries, beside the game; on Windows a shared FFmpeg's DLLs too |
+| `libSDL2-2.0.so.0` / `SDL2.dll`, `SDL3.dll` | The controllers' library, beside the game; on Windows a shared FFmpeg's DLLs too |
 | `image.bin` | The game's image: its modules laid out, patched and relocated. Made from the dump: it never leaves the PC |
 | `inhale_romfs.idx` | The romfs's index: where each file of the romfs is in the player's .nup ([below](#the-romfs-read-in-place)) |
 | `inhale_damaged_files.txt` | Only for an incomplete dump: its damaged files and what is read in their place |
@@ -455,7 +455,7 @@ pack at the end of its file (`builder/crates/build-driver/src/sources.rs`, the p
 `inhale-packager release sources` makes the pack):
 
 - **the tree** it builds from: `host/`, `gpu/`, the `third_party/` and `assets/` the build reads, the release's name
-  (`VERSION`), the prebuilt third-party objects (`third_party_objects/`), RenHDrum's library;
+  (`VERSION`), the prebuilt third-party objects (`third_party_objects/`);
 - **the build tools**, `tools.lock`'s for its platform, each at `tools/<name>/` in the tree.
 
 In the pack's tree is **the game's Rust**, `libinhale_rs.a` built from that tree for the program's platform, at
@@ -652,8 +652,8 @@ check is a NaN result or any subnormal (FZ or not: rare, and it keeps the check 
 branch weighted unlikely) the exact semantics run instead, in a helper written once per unit (`internal`, `noinline`,
 `cold`), taking the operands and FPCR. The semantics check counts both paths and fails unless both ran.
 
-By default (`INHALE_FP_NAN_MID=0` turns it off: [build switches](build.md#build-switches)), the slow path of an add,
-subtract, multiply, divide, FMULX or fused multiply-add in a hot unit has a middle path (`nan_mid` in
+With `INHALE_FP_NAN_MID=1` (off by default since 2026-11-29: [build switches](build.md#build-switches)), the slow
+path of an add, subtract, multiply, divide, FMULX or fused multiply-add in a hot unit has a middle path (`nan_mid` in
 `crates/sem/src/fpfast.rs`, after `simplify`): where no operand lane and no lane of the fast value is subnormal, every
 flush of the exact semantics is the identity, so their value is the NaN choice applied to the host's operation, inline;
 only a subnormal lane takes the helper. A vector with a NaN in one lane (the cloth keeps one in its fourth) so takes a

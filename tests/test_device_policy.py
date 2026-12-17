@@ -197,7 +197,7 @@ PCS = [
     # (no mirrors, so 16 MB chunks; the mirrors' budget is worked out all the same, by the heap. Uniform updates are still
     # written at each part's end and no snapshot is taken, which the study doubts for every GPU without mirrors.
     # Corrected: fault_gate_serial is off on RADV. Its 4 cores and 8 threads: Threaded rendering's Auto by the 4 cores is the
-    # render thread and the recorder thread, which the menu then turns off all the same, as the pools have no mirrors)
+    # render thread and the recorder thread, which the menu then keeps the recorder half of, as the pools have no mirrors)
     dict(name="Steam Deck (LCD), RADV",
          facts=(0x1002, 0x163F, "MESA_RADV", 0, "INTEGRATED_GPU", "Mesa 25.1.0", "AMD Custom GPU 0405 (RADV VANGOGH)", 0, 1,
                 7168, 6800, 14800, 8, 8, 4, 1, 1, 1, 0, 0, 1, 1, 64, 64, 0xFF),
@@ -929,7 +929,7 @@ def check_source():
         raise SystemExit("FAIL: create_device: the Game queue priority (the start's game_queue_priority) is not in the facts "
                          "(game_queue_low) before the policy is made")
     if not create.index("vkCreateDevice(dev.physical, &ci") \
-            < create.find("if (fg_restart && menu_row_takes_restart(&opts.framegen)) framegen_hold();"):
+            < create.find("if (fg_restart && row_takes_restart(&opts.framegen)) framegen_hold();"):
         raise SystemExit("FAIL: create_device: the menu's frame generation row is not made to take a restart, where the "
                          "replay's queue's level follows it, once the device is made with it, and frame generation then "
                          "held to the start's kind where the row took one (vk_framegen.cpp framegen_hold)")

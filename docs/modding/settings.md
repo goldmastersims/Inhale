@@ -342,11 +342,11 @@ has one more row after its own, the game's: **Sound volume** (0 to 100%), how lo
 more, the game's too: **Open debug page**, a keybind with no key until the player sets one, kept in the mod's settings
 store as `$debugKey` (not inhale_options.ini; for a mod that asks for `ui.settings`), which opens the page in play; the
 mod cannot read it either. Then its own settings page, when it mounts one, and "About": its version and author, its
-state, its files and notes, **Start again** for a mod stopped by its faults or whose start failed, **Move in the list**,
+state, its files and notes, **Start again** for a mod stopped by its faults or whose start failed,
 and last, while it has a debug page mounted, **Debug**, which opens it. A mod's cheats are on its page, under Cheats, before About (a folder of the emulators' layout: a mod with
 `mod.toml` brings none).
 Its help box shows who made it and what its script costs a frame (the last frame's and the average). The Permissions page lists the permissions the mod needs, then those it may ask for: each a
-checkbox row in its words (never its id, which the help card gives with its risk), a high or unsafe one marked under it;
+checkbox row in its words (never its id, which the help card gives with its risk), a high-risk one marked under it;
 an optional one is switched there ([Permissions](scripting.md#permissions)).
 
 In the menu, a text is typed in printable ASCII, up to 63 characters (the menu's own field), a secret's as stars, from

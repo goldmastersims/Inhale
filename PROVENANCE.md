@@ -3,7 +3,7 @@
 Inhale is a modified version of Longshot, made by importing part of Longshot's tree once and changing it.
 
     upstream:       https://git.magicbean.dev/MagicBeanDev/Longshot.git
-    upstream-base:  674489ddf875b61fa41cce646da0d6e10c363eab
+    upstream-base:  2500534d847c1cf28e52d058da1f89d484b81b63
     imported:       2026-11-16
 
 `scripts/sync_upstream.py` reads the `upstream-base` line, brings Longshot's later changes over and rewrites the line.
@@ -234,6 +234,16 @@ The same at `674489dd`, the port's third milestone, on the same machine: one new
 (1 file):
 
 `tests/test_sandbox_windows.py`
+
+The same at `2500534d`, the port's fourth milestone, on the same machine: seven that passed before, whose source moved
+on without them, with the C++ file one of them compiles, and three new ones (`tests/test_no_map_reload.py`,
+`tests/test_sync_watch_event.py`, `tests/test_vk_draw_overhead_lean.py`)
+(11 files):
+
+`tests/present_geometry_trace_test.cpp`, `tests/test_dlssg.py`, `tests/test_no_map_reload.py`,
+`tests/test_present_acquire_ahead.py`, `tests/test_present_geometry_trace.py`, `tests/test_present_held_image.py`,
+`tests/test_present_image_free.py`, `tests/test_sync_watch_event.py`, `tests/test_turf_budget.py`,
+`tests/test_ui_renderer.py`, `tests/test_vk_draw_overhead_lean.py`
 
 ## Files changed at import
 

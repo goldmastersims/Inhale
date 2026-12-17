@@ -122,7 +122,7 @@ struct Device {
     bool swapchain_colorspace = false;   // (longshot) VK_EXT_swapchain_colorspace: HDR10 surfaces are listed
     bool hdr = false;                    // (longshot) the swapchain is HDR10 (ST 2084, Rec. 2020): framegen_hdr writes it
     // (longshot) why it is SDR with HDR on, for the log and the menu's hint: written by create_swapchain and read by the menu on
-    // the presenting thread both (menu_record), as hdr is
+    // the presenting thread both (record_overlays), as hdr is
     HdrSdrWhy hdr_sdr_why = hdr_sdr_none;
     bool mesh_fallback = false;   // (longshot) no VK_EXT_mesh_shader: task and mesh programs as compute shaders (vk_shader.cpp)
     bool task_mesh_fallback = false;
@@ -199,8 +199,8 @@ extern Device dev;
 /// the caller answers VK_PIPELINE_COMPILE_REQUIRED (cold) without asking the driver.
 /// (The UHD's 0x170 read was the pipeline cache's data fetched beside builds, #252, which pcache_fetch_lock keeps apart
 /// on its own: the preparation's graphics builds pass the gate on Auto from driver 101.9175, IntelPrepareLane below.)
-bool intel_compiles_side_by_side();   // (vk_menu.cpp: the row as this run started with it)
-bool intel_quick_compute();   // (vk_menu.cpp: the Intel quick compute builds row, as it is now: vk_draw.cpp compute_optimize)
+bool intel_compiles_side_by_side();   // (gpu/vk/settings/: the row as this run started with it)
+bool intel_quick_compute();   // (gpu/vk/settings/: the Intel quick compute builds row, as it is now: vk_draw.cpp compute_optimize)
 inline bool intel_gate_on() {
 #ifdef _WIN32
     static const bool on = [] {
@@ -225,7 +225,7 @@ struct IntelPrepareLane {
     IntelPrepareLane(const IntelPrepareLane&) = delete;
     IntelPrepareLane& operator=(const IntelPrepareLane&) = delete;
 };
-bool intel_prepare_side_by_side();   // (menu/intel.cpp: the row as this run started with it, the GPU and its driver)
+bool intel_prepare_side_by_side();   // (settings/intel.cpp: the row as this run started with it, the GPU and its driver)
 /// Whether the preparation's graphics builds pass a gate that is on (said once)
 inline bool intel_prepare_open() {
     static const bool open = [] {
@@ -357,7 +357,9 @@ void coopmat_init();   // vk_coopmat.cpp (once the device is made)
 /// RX_VK_MMA_DOT2), as whether they run in software is known only once the device is made
 bool software_dot2_extension_wanted(VkDriverId driver, const VkPhysicalDeviceProperties& props);
 /// A marker of another kind of GPU work (m: mirror sync, b: write-back, u: texture upload, g: GPU unswizzle; key: its
-/// pool or texture), RX_VK_CHECKPOINTS
+/// pool or texture; p, e, n, o: a temporal upscaler's input passes, evaluate, neural rendering and output pass, key the
+/// network's program),
+/// RX_VK_CHECKPOINTS
 void checkpoint_mark(VkCommandBuffer cmd, uint64_t key, char kind);
 
 void memory_pool_created(uint64_t gpu, uint64_t size);
@@ -392,6 +394,9 @@ void memory_recording_value(uint64_t value, uint64_t completed);
 // mirror made): a CPU read of GPU results that returned before such a part let the game write what that part still reads
 void memory_recording_part(uint64_t part);
 uint64_t memory_in_place_part();
+/// (longshot) The buffer pools have VRAM mirrors (vk_memory.cpp mirror_on): the GPU reads the copies the replay makes of guest
+/// memory, not guest memory itself (but for a pool bound in place: memory_in_place_part)
+bool memory_mirrors_on();
 /// RX_VK_TEX_CAPTURE (on with the capture; =0 off): the storage of a texture uploaded from guest memory joins the
 /// capture (its pool up to 256 MB, else its 2 MB regions), and what the capture took of it is kept for the uploads
 void memory_note_texture_upload(uint64_t guest, uint64_t size);
@@ -497,6 +502,21 @@ void vk_timeline_wait(uint64_t v);
 /// gives it) to be done on the GPU: 1 when it is, 0 when the wait ran out, -1 when that part cannot be waited for (the recordings
 /// have no timeline of their own, RX_VK_PER_QUEUE_FENCES=0, no part number, or the part is not known)
 int vk_part_wait(uint64_t part, uint64_t timeout_ns);
+/// (longshot) As vk_part_wait, but a part with no entry of its own (it wrote nothing back at its end) is waited for through the
+/// first part submitted after it: the recordings run in order on the GPU, so that one's end is past it
+int vk_part_or_next_wait(uint64_t part, uint64_t timeout_ns);
+/// (longshot) HOS_FRAME_SKIP_TAIL=1 on a card with VRAM mirrors: the game's frame limiter waits for the frame before only up to its
+/// gameplay upscale (vk_replay.cpp skip_tail_wait), and a capture's late pages for their writer's part (vk_memory.cpp)
+bool skip_tail_on();
+/// (vk_replay.cpp) the Skip Upscaler Wait row as the menu last applied it (settings/upscaler.cpp), for the threads that wait and
+/// record: opts is the menu's own
+extern std::atomic<int> skip_tail_want;
+/// (vk_draw.cpp, a gameplay upscale's dispatch) Its program, as the game binds it: the replay ends a part right before the next
+/// dispatch of it (vk_replay.cpp)
+void skip_tail_note_upscale(uint64_t serial, uint64_t code);
+/// (vk_replay.cpp, MkwVkRenderer::nvn_skip_tail_wait) the game's frame limiter's wait for the frame of fence f up to its upscale: 1
+/// done, 0 not yet or out of time, -1 not for this frame (the old wait)
+int skip_tail_wait(uint64_t f, uint64_t timeout_ns);
 uint64_t memory_generation();
 /// 1: a page of [guest, guest + size) was written after generation gen; 0: none was
 bool memory_written_since(uint64_t guest, uint64_t size, uint64_t gen);
