@@ -3975,3 +3975,49 @@ v0.8.2's own two walks there do. The log holds back save-slots as well, and on t
 of once at the start (2 to 3 ms of a frame; 8 is a fault).
 
 **Not checked.** The menu and the Mods tab in a window; Windows.
+
+### 2026-12-17: the port to upstream 4, milestone 6 (`v4.1.0`)
+
+Upstream's `v4.1.0` (`73526462`), 124 commits after `v4.0.0`, the port's last milestone. What it brought that touches
+this fork:
+
+- **`MKWVK_API_VERSION`** is upstream's 101 plus one, 102: upstream's `ui_hits` (`MkwVkHost`) comes first, this fork's
+  members after it, as before.
+- **The game's reverb, delay and biquad filter effects** (#3476, `host/nn_audio.c`), ported from Eden's renderer and
+  checked against the console's sample for sample. They answer every delay call this game imports, so this fork's own
+  delay (HeyListen's, `delay_frame`, `K_DELAY`) is gone with its check, `tests/test_audio_delay.py`; upstream's
+  `test_audio_effects.py` checks the new one. `HOS_AUDIO_NO_EFFECTS=1` turns them off.
+- **The builder's own windows** (`0859fd036`): a setup that finds the player's copy, a first build's progress page, a
+  small rebuild window, shown on a desktop unless `--output text` or `json` says otherwise. This fork's player window
+  starts the builder with `--output json` and is unchanged. Upstream's logo, which the rename had brought in as
+  `builder/crates/ui/images/inhale.png`, is this fork's icon there, and the brand art its game's start screen and menu
+  mark read (`assets/branding/longshot-hero.png`, `longshot-standalone.png`, #3548, under a path the sync leaves out)
+  is this fork's icon at the renamed paths (`PROVENANCE.md`). The windows' title face is Longshot Display (Encode
+  Sans, renamed by its makers under the font's licence): the rename had made the family name the windows and the game's
+  UI ask for "Inhale Display", which the file does not hold, so the face fell back. The rule keeps "Longshot Display"
+  now (`scripts/rename_full.py`, `tests/test_sync_rules.py`).
+- **The power menu's Save** (`game-core` `save_now.rs`), which asks upstream's game's save manager for an autosave, and
+  Restart's and Quit's "Save and ..." choices, which wait for it. This game has no such request: on it the Save row is
+  hidden (`kirby.rs` `HIDDEN`, 49 now) and the menu leaves Save out while that row is not shown
+  (`game/mods/menu/src/kirby.ts`, read only while the menu is open, as the menu's closed frames must read nothing;
+  `menu.test.ts`'s check of the power menu with no Save row). Restart and Quit ask as they did at `v4.0.0`. Mouse turns
+  items (upstream's row of items) is hidden too.
+
+**Checked.** The rename has nothing left, `third_party/` is as its notes say. `tests/run_all.py --strict --jobs 6
+--timeout 2400`: 873 passed, 1 failed. Five were repaired on the way: `byte_compile_tracked` (the delay check gone),
+three where upstream's checks now compile code that holds this fork's calls, stubbed there: `test_pacing_policy`
+(`kirby_fps_presented`), `test_audio_voice_played_count` (`fx_mix_released`, as upstream's own audio checks stub it),
+`test_xinput_xbox_mode` (`kirby_npad_split`, `hos_sdl_pad_player`), and `test_lifter`, whose build of the game side
+reads the brand art above. `test_lifter` fails on upstream's alone: modtool's check that a system mod inspects the mods
+beside it wants a share of the frame budget of 0.25 (2 ms of 8) where #3472 made the budget 50 ms (0.04), and fails the
+same in upstream's tree. Upstream's clippy warnings and `ffi-gen`'s missing comment of milestone 5 are fixed there.
+`cargo test --workspace`: that one; the menu's cost test (milestone 5's search frame, 2.3 ms against 2.16, passed in the
+suite's own run and in 2 of 3 runs alone, with another program building on this PC) and a build-driver check of the work
+folder's lock (`work_folder_busy`, 5 of 5 alone) once each. The build places this game's 9 sites. S5's walk on the XTX
+matches milestone 5's shot for shot in both runs (under 0.6 of 255). On the iGPU both runs end with Kirby standing
+elsewhere than milestone 5's and v0.8.2's runs did, and apart from each other (32 of 255 between the two, 45 against the
+earlier runs from shot 10); the pictures draw as they should, at milestone 5's speed (27 to 29 presents a second). Where
+the walk takes Kirby on the iGPU has followed its timing since milestone 2. The log warns of the menu's and the Mods
+tab's scripts once each at the start, on both GPUs now (2 to 3 ms of a frame; 50 is a fault).
+
+**Not checked.** The builder's new windows on a desktop, the menu and the Mods tab in a window; Windows.
