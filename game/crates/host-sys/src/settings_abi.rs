@@ -5,7 +5,7 @@
 //! hands to the renderer and the host.
 
 /// The fields' hash (`LS_SETTINGS_LAYOUT`): a snapshot of another layout is refused.
-pub const LAYOUT: u64 = 0xc56f1a776346e0cb;
+pub const LAYOUT: u64 = 0xafbdbe44242232e5;
 /// The bytes of a device's id field, its NUL included.
 pub const ID_BYTES: usize = 512;
 
@@ -329,7 +329,7 @@ pub struct LsSettings {
 }
 
 /// Each setting the snapshot holds: (its key, its codec, its readers, restart).
-pub const SETTINGS: [(&str, &str, &[&str], bool); 294] = [
+pub const SETTINGS: [(&str, &str, &[&str], bool); 303] = [
     ("output_device", "device", &["host"], false),
     ("audio_output", "int", &["host"], true),
     ("microphone", "mic", &["host"], false),

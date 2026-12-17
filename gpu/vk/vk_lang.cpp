@@ -42,10 +42,11 @@ struct GameLang {
     const char* code;
     const char* name;
 };
+// (inhale: the 13 languages the game has texts for, as host/nn_applet.c's list)
 constexpr GameLang kGameLangs[] = {
     {"en-US", "English (US)"}, {"en-GB", "English (UK)"}, {"fr", "Français (France)"}, {"fr-CA", "Français (Canada)"},
     {"de", "Deutsch"}, {"it", "Italiano"}, {"es", "Español (España)"}, {"es-419", "Español (Latinoamérica)"},
-    {"pt-BR", "Português (Brasil)"}, {"nl", "Nederlands"}, {"pl", "Polski"}, {"ru", "Русский"}, {"ja", "日本語"},
+    {"nl", "Nederlands"}, {"ja", "日本語"},
     {"ko", "한국어"}, {"zh-Hans", "简体中文"}, {"zh-Hant", "繁體中文"}};
 constexpr int kGameLangCount = sizeof kGameLangs / sizeof kGameLangs[0];
 /// The names the Language rows showed with letters past Latin (a lead byte from U+0280 on: Cyrillic, Hangul, kana, Han), for

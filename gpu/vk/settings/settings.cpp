@@ -182,7 +182,7 @@ bool value_held(const int* value) { return held_now(value); }
 // host takes them live (a restart row: the start's). The HDR values it presents with are read from the snapshot
 ON_SETTINGS(core, "hdr", "anisotropic_filtering",
               "quality_preset", "button_prompts") {
-    take_setting(opts.hdr, now.hdr);   // (held while an Output resolution preview is under way: held_now)
+    take_setting(opts.hdr, kirby_hdr(now.hdr));   // (held while an Output resolution preview is under way: held_now. (inhale) Native held at Expanded in this game)
     const bool aniso = take_setting(opts.anisotropy, now.anisotropic_filtering);
     const bool preset = take_setting(opts.preset, now.quality_preset);
     // (its rows, its mip trimming (memory_budget) and Auto (this PC)'s own state are the game's, engine_rules preset_lines)

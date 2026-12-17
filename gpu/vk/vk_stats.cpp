@@ -31,6 +31,7 @@ std::atomic<int> stats_asked{0};   // (the most detail asked since the last seco
 /// without V-Sync)
 /// The frame rate cap in effect: HOS_FPS_MAX's over the Game frame rate cap row's
 int fps_cap_now() {
+    if (const int kirby = kirby_fps_cap()) return kirby;   // (inhale) the Frame rate's 30: settings/kirby_settings.cpp
     static const int env_max = getenv("HOS_FPS_MAX") ? std::max(1, atoi(getenv("HOS_FPS_MAX"))) : 0;
     return fps_stats::cap_rate(settings_now().frame_rate_cap, env_max, settings_now().frame_rate_cap_custom);
 }

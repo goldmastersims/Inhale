@@ -97,8 +97,9 @@ enum { HOS_RENDER_HDR = 1, HOS_RENDER_NATIVE_HDR = 2, HOS_RENDER_MENU_OPEN = 4 }
 enum { HOS_UPSCALER_NONE = 0, HOS_UPSCALER_DLSS = 1, HOS_UPSCALER_FSR = 2, HOS_UPSCALER_XESS = 3 };
 /* (inhale) HOS_OPT_OOT_GAME, 1000 (far past upstream's numbers, which took its 72): told to the menu once, before the
    renderer starts (host/rx_backend.c rx_start): 1 when the running game is the one the menu's game-specific rows were written for (host/hos_main.c hos_game_is_oot), 0 when it is
-   another. At 0 gpu/vk/vk_menu.cpp row_shown hides those rows and the Controls page its ocarina notes; never told (a menu
-   built alone), they all show. The existing option_set callback: no new member. */
+   another (gpu/vk/settings/kirby_settings.cpp: the renderer's paths for this game; the menu's rows are the game's, whose
+   mods a build of this game holds back); never told (a renderer built alone), the other game's. The existing option_set
+   callback: no new member. */
 enum { HOS_OPT_OOT_GAME = 1000 };
 
 /* (longshot) the controls' names (host/nn_hid.c, host/pad_sdl.c, the pad_ and key_ lines of inhale_options.ini):
@@ -581,7 +582,8 @@ typedef struct MkwVkRenderer {
        while the game's thread waits in the HLE. 1 drawn (a minimized window: up, nothing presented); 0 when there is nothing
        to draw on (a headless run: no window), and the caller answers the game as a cancel. swkbd_close: nothing of it from
        the next present on, which is the game's own.
-       gpu/vk/kirby_swkbd.cpp draws it, in present_image's frame (vk_menu.cpp's menu_record), as the start-up screen is */
+       gpu/vk/kirby_swkbd.cpp draws it, in present_image's frame (settings/tick.cpp's record_overlays), as the start-up
+       screen is */
     int (*swkbd_frame)(const MkwVkSwkbd *state);
     void (*swkbd_close)(void);
 } MkwVkRenderer;

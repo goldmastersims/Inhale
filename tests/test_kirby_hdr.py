@@ -1,5 +1,5 @@
 """Game-free test of HDR in this game: the presented picture's view in vk_replay.cpp's do_present, and the HDR row's hold in
-vk_menu.cpp (docs/design.md#2026-11-26-hdr-in-this-game).
+gpu/vk/settings/kirby_settings.cpp (docs/design.md#2026-11-26-hdr-in-this-game).
 
 This game presents RGBA8_SRGB over an RGBA8 image. do_present made the view the present's scale and HDR passes read in the
 picture's format, sRGB, so the sampler decoded it to linear; the HDR pass's Expanded (hdr_encode.comp mode 0) then decoded
@@ -11,8 +11,8 @@ This checks, with no game and no GPU:
   UNORM format and not called sRGB; a UNORM picture and Native's RGB10A2 one are read as they were;
 - what the HDR pass makes of mid grey (sRGB 0.5) through that view: hdr_encode.comp's sRGB decode, once, about 0.214 of
   the paper white;
-- the row (vk_menu.cpp's MENU_SETTINGS(core) take of the HDR setting and menu_option_set's HOS_OPT_OOT_GAME branch, cut
-  out by their text): with this game a saved Native is held at Expanded for the run (the file keeps its value), whether
+- the row (settings.cpp's ON_SETTINGS(core) take of the HDR setting through kirby_hdr, and kirby_option_set, which
+  renderer_option_set asks first, cut out by their text): with this game a saved Native is held at Expanded for the run (the file keeps its value), whether
   the settings or the host's word comes first; with the other game all three are as they were. The menu's own HDR row,
   its help and the tone mapper's, are game/mods/graphics' since upstream's mod API (the fork's menu filter: M4).
 
@@ -77,11 +77,13 @@ struct { int hdr = 0; } opts;
 std::atomic<int> other_game{-1};
 template <class T> bool take_setting(T& v, const T& now) { const bool changed = v != now; v = now; return changed; }
 struct Now { int hdr; };
+/* HDR */
+/* OPTION */
 void take(const Now& now) {
 /* TAKE */
 }
-void menu_option_set(int id, int value) {
-/* BRANCH */
+void menu_option_set(int id, int value) {   // (renderer_option_set: this game's option first)
+    if (kirby_option_set(id, value)) return;
 }
 #define CHECK(x) do { if (!(x)) { printf("FAIL:%d %s\n", __LINE__, #x); return 1; } } while (0)
 int main() {
@@ -150,10 +152,16 @@ def check_view(cxx, tmp):
 
 
 def check_rows(cxx, tmp):
-    menu = (VK / "vk_menu.cpp").read_text(encoding="utf-8")
-    take = between(menu, "    const int hdr = now.hdr == 2", "take_setting(opts.hdr, hdr);") + "take_setting(opts.hdr, hdr);"
-    branch = block(menu, "if (id == HOS_OPT_OOT_GAME) {")
-    compile_run(cxx, ROWS.replace("/* TAKE */", take).replace("/* BRANCH */", branch), tmp, "rows")
+    settings = (VK / "settings" / "settings.cpp").read_text(encoding="utf-8")
+    kirby = (VK / "settings" / "kirby_settings.cpp").read_text(encoding="utf-8")
+    actions = (VK / "settings" / "actions.cpp").read_text(encoding="utf-8")
+    take = "take_setting(opts.hdr, kirby_hdr(now.hdr));"
+    if take not in block(settings, "ON_SETTINGS(core,"):
+        sys.exit("FAIL: settings.cpp's core applier no longer takes the HDR setting through kirby_hdr")
+    if "if (kirby_option_set(id, value)) return;" not in block(actions, "void renderer_option_set(int id, int value) {"):
+        sys.exit("FAIL: renderer_option_set no longer asks kirby_option_set first")
+    rows = ROWS.replace("/* TAKE */", take).replace("/* HDR */", block(kirby, "int kirby_hdr(int hdr) {"))
+    compile_run(cxx, rows.replace("/* OPTION */", block(kirby, "bool kirby_option_set(int id, int value) {")), tmp, "rows")
     print("PASS: the HDR row: a Native held at Expanded with this game, whichever comes first, the settings or the host's "
           "word; all three with the other")
 

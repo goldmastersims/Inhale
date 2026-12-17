@@ -29,9 +29,10 @@ window's typed text and the clock:
 - the overlay (gpu/vk/kirby_swkbd.cpp, compiled whole with stand-ins for the renderer and its painter): no window
   (HOS_HEADLESS=1, no swapchain) is a cancel; a minimized window keeps the keyboard up with no frame presented, so the
   player's text is not lost; and the Accept and Cancel keys are drawn even when the text fits at no size;
-- and the Insert menu's keys (vk_menu.cpp menu_tick, cut and compiled with stand-ins): the keys pressed and the pad's
-  buttons held while the keyboard is up are taken then, and are not new presses once it closes (Escape left the
-  keyboard and opened the menu); the menu's other work (fullscreen, the output's countdown) goes on under it.
+- and the Insert menu's keys (gpu/vk/vk_ui.cpp ui_tick, cut and compiled with stand-ins): while the keyboard is up the
+  game's menu is not told the present (game_ui_begin), and the keys pressed into it are dropped then, so none is a press
+  of the menu's once it closes (Escape left the keyboard and opened the menu). The pad's buttons are the game's menu's to
+  read: A and B, which the keyboard takes, open nothing there.
 
 python -I -B tests/test_kirby_swkbd.py [--cc gcc] [--cxx g++]
 """
@@ -216,8 +217,8 @@ int main(void) {
     script("KIRBY", HOS_TEXT_KEY | VK_RETURN);
     check("the player accepts", swkbd_ask(text, &len, 63) == 1);
     check("the text they typed", len == 5 && !strcmp(text, "KIRBY"));
-    /* (and one more after Enter, though nothing is held: its present runs menu_tick, which takes the Insert menu's own record
-       of that key (Windows: host/display.c notes every key-down for the menu), so it is no press of the menu's once the
+    /* (and one more after Enter, though nothing is held: its present runs ui_tick, which drops the window's own record of
+       that key (Windows: host/display.c notes every key-down for the menu), so it is no press of the menu's once the
        keyboard is gone) */
     check("a frame for every key, and one more after Enter", frames == 7 && shown_len == 5 && !strcmp(shown, "KIRBY"));
     check("one sleep before each frame but the first", sleeps_now == 6);
@@ -370,91 +371,57 @@ def check_table() -> None:
 
 
 MENU_HARNESS = r"""
-#include <atomic>
 #include <cstdint>
 #include <cstdio>
-#include <cstdlib>
-#include <cstring>
-#include <mutex>
 #include <set>
 #include "vk_api.h"
 
 typedef void* HWND;
 typedef unsigned long DWORD;
-enum { VK_BACK = 0x08, VK_TAB = 0x09, VK_RETURN = 0x0D, VK_SHIFT = 0x10, VK_CONTROL = 0x11, VK_ESCAPE = 0x1B, VK_PRIOR = 0x21,
-       VK_NEXT = 0x22, VK_END = 0x23, VK_HOME = 0x24, VK_LEFT = 0x25, VK_UP = 0x26, VK_RIGHT = 0x27, VK_DOWN = 0x28,
-       VK_INSERT = 0x2D, VK_DELETE = 0x2E, VK_F1 = 0x70, VK_F10 = 0x79 };
+enum { VK_RETURN = 0x0D, VK_ESCAPE = 0x1B, VK_INSERT = 0x2D, VK_F1 = 0x70 };
 static HWND GetForegroundWindow() { return (HWND)1; }
 static void GetWindowThreadProcessId(HWND, DWORD* pid) { *pid = 7; }
 static DWORD GetCurrentProcessId() { return 7; }
-static short GetAsyncKeyState(int) { return 0; }
 
 namespace mkwvk {
-static std::mutex menu_mu;
-static int ticks_run;
-static void share_finish() {}
-static void fullscreen_tick() { ticks_run++; }
-static void game_lang_tick() {}
-static void outputs_follow_screen() {}
-static double prof_now() { return 0; }
-static void sim_turf_settings_tick(double) {}
-static uint64_t output_preview_take_rebuilt_size() { return 0; }
-static void menu_output_rebuilt(uint32_t, uint32_t) {}
-static struct { uint32_t w; } output_preview_target;
-static int output_preview_seconds() { return -1; }
-static void answer_native_preview(bool) {}
-static void edit_end(bool) {}
-static void unavailable_native_preview() {}
-static int listening, page, ask_sel, output_preview_countdown;
-static std::atomic<bool> open_now{false};
-static bool menu_refresh, pad_last;
-static void logf(const char*, ...) {}
-static void mic_test_tick(bool) {}
-static struct { int menu_shortcut = 2, compact_menu_key = 0; } opts;
-struct Now { int menu_shortcut = 2; };
-static Now settings_now() { return {}; }   /* (the Insert shortcut: not the Menu shortcut's F1) */
-static void ui_tick() {}
-static void presses_tick() {}
-static std::atomic<bool> drs_probe_dirty{false};
-static void drs_publish_snapshot() {}
+static bool usable() { return true; }
+static bool keys_taken;
+static bool reserved(int) { return false; }   // (no key is the game's this present)
 namespace kirby_swkbd {
 static bool keyboard;
 static bool up() { return keyboard; }
 }
 static std::set<int> queued;   // (the window thread's key presses, host/rx_backend.c host_take_key_press)
-static uint32_t pad_now;
 static MkwVkHost host_storage;
 static const MkwVkHost* host = &host_storage;
-static bool pressed[32];
-static uint32_t pad_new;
-static int acted;   // (menu_tick went on past the keys to act on them)
+static int told;   // (the game's menu told the present: game_ui_begin)
+static std::set<int> menu_got;   // (the presses the game's menu took then)
+static void begin_present(bool) {
+    told++;
+    for (int k : {(int)VK_INSERT, (int)VK_F1, (int)VK_ESCAPE, (int)VK_RETURN, (int)'Q'})
+        if (host->take_key_press(k)) menu_got.insert(k);
+}
 
+@DROP@
 @TICK@
-    acted++;
-    for (int i = 0; i < K_N; i++) pressed[i] = press[i];
-    pad_new = pad_press;
 }
 }  // namespace mkwvk
 
 using namespace mkwvk;
 int main() {
     host_storage.take_key_press = [](int key) -> int { return queued.erase(key) != 0; };
-    host_storage.pad_raw = []() -> uint32_t { return pad_now; };
     int bad = 0;
-    // (the keyboard up: Q, Enter and Escape typed into it, B held to leave it)
+    // (the keyboard up: Q, Enter, Escape and Insert typed into it)
     kirby_swkbd::keyboard = true;
-    queued = {'Q', VK_RETURN, VK_ESCAPE};
-    pad_now = 1u << HOS_PAD_SOUTH;
-    menu_tick();
-    if (ticks_run != 1) puts("FAIL: the menu's other work stops while the keyboard is up"), bad = 1;
-    if (acted) puts("FAIL: the menu acts on the keys typed into the keyboard while it is up (Escape opens it)"), bad = 1;
-    // (it closes; B still held, no new key)
+    queued = {'Q', VK_RETURN, VK_ESCAPE, VK_INSERT};
+    ui_tick();
+    if (told) puts("FAIL: the game's menu is told the presents while the keyboard is up (Insert opens it)"), bad = 1;
+    if (!queued.empty()) puts("FAIL: the keys typed into the keyboard are still latched while it is up"), bad = 1;
+    // (it closes; no new key)
     kirby_swkbd::keyboard = false;
-    menu_tick();
-    for (int i = 0; i < 32; i++)
-        if (pressed[i]) printf("FAIL: key %d, pressed into the keyboard, is a new press of the menu's once it closes\n", i), bad = 1;
-    if (pad_new) puts("FAIL: B, held to leave the keyboard, is a new press of the menu's once it closes"), bad = 1;
-    if (acted != 1) puts("FAIL: the menu does not act on its keys once the keyboard is closed"), bad = 1;
+    ui_tick();
+    for (int k : menu_got) printf("FAIL: key %d, pressed into the keyboard, is a press of the menu's once it closes\n", k), bad = 1;
+    if (told != 1) puts("FAIL: the game's menu is not told the presents once the keyboard is closed"), bad = 1;
     if (!bad) puts("ok");
     return bad;
 }
@@ -462,15 +429,16 @@ int main() {
 
 
 def check_menu_keys(cxx: str) -> None:
-    """menu_tick takes the keys and the pad's buttons while the keyboard is up, so none of them is new once it closes"""
-    menu = (ROOT / "gpu/vk/vk_menu.cpp").read_text(encoding="utf-8")
-    tick = between(menu, "void menu_tick() {", "    {   // (RX_VK_UI_PROMPTS=pad or keys")
+    """ui_tick tells the game's menu nothing while the keyboard is up, and drops the keys typed into it"""
+    ui = (ROOT / "gpu/vk/vk_ui.cpp").read_text(encoding="utf-8")
+    drop = block(ui, "static void drop_untaken_keys() {")
+    tick = between(ui, "void ui_tick() {", "    struct DropUntaken")
     compiler = shutil.which(cxx)
     if not compiler:
         raise SystemExit("C++ compiler not found: " + cxx)
     with tempfile.TemporaryDirectory(prefix="kirby-swkbd-menu-") as temporary:
         folder = Path(temporary)
-        (folder / "menu.cpp").write_text(MENU_HARNESS.replace("@TICK@", tick), encoding="utf-8")
+        (folder / "menu.cpp").write_text(MENU_HARNESS.replace("@DROP@", drop).replace("@TICK@", tick), encoding="utf-8")
         exe = folder / ("menu.exe" if os.name == "nt" else "menu")
         subprocess.run([compiler, "-std=c++17", "-O1", "-Wall", "-Wno-unused-function", "-Wno-unused-variable",
                         "-I", str(ROOT / "gpu" / "vk"), str(folder / "menu.cpp"), "-o", str(exe)], check=True, timeout=180)
@@ -483,6 +451,7 @@ def check_menu_keys(cxx: str) -> None:
 OVERLAY_HARNESS = r"""
 #include <algorithm>
 #include <atomic>
+#include <cfloat>
 #include <cstdint>
 #include <cstdio>
 #include <mutex>
@@ -492,15 +461,19 @@ namespace mkwvk {
 namespace paint {
 struct Vec2 { float x, y; };
 typedef unsigned Col;
-struct Font {};
-struct List {
+constexpr Col rgba(int, int, int, int = 255) { return 0; }
+class Font {
+public:
+    Vec2 CalcTextSizeA(float px, float, float, const char*, const char* = nullptr) { return {px * 0.6f, px}; }
+    float ascent(float px) const { return px; }
+};
+class List {
+public:
     void AddRectFilled(Vec2, Vec2, Col, float = 0) {}
     void AddRect(Vec2, Vec2, Col, float = 0, float = 1, int = 0) {}
+    void AddText(Font* f, float, Vec2, Col, const char*, const char* = nullptr, float = 0);
 };
-inline Col rgba(int, int, int, int = 255) { return 0; }
 }  // namespace paint
-}  // namespace mkwvk
-namespace mkwvk {
 struct {
     bool offscreen;
     struct { uint32_t width, height; } swap_extent;
@@ -510,29 +483,18 @@ static uint32_t win_w, win_h;
 void present_image(void*, uint32_t, uint32_t, const int*) { presents++; }
 void kirby_window_size(uint32_t* w, uint32_t* h) { *w = win_w, *h = win_h; }
 namespace ui {
-using paint::Col;
-using paint::Font;
-using paint::Vec2;
-using paint::rgba;
-const Col kInk = 1, kSoft = 2, kBox = 3, kEdge = 4;
-const float kRound = 0;
-struct Fonts { Font *body, *strong, *heading; };
-struct Ctx {
-    paint::List* d;
-    Fonts f;
-    float s, w, h, safe;
-    bool pad;
-};
+struct Fonts { paint::Font *body, *strong, *heading; };
 static int keys, chars;   /* (the text drawn: each typed character in the strong face, the keys' line in the body's) */
-static Font body_face, strong_face, heading_face;
-Vec2 size_of(Font*, float px, const char*, float = 0) { return {px * 0.6f, px}; }
-float text(Ctx& c, Font* f, float px, Vec2, Col, const char*, float = 0) {
-    if (f == c.f.strong) chars++;
-    if (f == c.f.body) keys++;
-    return px * 0.6f;
+static paint::Font body_face, strong_face, heading_face;
+const Fonts& fonts() {
+    static const Fonts f{&body_face, &strong_face, &heading_face};
+    return f;
 }
-float mid_top(Font*, float, float y) { return y; }
 }  // namespace ui
+void paint::List::AddText(Font* f, float, Vec2, Col, const char*, const char*, float) {
+    if (f == &ui::strong_face) ui::chars++;
+    if (f == &ui::body_face) ui::keys++;
+}
 }  // namespace mkwvk
 
 @OVERLAY@
@@ -557,12 +519,10 @@ int main() {
     kirby_swkbd::close();
     check("closed", !kirby_swkbd::up());
     paint::List list;
-    ui::Ctx c{&list, {&ui::body_face, &ui::strong_face, &ui::heading_face}, 1, 1280, 720, 0, false};
-    kirby_swkbd::draw(c);
+    kirby_swkbd::draw(&list, 1280, 720);
     check("the text and the keys", ui::chars == 5 && ui::keys == 1);
     ui::chars = ui::keys = 0;
-    c.w = 90;   // (a box too narrow for the text at the smallest size)
-    kirby_swkbd::draw(c);
+    kirby_swkbd::draw(&list, 90, 720);   // (a box too narrow for the text at the smallest size)
     check("too narrow for the text: the keys all the same", ui::chars == 0 && ui::keys == 1);
     if (!bad) puts("ok");
     return bad;

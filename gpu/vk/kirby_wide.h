@@ -74,7 +74,7 @@
 #include <cstdint>
 
 namespace mkwvk {
-bool menu_oot_rows();   // (vk_menu.cpp: false only once the host said this game runs)
+bool menu_oot_rows();   // (settings/kirby_settings.cpp: false only once the host said this game runs)
 }
 
 namespace mkwvk::kirby_wide {
@@ -141,7 +141,7 @@ struct Sampled {
 /// that shape that samples nothing the GPU drew), and for a pane that shows a capture of the picture, in a 16:9 target,
 /// while this game runs on a picture wider than 16:9; 1 for any other draw. On a picture narrower than 16:9 it is the
 /// factor the viewport is heightened by, 16:9 over the ratio (widening).
-/// this_game: the host said this game runs (vk_menu.cpp, !menu_oot_rows()); ratio: the picture's (host->aspect_ratio,
+/// this_game: the host said this game runs (settings/kirby_settings.cpp, !menu_oot_rows()); ratio: the picture's (host->aspect_ratio,
 /// 0 at 16:9); target: the draw's first colour target; pane: the draw's pane (whole_layout), nullptr when it has none
 inline float keep_whole(bool this_game, float ratio, uint32_t target_w, uint32_t target_h, uint64_t program,
                         const Sampled* sampled, int n, const float* pane) {

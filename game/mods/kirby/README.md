@@ -24,8 +24,8 @@ Depth of field, Shadow resolution, Handheld scene size, Dynamic resolution, Fram
 Centre in front speakers, Graphics queue order), each under the key it had in `inhale_options.ini`
 (`tests/test_menu_ini_keys.py`). The host reads them through the settings snapshot (`game/settings_abi.h`,
 `host/kirby_option.h`), and an environment switch that set one before still chooses for the run, which its row then
-says. The renderer reads Depth of field (`gpu/vk/menu/kirby_settings.cpp`) and the Frame rate (`gpu/vk/vk_menu.cpp`
-`fps_cap_now`).
+says. The renderer reads Depth of field and the Frame rate (`gpu/vk/settings/kirby_settings.cpp`, the Frame rate for
+`gpu/vk/vk_stats.cpp` `fps_cap_now`).
 
 Their texts are translated in `strings/<lang>.json`, keyed by the English (`tests/test_kirby_strings.py`).
 

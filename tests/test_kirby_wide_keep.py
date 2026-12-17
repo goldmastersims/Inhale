@@ -108,7 +108,7 @@ FIXTURE = r"""
 #include "kirby_upscale.h"   // (the last present's texture size: what tells the window texture from a layer's target)
 #include "kirby_wide.h"
 namespace mkwvk {
-static int oot = 0;   // (vk_menu.cpp's other_game: 0 this game, 1 the other)
+static int oot = 0;   // (settings/kirby_settings.cpp's other_game: 0 this game, 1 the other)
 bool menu_oot_rows() { return oot != 0; }
 struct Texture { uint32_t width = 0, height = 0; bool gpu_written = false; };
 struct Targets { Texture* color[8]{}; int n = 0; uint32_t width = 0, height = 0; };

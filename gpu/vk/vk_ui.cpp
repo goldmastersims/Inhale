@@ -45,6 +45,7 @@
 #include "vk_world_depth.h"  // (World roots tested against the scene's depth)
 #include "vk_world_layer.h"  // (World roots drawn in the scene: occlude "depth")
 #include "world_depth.h"
+#include "kirby_swkbd.h"   // (inhale: the software keyboard, issue #30)
 
 namespace mkwvk {
 namespace {
@@ -643,6 +644,13 @@ static uint32_t begin_present(bool front) {
 
 void ui_tick() {
     if (!usable()) return;
+    // (inhale) The software keyboard up (issue #30): the window's keys and the pad's buttons are its own (host/kirby_swkbd.c),
+    // so the game's menu is not told this present and opens on none of them; the presses latched meanwhile are dropped
+    if (kirby_swkbd::up()) {
+        keys_taken = false;
+        drop_untaken_keys();
+        return;
+    }
     keys_taken = false;
     // (the keyboard's and the pads' own, only while a window of the game's is in front)
     HWND fg = GetForegroundWindow();

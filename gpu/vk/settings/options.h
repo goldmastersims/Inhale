@@ -46,6 +46,7 @@ struct Options {
                               // (vk_temporal.cpp pre_bloom_wanted; DLAA only). Saved as dlss_pre_bloom
     int anisotropy = 4;   // (longshot) Anisotropic filtering: 0 the game's own (1x or 2x), 1 2x, 2 4x, 3 8x, 4 16x (the
                           // device's limit at most; gpu/vk/vk_draw.cpp aniso_override)
+    int dof = 1;          // (inhale) Depth of field: 1 the game's, 0 its DoF programs left out (gpu/vk/kirby_post.h)
     int fullscreen = 0;   // borderless, at the monitor's size: F11 is the same setting
     int gpu_device = 0;   // graphics card index: 0 Auto, 1..N device 0..N-1 (gpu/vk/vk_main.cpp; RX_VK_DEVICE)
     int prompts = 0;      // the button icons: 0 Auto (the controller), 1 Switch, 2 Xbox, 3 PS4, 4 PS5, 5 Steam Deck (host/prompts.c)
@@ -159,3 +160,5 @@ void startup_fade_to(float f);
 void upscalers_probe_start();
 
 } // namespace mkwvk
+
+#include "settings/kirby_settings.h"   // (inhale: this game's settings and which game runs)

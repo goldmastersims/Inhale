@@ -25,8 +25,7 @@ GAME_TYPES = {
 EN_DASH, EM_DASH = chr(0x2013), chr(0x2014)   # (by number, so that this file has neither)
 DASHES = (EN_DASH.encode("utf-8"), EM_DASH.encode("utf-8"))
 DASH_SKIP_DIRS = ("third_party/", "docs/dev/reference/")
-DASH_ALLOWED = {"gpu/vk/menu_i18n.h", "gpu/vk/vk_menu.cpp",
-                "gpu/vk/framegen_rows.h"}   # (the menu's Frame generation rows, out of vk_menu.cpp since upstream 6b928cb4)
+DASH_ALLOWED = {"gpu/vk/framegen_rows.h"}   # (the Frame generation rows' texts, upstream's)
 
 
 

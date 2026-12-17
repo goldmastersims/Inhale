@@ -6,6 +6,7 @@
 namespace mkwvk {
 
 void renderer_option_set(int id, int value) {
+    if (kirby_option_set(id, value)) return;   // (inhale: which game runs, once, before the first frame)
     if (id == HOS_OPT_RESHADE_SPLIT) {   // (a mod's before/after line over the ReShade preset: gfx.setReShadeSplit)
         reshade::set_split(value < 0 || value > 10000 ? -1.0f : float(value) / 10000.0f);
         return;

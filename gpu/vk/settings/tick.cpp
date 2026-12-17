@@ -2,6 +2,7 @@
 // (record_overlays: UI's frame).
 #include "settings/fog.h"
 #include "settings/internal.h"
+#include "kirby_swkbd.h"   // (inhale: the software keyboard's overlay, issue #30)
 
 namespace mkwvk {
 
@@ -47,7 +48,8 @@ void renderer_tick() {
 /// (longshot) The painter's overlays of one frame, the window's (record_overlays) and a headless shot's (record_overlays_image)
 /// alike: UI's (the mods' HUDs, windows and world labels, the start-up screen, the game's settings page) over the game
 void record_overlays(VkCommandBuffer cmd, uint32_t index, uint32_t w, uint32_t h, int colour_vision) {
-    const bool start = startup_on.load(std::memory_order_acquire);
+    const bool swkbd = kirby_swkbd::up();   // (inhale: the software keyboard, over everything else while the game waits)
+    const bool start = startup_on.load(std::memory_order_acquire) || swkbd;   // (inhale: or the keyboard's frame)
     const bool ui_has = ui_shown();      // ((longshot) UI's frame: something to draw, or textures to take)
     if (!start && !ui_has) {   // (nothing shows: no painter's frame, no render pass)
         ui::idle();
@@ -55,6 +57,7 @@ void record_overlays(VkCommandBuffer cmd, uint32_t index, uint32_t w, uint32_t h
     }
     if (!ui::begin(w, h)) return;
     if (ui_has) ui_draw(ui::frame_list());
+    if (swkbd) kirby_swkbd::draw(ui::frame_list(), w, h);   // (inhale: the software keyboard, over everything)
     ::mkwvk::rec::boundary(::mkwvk::rec::B_DIRECT);   // (the painter records into cmd directly: what this thread recorded through vk_work.h reaches cmd first)
     ui::record(cmd, index, w, h, colour_vision);
 }

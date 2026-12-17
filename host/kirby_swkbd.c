@@ -110,7 +110,7 @@ static int swkbd_frame(const char *text, int len, int caret) {
 }
 
 /* the pad buttons that accept and leave (1 << HOS_PAD_*): the ones the Switch's A and B are bound to, as the Insert menu's
-   confirm and back are (gpu/vk/vk_menu_keys.h confirm_back: one bound to no face button falls back to the bottom one
+   confirm and back are (gpu/vk/vk_ui_keys.h confirm_back: one bound to no face button falls back to the bottom one
    accepting and the right one leaving) */
 static void swkbd_pad_keys(uint32_t *accept, uint32_t *leave) {
     const int a = game_binding(HOS_BIND_PAD, HOS_SW_A, 0), b = game_binding(HOS_BIND_PAD, HOS_SW_B, 0);
@@ -159,7 +159,7 @@ static int swkbd_ask(char *text, int *len, int room) {
         hos_sleep_ns(SWKBD_FRAME_NS);
     }
     /* (a frame more, and more while the key or button that ended it is held, so the game reads no press of it: that frame's
-       present runs vk_menu.cpp's menu_tick, which takes the Insert menu's own record of the key (Windows: host/display.c
+       present runs gpu/vk/vk_ui.cpp's ui_tick, which drops the window's own record of the key (Windows: host/display.c
        notes every key-down for the menu), so an Escape tapped between two frames does not open the menu once it is gone) */
     while (drawn) {
         hos_sleep_ns(SWKBD_FRAME_NS);

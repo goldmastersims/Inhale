@@ -57,13 +57,14 @@ def main():
     assert "if (!opts.dof && kirby_post::is_dof(cp->key, [&] { return program_code_keys(s); })) return;" in after_skip, \
         "vk_draw.cpp: the Depth of field row's skip is not after RX_VK_SKIP_CODE's block"
     # (the row: the kirby mod's, an On/Off toggle in the Detail section, On by default, in the renderer's snapshot
-    # (gpu/vk/menu/kirby_settings.cpp), and On before the first one (vk_menu.h); held back with the mod on another build)
+    # (gpu/vk/settings/kirby_settings.cpp), and On before the first one (settings/options.h); held back with the mod on
+    # another build)
     rows = tomllib.loads((ROOT / "game/mods/kirby/mod.toml").read_text(encoding="utf-8"))["settings"]
     (row,) = [r for r in rows if r["id"] == "depth_of_field"]
     assert row["label"] == "Depth of field" and row["type"] == "toggle" and row["default"] is True, row
     assert row["place"]["section"] == "detail" and "renderer" in row["abi"] and "restart" not in row, row
-    assert "opts.dof = now.depth_of_field;" in (ROOT / "gpu/vk/menu/kirby_settings.cpp").read_text(encoding="utf-8")
-    assert "int dof = 1;" in (ROOT / "gpu/vk/vk_menu.h").read_text(encoding="utf-8")
+    assert "opts.dof = now.depth_of_field;" in (ROOT / "gpu/vk/settings/kirby_settings.cpp").read_text(encoding="utf-8")
+    assert "int dof = 1;" in (ROOT / "gpu/vk/settings/options.h").read_text(encoding="utf-8")
     assert (ROOT / "game/mods/kirby/sites.toml").is_file(), "the kirby mod has no sites: its rows show on another build"
 
     with tempfile.TemporaryDirectory() as tmp:

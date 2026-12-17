@@ -29,7 +29,8 @@ Keep speed under 20 FPS, the same way on the step's ceiling:
 And the source around it: the present calls it; the rows are the kirby mod's settings (game/mods/kirby/mod.toml), held
 back on another build with the mod, applied in play, each locked while its variable is set, both in the host's snapshot
 (game/settings_abi.h) and the Frame rate in the renderer's, read there from the snapshot; and the FPS counter's target
-(gpu/vk/vk_menu.cpp fps_cap_now, cut and compiled) is 30 with the row or the variable at 30.
+(gpu/vk/vk_stats.cpp fps_cap_now over gpu/vk/settings/kirby_settings.cpp kirby_fps_cap, cut and compiled) is 30 with
+the row or the variable at 30.
 
     python -I tests/test_kirby_fps.py --cxx clang++
 """
@@ -356,7 +357,8 @@ int main(int argc, char **argv) {
 }
 '''
 
-# (fps_cap_now as vk_menu.cpp has it, over the real fps_stats.h: argv[1] the row, the variable from the environment)
+# (fps_cap_now as vk_stats.cpp has it, and kirby_fps_cap as kirby_settings.cpp has it, over the real fps_stats.h: argv[1]
+# the row, the variable from the environment)
 MENU_FIXTURE = r'''
 #include <algorithm>
 #include <cstdio>
@@ -407,10 +409,12 @@ def check_source():
     assert row["type"] == "toggle" and row["default"] is False and "restart" not in row and row["presetExempt"], row
     assert [w["when"] for w in row["lockedWhen"]] == ["env.HOS_KIRBY_KEEP_SPEED"] and "Applies at once." in row["help"], row
     assert "host" in row["abi"], row
-    menu = (ROOT / "gpu/vk/vk_menu.cpp").read_text(encoding="utf-8")
-    assert "settings_now().kirby_frame_rate" in block(menu, "int fps_cap_now() {"), \
-        "fps_cap_now no longer reads the Frame rate row from the game's snapshot"
-    return fps, menu
+    kirby = (ROOT / "gpu/vk/settings/kirby_settings.cpp").read_text(encoding="utf-8")
+    stats = (ROOT / "gpu/vk/vk_stats.cpp").read_text(encoding="utf-8")
+    assert "settings_now().kirby_frame_rate" in block(kirby, "int kirby_fps_cap() {"), \
+        "kirby_fps_cap no longer reads the Frame rate row from the game's snapshot"
+    assert "kirby_fps_cap()" in block(stats, "int fps_cap_now() {"), "fps_cap_now no longer asks kirby_fps_cap"
+    return fps, block(kirby, "int kirby_fps_cap() {") + "\n" + block(stats, "int fps_cap_now() {")
 
 
 def main():
@@ -451,7 +455,7 @@ def main():
             assert out.returncode == 0 and out.stdout.rstrip().endswith("ok"), (value, out.stdout, out.stderr)
         # (the FPS counter's target: 30 with the row or the variable at 30, the variable's 60 over the row's 30)
         test = Path(tmp) / "menu.cpp"
-        test.write_text(MENU_FIXTURE.replace("/* SOURCE */", block(menu, "int fps_cap_now() {")), encoding="utf-8")
+        test.write_text(MENU_FIXTURE.replace("/* SOURCE */", menu), encoding="utf-8")
         exe = Path(tmp) / "menu"
         subprocess.run([args.cxx, "-std=c++20", "-Wall", "-Werror", "-I", str(ROOT), str(test), "-o", str(exe)], check=True)
         for value, row, cap in [(None, 0, 60), (None, 1, 30), ("30", 0, 30), ("60", 1, 60), ("40", 1, 30), ("40", 0, 60)]:

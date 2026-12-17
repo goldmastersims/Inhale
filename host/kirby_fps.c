@@ -11,7 +11,7 @@
    game is in slow motion. With +0x34 at 6.0 a frame of up to six vsyncs gets its step, and the game keeps its speed
    down to 10 frames a second, with steps the game's makers did not allow: so it is a choice, off unless made.
 
-   The Graphics tab's Frame rate row (gpu/vk/menu/kirby_env_rows.cpp) chooses 60 or 30, in play; HOS_KIRBY_FPS=30 or 60
+   The Graphics tab's Frame rate row (game/mods/kirby/mod.toml kirby_frame_rate) chooses 60 or 30, in play; HOS_KIRBY_FPS=30 or 60
    stands over it. Its Keep speed under 20 FPS row chooses the ceiling of 6.0, in play; HOS_KIRBY_KEEP_SPEED=1 or 0
    stands over it. HOS_FPS_LOG=1 logs the presents and the game's speed every 300 presents. */
 #include "hos.h"
