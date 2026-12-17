@@ -1510,7 +1510,8 @@ impl Settings {
                 }
                 // (`key`: the mod's own setting; `system/<mod>:key`: another system mod's; shown while it is on, or
                 // while its value is one of `shownIn`'s)
-                let shown = d.shown_if.as_deref().is_none_or(|other| {
+                let shown = !crate::kirby::row_hidden(id, &d.key) // (inhale) upstream's game's rows, on this fork's game
+                    && d.shown_if.as_deref().is_none_or(|other| {
                     let (owner, key) = other.split_once(':').unwrap_or((id.as_str(), other));
                     self.native_get_any(storage, owner, key)
                         .map(|v| match d.native.shown_in.as_slice() {

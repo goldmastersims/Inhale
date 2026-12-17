@@ -33,6 +33,8 @@ pub mod game_languages;
 pub mod journal;
 pub mod json;
 #[cfg(feature = "runtime")]
+pub mod kirby; // (inhale) upstream's game's mods and rows on this fork's game
+#[cfg(feature = "runtime")]
 pub mod loader;
 /// The loader's list and trust file alone, without the runtime: the builder's `trust` op keeps a confined game's
 /// narrowing of `trust.json` with the game's own rules (build_driver::game_ops).

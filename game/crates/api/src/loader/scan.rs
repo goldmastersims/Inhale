@@ -132,6 +132,9 @@ impl Loader {
             row.required = s.entry.required;
             systems.push(row);
         }
+        for r in &mut systems {
+            r.held = r.held.take().or_else(|| crate::kirby::held_here(&r.id)); // (inhale) upstream's game's mods
+        }
         self.pending_systems = systems;
     }
 }

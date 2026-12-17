@@ -142,9 +142,11 @@ graphics card's memory: the game's size on 4 and 6 GB, High on 8 GB, Highest on 
 shadows' edges, so the gain is small: edges a little tighter. On an RX 7900 XTX at 3840 x 2160, Highest costs about
 0.5 ms of GPU time a frame over the game's size. The handheld profile keeps the game's own size.
 
-For now the menu also shows some rows made for Longshot's game, which change nothing in this one: the microphone rows,
-Sprint, Field of view, Text speed and size, Camera speed, Skip title, Damage taken, the cheats, Grass distance and the
-controller speaker's rows among them (up to v0.8 they were hidden). Walk mode and Walk speed work as before.
+The menu hides the rows made for Longshot's game, which would change nothing in this one (the microphone rows, Sprint,
+Camera speed, the Debug tab's cheats, the ocarina's notes, Render resolution, the Upscaler, the Game frame rate cap,
+among others), as v0.8 did. Longshot's built-in mods for its game alone (Field of view, Damage taken, Skip title,
+Grass, Area names, the controller speaker's sounds) are listed in the Mods tab as not available for your game version.
+Walk mode and Walk speed work as before.
 
 **Local co-op.** Every controller plays as the first player unless **Controls, One controller per player** is on. With
 it on, each controller is a player of its own, in the order the controllers were connected, and the game's Play Co-op
