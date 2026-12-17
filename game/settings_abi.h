@@ -3,7 +3,7 @@
 #pragma once
 #include <stdint.h>
 
-#define LS_SETTINGS_LAYOUT 0x573f38cffb3b61bbull   /* the fields' hash: a snapshot of another is refused */
+#define LS_SETTINGS_LAYOUT 0xcc7c999aa431d85aull   /* the fields' hash: a snapshot of another is refused */
 #define LS_SETTINGS_ID_BYTES 512
 
 /* The game's settings a native side reads, as the game holds them now: the renderer gets one at its start and at

@@ -3863,7 +3863,7 @@ PipeEntry* graphics_pipeline(const Program& p, const NvnState& s, const Targets&
     use_counters.pipes_new++, census.play_pipes_new++;
     // (new to the notes and one the preparation predicted: only the prediction put it in a cache. Counted once made, by how)
     // (a lit variant's pipelines are not in the state lists: the lists are the game's own, vk_rt_lit.cpp)
-    const bool fresh = (own_key || p.rt_gi || p.rt_refl) ? false : pipeline_note(key, p, s, at, topo, color_types);   // (inhale: own_key, an own key holds an address)
+    const bool fresh = !own_key && ((p.rt_gi || p.rt_refl) ? false : pipeline_note(key, p, s, at, topo, color_types));   // (inhale: an own key holds an address)
     const bool predicted = fresh && predicted_key(key);
     static const bool sync = env_on("RX_VK_SYNC_PIPELINES");
     if (sync) {
