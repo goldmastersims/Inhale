@@ -48,6 +48,7 @@ struct Texture {
     VkSparseImageMemoryRequirements sparse_req{};
     uint32_t sparse_type = 0;
     VkDeviceSize sparse_align = 0;
+    uint64_t sparse_tl = 0;   // (the binds' timeline value its latest bind signals: its memory is not freed before it)
     VkSampleCountFlagBits samples = VK_SAMPLE_COUNT_1_BIT;
     bool cube = false;        // CUBE_COMPATIBLE
     bool astc = false;        // ASTC blocks decoded into RGBA8 (block_w x block_h)
@@ -207,6 +208,13 @@ void copy_block_attachment(VkCommandBuffer cmd, const Texture& tex, VkImage bloc
                            bool to_attachment);
 VkImageView texture_view(Texture* tex, const nvn_tex* t, const nvn_view* v, VkImageViewType view_type, ViewUse use,
                          VkFormat* format_out = nullptr, VkFormat force_format = VK_FORMAT_UNDEFINED);
+/// (longshot) Whether texture_view's sampled view of (t, v) over tex moves red, green or blue: the components it really
+/// uses (the texture's or the view's swizzle, and the renderer's own changes, RX_VK_9E5_SWAP's too)
+bool texture_sampled_moves_rgb(const Texture* tex, const nvn_tex* t, const nvn_view* v);
+/// (longshot) A 2D view of level 0, layer 0, in `format` (another of the image's class: the image MUTABLE_FORMAT) for `usage`
+/// alone, with identity components: cached with the texture and destroyed with it; a failed allocation is retried on a
+/// later frame (vk_effects.cpp: the RGB9E5 input's sampled and R32UI storage views). VK_NULL_HANDLE when none is made
+VkImageView texture_level0_view(Texture* tex, VkFormat format, VkImageUsageFlags usage);
 /// (longshot) The format rules texture_get and texture_view follow (vk_texture.cpp), shared with the pipeline state list
 VkFormat image_format_of(VkFormat vf, bool astc_decoded);
 VkFormat view_format_of(VkFormat image, bool astc_decoded, bool bc, int view_nvn, ViewUse use, VkFormat force_format);
@@ -286,6 +294,11 @@ extern thread_local bool upload_defer_ok;
 /// The barrier a draw pass starts with: vk_texture.cpp, the rule above its definition (full where anything but draw passes came
 /// since the last full barrier on cmd; else every earlier write made visible to the pass's fragment-side stages)
 void pass_start_barrier(VkCommandBuffer cmd);
+/// The game's barrier with fragment ordering only, made on the same rule (RX_VK_GAME_BARRIER_FRAG): true when made so,
+/// false when it must be a full one
+bool game_fragment_barrier(VkCommandBuffer cmd, int32_t bits);
+/// The game's barriers made so, since the start
+int64_t game_barriers_relaxed();
 /// Pass starts with the fragment-stage barrier, since the start
 int64_t pass_barriers_relaxed();
 void texture_stats(int64_t* uploads, int64_t* astc_gpu, int64_t* bytes_uploaded);

@@ -62,7 +62,13 @@ const JS_MEMBERS: &[(&str, &[(&str, &str)])] = &[
     // (useGame reads its selector again at each update of inhale/game, which needs state.read)
     (
         "inhale/ui",
-        &[("hideGameHud", "camera.write"), ("notify", "ui.hud"), ("project", "state.read"), ("useGame", "state.read")],
+        &[
+            ("hideGameHud", "camera.write"),
+            ("notify", "ui.hud"),
+            ("project", "state.read"),
+            ("showActionPrompt", "ui.hud"),
+            ("useGame", "state.read"),
+        ],
     ),
     ("inhale/net", &[("connect", "net"), ("fetch", "net")]),
 ];

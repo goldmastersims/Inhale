@@ -24,12 +24,11 @@ use host_sys::settings_link::{LsStartupView, c_text};
 pub const ID: &str = "engine:startup";
 /// Its UI serial: the mods' have `SERIAL_BIT` and count up from 1; this is far past any of theirs.
 pub const SERIAL: u32 = api::services::ui::SERIAL_BIT | 0x7fff_ff00;
-/// The logo's image id (an image's id is never used again in a run: the mods' count up from 1).
+/// The logo's reserved image id (the mods' count up from 1).
 const LOGO_ID: u32 = 0x7fff_ff00; // (below MKW_UI_PAGE_BIT: an id with it names a glyph page)
-/// The logo's `src`.
-const LOGO_SRC: &str = "inhale.png";
-/// The logo's PNG (`assets/inhale.png`).
-pub(crate) const LOGO_PNG: &[u8] = include_bytes!("../../../../../assets/inhale.png");
+/// The Hero mark's `src` and PNG.
+const LOGO_SRC: &str = "inhale-hero.png";
+const LOGO_PNG: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/inhale-hero.png"));
 
 /// What a build of the screen shows, as compared between presents.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -120,7 +119,7 @@ const HINT: u32 = 22;
 const FADE: u32 = 23;
 
 /// The bar's inside: its width and height.
-const WELL_SIZE: (f64, f64) = (687.0, 24.0);
+const WELL_SIZE: (f64, f64) = (560.0, 18.0);
 
 /// A line's place: `height` high, `top` below what is above it, what does not fit in it cut off.
 fn slot(top: u32, height: u32) -> String {
@@ -135,37 +134,39 @@ fn fixed_styles() -> [(u32, String); 18] {
     // (a text over the whole of the bar's inside, the same box on the empty part and on the filled one)
     let over = |color: &str| {
         format!(
-            r#""position":"absolute","inset":{{"left":0,"top":0}},"size":{{"width":{w},"height":{h}}},"textAlign":"center","fontSize":17,"fontWeight":"bold","lineHeight":1.4,"color":"{color}""#
+            r#""position":"absolute","inset":{{"left":0,"top":0}},"size":{{"width":{w},"height":{h}}},"textAlign":"center","fontSize":14,"fontWeight":"bold","lineHeight":1.3,"color":"{color}""#
         )
     };
-    let line = r#""position":"absolute","inset":{"left":0,"top":0},"size":{"width":"100%","height":"100%"},"textWrapMode":"noWrap","fontSize":20,"color":"$ink","opacity":0.8"#;
     [
         (
             ROOT,
-            r#"{"size":{"width":"100%","height":"100%"},"flexDirection":"column","alignItems":"center","justifyContent":"center","padding":{"top":40},"background":"$backdrop","radialGradient":{"y":0.42,"radius":960,"color":"$backdropGlow"}}"#.to_owned(),
+            r#"{"size":{"width":"100%","height":"100%"},"flexDirection":"column","alignItems":"center","justifyContent":"center","padding":{"top":150},"fontVariantNumeric":"tabular","background":"$backdrop","radialGradient":{"y":0.47,"radius":960,"color":"$backdropGlow"}}"#.to_owned(),
         ),
         (LOGO, r#"{"size":{"width":168,"height":168},"flexShrink":0}"#.to_owned()),
         (WORDMARK_SLOT, slot(20, 68)),
-        // (the padding: the letter spacing after the last letter, so the letters are in the middle)
         (
             WORDMARK,
-            r#"{"padding":{"left":9},"textAlign":"center","fontSize":54,"fontWeight":"bold","letterSpacing":9,"color":"$wordmark"}"#.to_owned(),
+            r#"{"textAlign":"center","font":"display","fontSize":60,"fontWeight":900,"lineHeight":1.13,"letterSpacing":-0.9,"color":"$wordmark"}"#.to_owned(),
         ),
         (VERSION_SLOT, slot(4, 26)),
         (VERSION, r#"{"textAlign":"center","fontSize":19,"color":"$muted"}"#.to_owned()),
         (RUN_SLOT, slot(0, 22)),
         (RUN_NAME, r#"{"textAlign":"center","fontSize":16,"color":"$muted","opacity":0.75}"#.to_owned()),
-        (STEP_SLOT, slot(44, 24)),
+        (STEP_SLOT, slot(24, 24)),
         (STEP, r#"{"textAlign":"center","fontSize":18,"letterSpacing":1,"color":"$accent"}"#.to_owned()),
-        (TITLE_SLOT, slot(2, 42)),
-        (TITLE, r#"{"textAlign":"center","fontSize":31,"fontWeight":"bold","color":"$inkBright"}"#.to_owned()),
+        (TITLE_SLOT, slot(2, 38)),
+        (TITLE, r#"{"textAlign":"center","fontSize":27,"fontWeight":"bold","color":"$inkBright"}"#.to_owned()),
         (
             WELL,
             format!(r#"{{"size":{{"width":{w},"height":{h}}},"flexShrink":0,"overflow":"hidden","borderRadius":"$radius.pill"}}"#),
         ),
         (PCT, format!("{{{}}}", over("$ink"))),
-        (UNDER, r#"{"margin":{"top":14},"size":{"width":687,"height":28},"flexShrink":0,"overflow":"hidden"}"#.to_owned()),
-        (RIGHT, format!(r#"{{{line},"textAlign":"right"}}"#)),
+        (UNDER, r#"{"margin":{"top":14},"size":{"width":560,"height":64},"flexShrink":0,"overflow":"hidden"}"#.to_owned()),
+        // (the time left on a line of its own under the step's, both in the middle)
+        (
+            RIGHT,
+            r#"{"position":"absolute","inset":{"left":0,"top":36},"size":{"width":"100%","height":28},"textWrapMode":"noWrap","fontSize":20,"color":"$ink","opacity":0.8,"textAlign":"center"}"#.to_owned(),
+        ),
         (HINT_SLOT, slot(14, 56)),
         (HINT, r#"{"padding":{"left":50,"right":50},"textAlign":"center","fontSize":19,"color":"$muted"}"#.to_owned()),
     ]
@@ -179,14 +180,12 @@ fn changing_styles(s: &Shown) -> [(u32, String); 5] {
     // (the fill is the whole inside, moved left out of the well by what is not done yet: a move is not rounded to whole
     // pixels, as a width is. Its percentage is moved back, so it stands where the empty part's does)
     let away = w * (1.0 - f64::from(s.bar.max(0)) / f64::from(BAR_STEPS));
-    let line = r#""position":"absolute","inset":{"left":0,"top":0},"size":{"width":"100%","height":"100%"},"textWrapMode":"noWrap","fontSize":20,"color":"$ink","opacity":0.8"#;
-    // (alone, a line stands in the middle; beside the time left or under the bar, at the left)
-    let align = if bar || !s.texts[6].is_empty() { "left" } else { "center" };
+    let line = r#""position":"absolute","inset":{"left":0,"top":0},"size":{"width":"100%","height":28},"textWrapMode":"noWrap","fontSize":20,"color":"$ink","opacity":0.8"#;
     [
         (
             BAR,
             format!(
-                r#"{{"margin":{{"top":18}},"size":{{"width":697,"height":34}},"flexShrink":0,"padding":4,"border":1,"borderColor":"$border","borderRadius":"$radius.pill","background":"$surfaceSunken","opacity":{}}}"#,
+                r#"{{"margin":{{"top":18}},"size":{{"width":570,"height":28}},"flexShrink":0,"padding":4,"border":1,"borderColor":"$border","borderRadius":"$radius.pill","background":"$surfaceSunken","opacity":{}}}"#,
                 u8::from(bar)
             ),
         ),
@@ -200,10 +199,10 @@ fn changing_styles(s: &Shown) -> [(u32, String); 5] {
         (
             PCT_FILLED,
             format!(
-                r#"{{"position":"absolute","inset":{{"left":0,"top":0}},"size":{{"width":{w},"height":{h}}},"textAlign":"center","fontSize":17,"fontWeight":"bold","lineHeight":1.4,"color":"$accentInk","translate":{{"x":{away:.3}}}}}"#
+                r#"{{"position":"absolute","inset":{{"left":0,"top":0}},"size":{{"width":{w},"height":{h}}},"textAlign":"center","fontSize":14,"fontWeight":"bold","lineHeight":1.3,"color":"$accentInk","translate":{{"x":{away:.3}}}}}"#
             ),
         ),
-        (LEFT, format!(r#"{{{line},"textAlign":"{align}"}}"#)),
+        (LEFT, format!(r#"{{{line},"textAlign":"center"}}"#)),
         (
             FADE,
             format!(
@@ -255,7 +254,7 @@ pub fn build(s: &Shown) -> (String, u32) {
     let root = t.boxed(0, ROOT);
     t.node(root, "Image", LOGO, &format!(",\"src\":{},\"fit\":\"contain\"", js(LOGO_SRC)));
     for (place, style, line) in [
-        (WORDMARK_SLOT, WORDMARK, "INHALE"),
+        (WORDMARK_SLOT, WORDMARK, "Inhale"),
         (VERSION_SLOT, VERSION, version),
         (RUN_SLOT, RUN_NAME, run_name),
         (STEP_SLOT, STEP, said(step)),
@@ -326,7 +325,9 @@ impl Startup {
             self.shown = None;
             self.motion = None;
             self.shadow = Shadow::default();
-            self.logo_sent = false;
+            if std::mem::take(&mut self.logo_sent) {
+                send(Msg::ImageGone { mod_serial: SERIAL, src: Arc::from(LOGO_SRC) });
+            }
             send(Msg::Gone(SERIAL));
             return;
         };
@@ -397,7 +398,8 @@ mod tests {
         assert_eq!(sent.len(), 1);
         sent.clear();
         st.tick_at(None, at(4), &mut |m| sent.push(m));
-        assert!(matches!(sent[..], [Msg::Gone(SERIAL)]));
+        assert!(matches!(&sent[..], [Msg::ImageGone { mod_serial: SERIAL, src }, Msg::Gone(SERIAL)]
+            if src.as_ref() == LOGO_SRC));
     }
 
     #[test]

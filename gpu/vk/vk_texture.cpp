@@ -343,6 +343,7 @@ struct Pooled {
     uint32_t memory_type = UINT32_MAX;
     bool dedicated = true;
     bool classed = false;   // (an allocation of a size class: in by_class)
+    uint64_t ring = UINT64_MAX;   // (the recorder's ring when it came in: pool_take_memory's destroys wait unless past it, Retired)
 };
 std::mutex pool_mu;
 // Global insertion order makes the oldest eligible victim available in constant time.
@@ -522,6 +523,7 @@ void pool_put(Dead& d) {
     pool_by_age.push_back({d.image, d.allocation, std::move(d.view_map), d.bytes, frame_no, d.pool_key, fit.bytes, fit.offset,
                            fit.memory_type, fit.dedicated});
     const auto node = std::prev(pool_by_age.end());
+    node->ring = rec::ring_mark();   // (every packet that names it was written before: rec::Retired)
     target_pool[d.pool_key].push_back(node);
     taken_by_size.erase(d.pool_key);   // (an image of its shape is back: a later miss of it is the pool's idle rule's, not a take's)
     if (!fit.dedicated && fit.bytes == target_pool::class_bytes(fit.bytes, target_block_bytes())) {
@@ -602,9 +604,12 @@ bool pool_take_memory(ImageNeed& need, VkImage& image, VmaAllocation& allocation
         st_miss[(int)Miss::not_bound]++;
         return false;
     }
-    for (auto& kv : best->views)
-        if (kv.second) vkDestroyImageView(dev.device, kv.second, nullptr);
-    vkDestroyImage(dev.device, best->image, nullptr);
+    {
+        rec::Retired retired(best->ring);   // (the recorder past what named them when it was pooled: no wait for it)
+        for (auto& kv : best->views)
+            if (kv.second) vkDestroyImageView(dev.device, kv.second, nullptr);
+        vkDestroyImage(dev.device, best->image, nullptr);
+    }
     auto bucket = target_pool.find(best->key);
     if (bucket != target_pool.end()) {
         auto& q = bucket->second;
@@ -2292,6 +2297,13 @@ bool unswizzle_ready() {
     return true;
 }
 }  // namespace
+VkImageView texture_level0_view(Texture* tex, VkFormat format, VkImageUsageFlags usage) {
+    if (!tex || !tex->image || !usage || format == VK_FORMAT_UNDEFINED) return VK_NULL_HANDLE;
+    const uint64_t key = mix(mix(0xF0E5u, (uint64_t)format), usage);
+    return cached_image_view(tex, key, [&](VkResult* result) {
+        return make_view(tex, VK_IMAGE_VIEW_TYPE_2D, format, VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1, {}, usage, result);
+    });
+}
 /// (longshot) The texture pipelines made before the game (precompile_run, vk_draw.cpp), not inside the frame of the first texture
 /// that needs one (texture_compute_pipeline above). Each is made once whoever asks first; before the game nothing else asks
 void texture_pipelines_warm() {
@@ -4317,6 +4329,9 @@ void destroy_later(Texture& tex, uint64_t completed) {
             if (kv.second) d.views.push_back(kv.second);
     }
     d.memory = tex.sparse_chunks;
+    // (a bind is waited for by the submissions after it, not by the CPU: one made after the texture's last submission, and
+    // before any other, may still be on the queue. At once when the GPU has passed it, as nearly always)
+    if (!d.memory.empty()) memory_sparse_done(tex.sparse_tl);
     if (d.pool_key && d.value <= completed) pool_put(d);
     else dead_pooled_n.fetch_add(d.pool_key ? 1 : 0, std::memory_order_relaxed), dead.push_back(std::move(d));
     for (const auto& attachment : tex.block_attachments)
@@ -4952,7 +4967,9 @@ void full_barrier(VkCommandBuffer cmd, const char* why) {
 
 namespace {
 std::atomic<int64_t> st_pass_relaxed{0};
+std::atomic<int64_t> st_game_frag{0};
 } // namespace
+int64_t game_barriers_relaxed() { return st_game_frag.load(std::memory_order_relaxed); }
 int64_t pass_barriers_relaxed() { return st_pass_relaxed.load(std::memory_order_relaxed); }
 // (longshot) The barrier a draw pass starts with. Full (ALL_COMMANDS to ALL_COMMANDS) where anything but draw passes was
 // recorded on cmd since this thread's last full barrier (vk_work.h note_other_work: a dispatch, a copy, a fill, a blit, a
@@ -4964,6 +4981,42 @@ int64_t pass_barriers_relaxed() { return st_pass_relaxed.load(std::memory_order_
 // what an earlier pass's fragments wrote in the same stretch has a barrier of the game's between (NOP_BARRIER: full). Left out
 // entirely where nothing was recorded since the last full barrier on cmd (full_barrier's dedupe). RX_VK_PASS_BARRIER=full:
 // always the full barrier (a test)
+thread_local VkCommandBuffer last_frag_cmd = VK_NULL_HANDLE;   // (game_fragment_barrier's last, and the work count then)
+thread_local uint64_t last_frag_epoch = 0;
+void pass_start_barrier(VkCommandBuffer cmd);
+// (longshot, RX_VK_GAME_BARRIER_FRAG=0: off) The game's nvnCommandBufferBarrier with fragment ordering only (ORDER_FRAGMENTS or
+// ORDER_FRAGMENTS_TILED, and texture, descriptor or ZCULL invalidates: no ORDER_PRIMITIVES, ORDER_INDIRECT_DATA or
+// INVALIDATE_SHADER) asks that later fragments wait for earlier ones, not later geometry: on the pass-start barrier's rule
+// (above), every earlier write is made visible to the fragment-side stages and to transfers, and the next pass's vertex, task
+// and mesh stages overlap the pass before. Full where anything but draw passes came since the last full barrier on cmd, as
+// there; a dispatch after it still waits for everything (vk_draw.cpp: work_since_barrier). True when it was relaxed. Market,
+// RTX 3090: ~70 of the ~145 game barriers a frame; +2.1 % fps at 4K, +0.9 % at 720p, 1 % lows +2.3 %.
+bool game_fragment_barrier(VkCommandBuffer cmd, int32_t bits) {
+    static const bool on = [] {   // (on unless RX_VK_GAME_BARRIER_FRAG=0)
+        const char* e = getenv("RX_VK_GAME_BARRIER_FRAG");
+        return !e || atoi(e) != 0;
+    }();
+    constexpr int32_t kFrag = 0x2 | 0x4, kAllowed = kFrag | 0x10 | 0x40 | 0x80;
+    if (!on || !(bits & kFrag) || (bits & ~kAllowed)) return false;
+    // (the pass-start barrier's rule, below: full after other work, on another command buffer, or with nothing since)
+    if (cmd != last_barrier_cmd || other_work_since_barrier || work_epoch == last_barrier_epoch) return false;
+    if (cmd == last_frag_cmd && work_epoch == last_frag_epoch) return true;   // (nothing recorded since the last one)
+    GprofSpan gp(cmd, "barrier (the game's, fragments)");
+    VkMemoryBarrier2 b{VK_STRUCTURE_TYPE_MEMORY_BARRIER_2};
+    b.srcStageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT;   // (every earlier write, as the pass start's)
+    b.srcAccessMask = VK_ACCESS_2_MEMORY_WRITE_BIT;
+    b.dstStageMask = VK_PIPELINE_STAGE_2_ALL_TRANSFER_BIT | VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT |
+                     VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT |
+                     VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT;
+    b.dstAccessMask = VK_ACCESS_2_MEMORY_READ_BIT | VK_ACCESS_2_MEMORY_WRITE_BIT;
+    VkDependencyInfo d{VK_STRUCTURE_TYPE_DEPENDENCY_INFO};
+    d.memoryBarrierCount = 1;
+    d.pMemoryBarriers = &b;
+    vkCmdPipelineBarrier2(cmd, &d);
+    last_frag_cmd = cmd, last_frag_epoch = work_epoch;
+    st_game_frag.fetch_add(1, std::memory_order_relaxed);
+    return true;
+}
 void pass_start_barrier(VkCommandBuffer cmd) {
     static const bool always_full = [] {
         const char* e = getenv("RX_VK_PASS_BARRIER");
@@ -4975,6 +5028,7 @@ void pass_start_barrier(VkCommandBuffer cmd) {
         full_barrier(cmd, "barrier (pass start)");
         return;
     }
+    if (cmd == last_frag_cmd && work_epoch == last_frag_epoch) return;   // (the game's fragment barrier just before: the same order)
     st_pass_relaxed.fetch_add(1, std::memory_order_relaxed);
     GprofSpan gp(cmd, "barrier (pass start, fragments)");
     VkMemoryBarrier2 b{VK_STRUCTURE_TYPE_MEMORY_BARRIER_2};
@@ -5796,6 +5850,49 @@ Texture* texture_touch(Texture* tex, bool for_sampling) {
 }
 #undef gpu_owned_since
 
+namespace {
+/// A sampled view's swizzle, NVN's components (texture_view's, and texture_sampled_moves_rgb's): the texture's or the view's
+/// own, alpha read as one for the X formats, then into pack_sw (a texture pack's plain RGBA image takes these), then the
+/// BC5 decode's, RGB5's and the RX_VK_9E5_SWAP diagnosis's changes into sw. nf: the view's NVN format
+void sampled_swizzle(const Texture& tex, int nf, const nvn_tex* t, const nvn_view* v, unsigned (&sw)[4], unsigned (&pack_sw)[4]) {
+    const nvn_texdesc& d = t->d;
+    sw[0] = d.swizzle_r, sw[1] = d.swizzle_g, sw[2] = d.swizzle_b, sw[3] = d.swizzle_a;
+    if (v && v->set_swizzle)
+        for (int i = 0; i < 4; i++) sw[i] = v->swz[i];
+    // (X formats read alpha as one)
+    switch (nf) {
+    case NVN_FORMAT_RGBX8: case NVN_FORMAT_RGBX8SN: case NVN_FORMAT_RGBX8UI: case NVN_FORMAT_RGBX8I:
+    case NVN_FORMAT_RGBX16F: case NVN_FORMAT_RGBX16: case NVN_FORMAT_RGBX16SN: case NVN_FORMAT_RGBX16UI:
+    case NVN_FORMAT_RGBX16I: case NVN_FORMAT_RGBX32F: case NVN_FORMAT_RGBX32UI: case NVN_FORMAT_RGBX32I:
+    case NVN_FORMAT_RGBX8_SRGB: case NVN_FORMAT_BGRX8: case NVN_FORMAT_BGRX8_SRGB: case NVN_FORMAT_BGR5:
+    case NVN_FORMAT_RGB5:
+        for (unsigned& s : sw)
+            if (s == NVN_TEXTURE_SWIZZLE_A) s = NVN_TEXTURE_SWIZZLE_ONE;
+        break;
+    default: break;
+    }
+    std::memcpy(pack_sw, sw, sizeof pack_sw);
+    if (is_bc5(tex))   // (RX_VK_ASTC_BC5: the gray in red, the alpha in green)
+        for (unsigned& s : sw)
+            s = s == NVN_TEXTURE_SWIZZLE_G || s == NVN_TEXTURE_SWIZZLE_B ? NVN_TEXTURE_SWIZZLE_R
+              : s == NVN_TEXTURE_SWIZZLE_A                               ? NVN_TEXTURE_SWIZZLE_G
+                                                                         : s;
+    // (RGB5A1 and RGB5 have R in the low bits, their A1R5G5B5 image B; A1B5G5R5 with VK_KHR_maintenance5 needs no swap)
+    if ((nf == NVN_FORMAT_RGB5A1 || nf == NVN_FORMAT_RGB5) && !dev.maintenance5)
+        for (unsigned& s : sw)
+            s = s == NVN_TEXTURE_SWIZZLE_R ? NVN_TEXTURE_SWIZZLE_B : s == NVN_TEXTURE_SWIZZLE_B ? NVN_TEXTURE_SWIZZLE_R : s;
+    static const bool swap_9e5 = env_on("RX_VK_9E5_SWAP");   // (longshot, diagnosis: R and B swapped)
+    if (swap_9e5 && nf == NVN_FORMAT_RGB9E5F) std::swap(sw[0], sw[2]);
+}
+}  // namespace
+
+bool texture_sampled_moves_rgb(const Texture* tex, const nvn_tex* t, const nvn_view* v) {
+    if (!tex || !t) return false;
+    unsigned sw[4], pack_sw[4];
+    sampled_swizzle(*tex, view_nvn_format(t, v), t, v, sw, pack_sw);
+    return sw[0] != NVN_TEXTURE_SWIZZLE_R || sw[1] != NVN_TEXTURE_SWIZZLE_G || sw[2] != NVN_TEXTURE_SWIZZLE_B;
+}
+
 VkImageView texture_view(Texture* tex, const nvn_tex* t, const nvn_view* v, VkImageViewType type, ViewUse use,
                          VkFormat* format_out, VkFormat force_format) {
     if (!tex) return VK_NULL_HANDLE;
@@ -5871,34 +5968,8 @@ VkImageView texture_view(Texture* tex, const nvn_tex* t, const nvn_view* v, VkIm
     VkComponentMapping cm{};
     if (use == ViewUse::Sample) {
         const nvn_texdesc& d = t->d;
-        unsigned sw[4] = {d.swizzle_r, d.swizzle_g, d.swizzle_b, d.swizzle_a};
-        if (v && v->set_swizzle)
-            for (int i = 0; i < 4; i++) sw[i] = v->swz[i];
-        // (X formats read alpha as one)
-        switch (nf) {
-        case NVN_FORMAT_RGBX8: case NVN_FORMAT_RGBX8SN: case NVN_FORMAT_RGBX8UI: case NVN_FORMAT_RGBX8I:
-        case NVN_FORMAT_RGBX16F: case NVN_FORMAT_RGBX16: case NVN_FORMAT_RGBX16SN: case NVN_FORMAT_RGBX16UI:
-        case NVN_FORMAT_RGBX16I: case NVN_FORMAT_RGBX32F: case NVN_FORMAT_RGBX32UI: case NVN_FORMAT_RGBX32I:
-        case NVN_FORMAT_RGBX8_SRGB: case NVN_FORMAT_BGRX8: case NVN_FORMAT_BGRX8_SRGB: case NVN_FORMAT_BGR5:
-        case NVN_FORMAT_RGB5:
-            for (unsigned& s : sw)
-                if (s == NVN_TEXTURE_SWIZZLE_A) s = NVN_TEXTURE_SWIZZLE_ONE;
-            break;
-        default: break;
-        }
-        unsigned pack_sw[4];   // (longshot: a texture pack's image is plain RGBA, so its swizzle is this one: pack_view)
-        std::memcpy(pack_sw, sw, sizeof pack_sw);
-        if (is_bc5(*tex))   // (RX_VK_ASTC_BC5: the gray in red, the alpha in green)
-            for (unsigned& s : sw)
-                s = s == NVN_TEXTURE_SWIZZLE_G || s == NVN_TEXTURE_SWIZZLE_B ? NVN_TEXTURE_SWIZZLE_R
-                  : s == NVN_TEXTURE_SWIZZLE_A                               ? NVN_TEXTURE_SWIZZLE_G
-                                                                             : s;
-        // (RGB5A1 and RGB5 have R in the low bits, their A1R5G5B5 image B; A1B5G5R5 with VK_KHR_maintenance5 needs no swap)
-        if ((nf == NVN_FORMAT_RGB5A1 || nf == NVN_FORMAT_RGB5) && !dev.maintenance5)
-            for (unsigned& s : sw)
-                s = s == NVN_TEXTURE_SWIZZLE_R ? NVN_TEXTURE_SWIZZLE_B : s == NVN_TEXTURE_SWIZZLE_B ? NVN_TEXTURE_SWIZZLE_R : s;
-        static const bool swap_9e5 = env_on("RX_VK_9E5_SWAP");   // (longshot, diagnosis: R and B swapped)
-        if (swap_9e5 && nf == NVN_FORMAT_RGB9E5F) std::swap(sw[0], sw[2]);
+        unsigned sw[4], pack_sw[4];   // (pack_sw, inhale: a texture pack's image is plain RGBA, so its swizzle is this one: pack_view)
+        sampled_swizzle(*tex, nf, t, v, sw, pack_sw);
         cm = {component(sw[0]), component(sw[1]), component(sw[2]), component(sw[3])};
         // (longshot) a texture pack's override, for a sampled view of the whole texture (pack_view says when)
         if (tex->pack)
@@ -6213,6 +6284,8 @@ bool readback_submit_wait() {
     {
         std::lock_guard qk(dev.present_mu);   // (one queue: submits and presents take turns)
         queue_flush_locked();
+        VkSemaphoreSubmitInfo sparse_wait;   // (a sparse texture read back: after its binds, as the replay's submissions are)
+        if (memory_sparse_wait(&sparse_wait)) si.waitSemaphoreInfoCount = 1, si.pWaitSemaphoreInfos = &sparse_wait;
         if (vkQueueSubmit2(dev.queue, 1, &si, rb_fence) != VK_SUCCESS) return false;
     }
     const VkResult r = vkWaitForFences(dev.device, 1, &rb_fence, VK_TRUE, 5000000000ull);
@@ -6874,34 +6947,19 @@ bool sparse_flush(Texture* tex) {
     bi.pImageBinds = &ib;
     bi.imageOpaqueBindCount = sparse_opaque.empty() ? 0 : 1;
     bi.pImageOpaqueBinds = &ob;
-    static VkFence fence = VK_NULL_HANDLE;
-    if (!fence) {
-        VkFenceCreateInfo fi{VK_STRUCTURE_TYPE_FENCE_CREATE_INFO};
-        if (vkCreateFence(dev.device, &fi, nullptr, &fence) != VK_SUCCESS) {   // (never a bind waited on through a null fence)
-            fence = VK_NULL_HANDLE;
-            static int logged;   // (retried on the next write: capped like the other sparse messages)
-            if (logged++ < 8) logf("vk: sparse texture %#llx: no fence for its binds", (unsigned long long)tex->gpu);
-            sparse_unqueue(tex);
-            return false;
-        }
-    }
-    VkResult res;
-    {   // (bound before any work that writes the blocks is submitted: waited for here, on the recording thread. And
-        // after the work submitted before is done: a sparse bind is not ordered with command buffers by their
-        // barriers, and one that landed while a pass sampled the image changed what the pass read part-way through
-        // its tiles. Opt-in, RX_VK_SPARSE_IDLE=1: MKW binds hundreds of blocks a race, and the replay's stalls at
-        // each made its other races worse)
-        static const bool no_idle = !env_on("RX_VK_SPARSE_IDLE");
-        static int64_t binds;
-        std::lock_guard qk(dev.present_mu);
-        queue_flush_locked();
-        if (!no_idle) vkQueueWaitIdle(dev.queue);
-        res = vkQueueBindSparse(dev.queue, 1, &bi, fence);
-        if (++binds % 200 == 0) logf("vk: %lld sparse binds", (long long)binds);
-    }
+    // (bound before any work that writes the blocks is submitted: every submission of recordings after this waits for the
+    // binds' timeline on the GPU (memory_sparse_wait), as the sparse mirrors' do. The recording thread waited for each bind
+    // on a fence, which waited for the whole queue: ~3 ms a bind for the mirrors. And after the work submitted before is
+    // done: a sparse bind is not ordered with command buffers by their barriers, and one that landed while a pass sampled
+    // the image changed what the pass read part-way through its tiles. Opt-in, RX_VK_SPARSE_IDLE=1: MKW binds hundreds of
+    // blocks a race, and the replay's stalls at each made its other races worse)
+    static const bool no_idle = !env_on("RX_VK_SPARSE_IDLE");
+    static int64_t binds;
+    uint64_t signaled = 0;
+    const VkResult res = memory_sparse_bind(bi, !no_idle, &signaled);
     if (res == VK_SUCCESS) {
-        vkWaitForFences(dev.device, 1, &fence, VK_TRUE, UINT64_MAX);
-        vkResetFences(dev.device, 1, &fence);
+        tex->sparse_tl = signaled;
+        if (++binds % 200 == 0) logf("vk: %lld sparse binds", (long long)binds);
     } else {
         static int failed;   // (retried on the next write: capped like the other sparse messages)
         if (failed++ < 8) logf("vk: sparse texture %#llx: binding failed (%d)", (unsigned long long)tex->gpu, (int)res);
@@ -8204,7 +8262,7 @@ void texture_frame(uint64_t completed) {
     static const uint64_t line_pct = vram_compact::count_line_pct(integrated);
     const uint64_t count_line = allowed / 100 * line_pct;
     // (longshot) and on an integrated GPU no room in the blocks spares it: vram_compact::room_in_blocks
-    const bool room_in_blocks = vram_compact::room_in_blocks(used, allowed, block_free, integrated);
+    const bool room_in_blocks = vram_compact::room_in_blocks(used, allowed, reusable_block_free(block_free), integrated);
     // (nor while the textures' pool is down to its blocks made at the start, which VMA keeps: what this evicts would leave the
     // count as it is, the same ratchet, past the allowance too: there no eviction can bring the count down)
     if (known && !kept_only && used > count_line && !room_in_blocks) {

@@ -186,6 +186,8 @@ Upscaler switches are in [upscalers](upscalers.md#switches).
 | `HOS_WINDOW_NOACTIVATE=1` | The window opens behind the others without taking focus (Windows) |
 | `INHALE_BUILD_NAME=<text>` | Shown under the version at the menu's top right (F1) and on the start-up screen, so a screenshot says which change it was. `dev.py queue run --desc` sets it for a game run (default: the job's name) |
 | `HOS_AUDIO=0` | Open no sound device (the mixer still runs). `HOS_AUDIO_MUTE=1` opens it and feeds it silence, as every game-test run does: the device's volume is left alone (Windows keeps a program's waveOut volume for its next launches), and `HOS_AUDIO_DUMP` and the log's loudest sample still hold what the game sent |
+| `HOS_AUDIO_NO_EFFECTS=1` | The reverb, delay and biquad filter effects on the mixes are left out (not the I3DL2 reverb or Aux): the dry sound they had before, to compare |
+| `HOS_AUDIO_NO_REVERB=1` | Only the reverbs left out (the I3DL2 reverb and the reverb) |
 | `HOS_CONTROL=<socket>` | Start the [control bridge](control-bridge.md) |
 | `HOS_ENV_FILE=<path>` | A test's own switches file (its settings: its own profile's `settings/settings.ini`) |
 | `INHALE_SET=<mod id>:<key>=<value>[,...]` | Any mod's settings for this run, never written: `system/skip-title:skip_opening=1` skips the new-game opening, `system/cheats:debug_tools=1` turns Enable cheats on, `system/cheats:heart_protection=1` protects the hearts. `inhale-builder play --set` passes it ([system mods](../../modding/system-mods.md#a-setting-for-one-run-inhale_set)) |
@@ -331,6 +333,7 @@ Each, and the setting it sets:
 | `RX_VK_MIRROR_HEAT_CAP_KB` | `system/memory-settings:mirror_heat_cap_kb` |
 | `RX_VK_MIRROR_HOT_MB` | `system/memory-settings:mirror_hot_mb` |
 | `RX_VK_MIRROR_MB` | `system/memory-settings:mirror_budget_mb` |
+| `RX_VK_MIRROR_SMALL` | `system/memory-settings:mirror_small` |
 | `RX_VK_MIRROR_SMALL_PCT` | `system/memory-settings:mirror_small_pct` |
 | `RX_VK_MMA_STAGE_B` | `system/renderer-settings:mma_stage_b` |
 | `RX_VK_MMA_UNROLL` | `system/renderer-settings:mma_unroll` |
@@ -482,7 +485,7 @@ the vibration's stream (`hos_pad_speaker_fill`); otherwise the speaker opens its
 | Switch | What it does |
 |---|---|
 | `RX_VK_VALIDATION=1` | The Khronos validation layer |
-| `RX_VK_CHECKPOINTS=1` | A marker before each draw and dispatch (NVIDIA's diagnostic checkpoints; AMD buffer markers where NV's are missing): after a lost device they name the draw. Off by default, since each costs recording time; `ext` enables the NVIDIA extension without the markers |
+| `RX_VK_CHECKPOINTS=1` | A marker before each draw and dispatch (NVIDIA's diagnostic checkpoints; AMD buffer markers where NV's are missing): after a lost device they name the draw, and the ray tracing work: its builds (bottom levels, top level, micromaps), mesh captures and alpha bits, and each pass by name (`rt pass rt gi: rays`). Off by default, since each costs recording time; `ext` enables the NVIDIA extension without the markers |
 | `RX_VK_FAULT_INFO=1` | At a device loss, also query the driver's fault info |
 | `RX_VK_GPU_HANG_SEC=<s>` | GPU work that finishes nothing for this long (30) is a hang that ends the game; `0` only logs |
 | `RX_VK_HANG_DUMP=<file>` | Every thread's stack to the file once no frame was shown for `RX_VK_HANG_SEC` seconds |
@@ -497,7 +500,7 @@ the vibration's stream (`hos_pad_speaker_fill`); otherwise the speaker opens its
 |---|---|
 | `RX_VK_PRECOMPILE=0/1` | The shader preparation before the title (on in release builds, off in development builds) |
 | `RX_VK_NO_PROGRAM_CACHE=1` | Neither read nor write `inhale_programs.bin` and the pipeline notes |
-| `RX_VK_PCACHE_LOAD=0/1` | Never read or save the pipeline cache file (nor AMD FSR 4's own, `cache/inhale_fsr4_pipelines.bin`), or always read it |
+| `RX_VK_PCACHE_LOAD=0/1` | Never read or save the pipeline cache file (nor AMD FSR 4's and Intel XeSS's own, `cache/inhale_fsr4_pipelines.bin` and `cache/inhale_xess_pipelines.bin`), or always read it |
 | `RX_VK_LOAD=create\|start` | Load programs when the game makes them, or every listed one before the title |
 | `RX_VK_PIPE_SKIP=0/1/2` | `1` (default): a draw waits for its translation; a pending pipeline is skipped only for draws that write no memory. `0` always waits for the pipeline too; `2` brings back the old skip of untranslated draws on persistent targets |
 | `RX_VK_QUICK_MS=<ms>\|required` | Temporary unoptimized pipelines while the full one builds: `<ms>` a frame per recording thread, or `required` (default) only for draws that must wait (`0`: none) |
@@ -634,6 +637,7 @@ They were the switches `RX_VK_SHADOW_BIAS`, `RX_VK_CASCADE_BIAS` (and its log, `
 | Switch | What it does |
 |---|---|
 | `HOS_MOVIE_PACE=0` | Leave the game's limiter at the Game frame rate cap during movies instead of setting it to 240 for movie pictures (issue #73). Set, movies are presented at 60 a second under any cap; with `=0`, at the cap |
+| `HOS_MENU_CAP=0` | The title screen, file select, pause menu, game over and the Insert menu at the display's refresh, a refresh not known leaving the cap, as before. Set, the title and file select are presented at 60 and the other menus at the Game frame rate cap, 60 at least, the display's refresh at most |
 | `RX_VK_MOVIE_UPSCALE=linear` | The movies' neural upscale always replaced by a linear one (by default only where the networks can't run or measure too slow). `RX_VK_NETWORK_KEEP=all` wins over it |
 | `HOS_VIDEO_NO_CATCHUP=1` | Never skip pictures that are behind the movie's sound (by default they are, decoding ahead at most a picture's time in a frame, and not while the decoder is slower than the movie) |
 | `HOS_VIDEO_NO_HOLD=1` | Hand a movie's next picture out whenever the game asks for it, even when it is ahead of the movie's clock (by default one more than 25 ms early waits, and the last picture is shown again: issue 1964) |

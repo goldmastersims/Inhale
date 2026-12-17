@@ -731,9 +731,11 @@ declare module "inhale/testing" {
       depth: number; alpha: number; point: { x: number; y: number; z: number } | null }[];
     /** A window by its title, open or closed by the player; null none. */
     window(title: string): UiWindow | null;
-    /** The player presses its close box. */
+    /** The player presses its close box. A window with titleBar false has none (an error): focus it and nav("back"),
+     *  or press the mod's own Close control. */
     close(window: UiWindow | string): void;
-    /** The player drags its title bar by dx, dy target px. */
+    /** The player drags its title bar by dx, dy target px. A window with titleBar false has none (an error): the
+     *  player cannot move it; its place is its x, y or dock. */
     move(window: UiWindow | string, dx: number, dy: number): void;
     /** The player drags its resize grip by dx, dy target px. */
     resize(window: UiWindow | string, dx: number, dy: number): void;
@@ -797,9 +799,15 @@ declare module "inhale/testing" {
     /** The mod holds the game still (game.pause), or hides its HUD (hideGameHud). */
     readonly paused: boolean;
     readonly hudHidden: boolean;
+    /** The command the action ring shows for a mod (inhale/ui showActionPrompt): its Switch button and its command,
+     *  null while none is held (the newest prompt held, of all mods, is the one shown). */
+    readonly actionPrompt: { readonly button: "A" | "B" | "X" | "Y"; readonly command: string } | null;
     /** game.pause and hideGameHud there (the default) or not (false: a game build without them). */
     allowPause(on?: boolean): this;
     allowHideHud(on?: boolean): this;
+    /** The action ring takes a mod's prompt (showActionPrompt) there (the default) or not (false: a game build without
+     *  the ring's sites, where showActionPrompt throws NotAvailableError). */
+    allowActionPrompt(on?: boolean): this;
     /** The game's own pause (its pause menu, or the game over screen) held or let go: game.paused tells it at the next
      *  frame. state().mode is the test's to set (setState). */
     setGamePaused(on?: boolean): this;
@@ -839,6 +847,18 @@ declare module "inhale/testing" {
      *  The life written and the hit it was. */
     damage(hit: { target?: string; hit: number; sourceKind?: "player" | "other" | null; source?: string | null;
       owner?: string | null; damageType?: string | null }): { life: number; hit: number };
+    /** A blocked hit, as the game hands it to the actor that blocked: "Player" (Link, the default) or an actor's key;
+     *  `reaction` what it does to that actor (a GuardReaction: "held", the default, "staggered", "knockedBack"),
+     *  `nayrusLove` whether Link's Nayru's Love took it, `source` the key of what dealt it ("Player" Link, while he is
+     *  in the map; none: the game names no attacker) and `owner` the key of who threw or wielded the source (it
+     *  belongs to the source, so it needs one; none: the source itself). Told to `actors.guarded` at the next frame. */
+    guard(block: {
+      target?: string;
+      reaction?: string;
+      nayrusLove?: boolean;
+      source?: string;
+      owner?: string;
+    }): this;
     /** The maximum life an actor of the type gets when the game sets it up, with the actor-life rules: in `map` (the
      *  host's, as state().map names it) and of the placement whose id is `placement` (16 hex digits), each optional. */
     spawnMaxLife(type: string, maxLife: number, where?: { map?: string | null; placement?: string | null }): number;
@@ -897,6 +917,9 @@ declare module "inhale/testing" {
     readonly rules: { side: string; rule: { [field: string]: unknown } }[];
     /** How many times the game was given a table of rules. */
     readonly rulesPublished: number;
+    /** Link's speed rate as his next update takes it (1: his own): the Cheats mod's Movement speed times the rate a
+     *  mod holds (player.setSpeedRate), 0.25 to 4. */
+    readonly speedRate: number;
     /** What a placement drops when the game sets it up: the reward for its location (map/id, or the id), else `item`. */
     dropFor(location: string, item: string): string;
     /** The rewards the game applies now, by placement id. */
@@ -975,7 +998,8 @@ declare module "inhale/testing" {
     /** What game.state() says from now: the map, age, time of day and mode given; `loading` the game's load flag alone
      *  (a save's load from the title's file list, the mode still "title"), after the mode, which sets it too. */
     setState(partial: Partial<Omit<GameState, "frame">>): this;
-    /** Link's fields (he is there from then on); null takes him away, as on the title screen. */
+    /** Link's fields (he is there from then on); null takes him away, as on the title screen. `velocity` and `airPeakY`
+     *  (the top of a jump he is in) are the fake game's only: in the real game they throw FakeOnlyError. */
     setPlayer(partial: null | (Partial<{ [K in Exclude<keyof PlayerState, "frame" | "position" | "velocity">]: number }>
       & { position?: Partial<Vec3>; velocity?: Partial<Vec3> })): this;
     /** Link in a map, in play: after setState({ mode: "loading" }) the load's end (game.mapLoaded at the next frame), else a

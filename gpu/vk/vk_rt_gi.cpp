@@ -20,7 +20,7 @@
 //   rt_gi_atrous.comp    kFilter a-trous steps along each surface
 //   (blits)              the filtered light and covered share over regions of the picture: the levels of an image
 //   rt_gi_upsample.comp  to the scene's size, by each pixel's own plane: the scale, and the added light
-// and before the fog's composite (1a7482c0ec9991ea; or when the game leaves the scene's target, where there is no fog):
+// and before the fog's composite (the world's lighting composite; or when the game leaves the scene's target, where there is no fog):
 //   rt_gi_capture.comp   the lit colour kept for the next frame's rays, with blurred levels for hits off the screen
 //   rt_gi_cache.comp     what the screen shows, remembered by its place, for the rays that end off the screen
 //   rt_gi_apply.comp     only for RX_VK_RT_DEBUG's pictures
@@ -42,6 +42,7 @@
 // Off and free without the bit: no module is changed, no set made, and each hook is one load.
 #include "vk_builtin_spv.h"
 #include "vk_rt.h"
+#include "vk_program_hooks.h"   // (program_is_world_composite: the game side tells which program)
 
 #include <algorithm>
 #include <atomic>
@@ -74,10 +75,16 @@
 
 #include "vk_work.h"   // (after the others: counts the commands that do GPU work, for full_barrier)
 
+namespace mkwvk {
+// (longshot, a stutter: built through the pipeline cache kept across runs, with the turn and Intel's gate the game's
+// compute pipelines take. Made with none, each pass was compiled again at every start, on the render thread, inside the
+// first frame that wanted it)
+VkResult shared_compute_pipeline(const VkComputePipelineCreateInfo* ci, VkPipeline* out);   // (vk_draw.cpp)
+} // namespace mkwvk
+
 namespace mkwvk::rt {
 namespace {
 
-constexpr uint64_t kFog = 0x1a7482c0ec9991eaull;   // (the fog's composite: the opaque scene is lit before its first draw)
 
 // (1 ray and the 3 x 3 filter: the passes 0.94 ms at 4K on an RTX 5090, Kokiri, against 1.68 with 2 rays and 5 x 5;
 // the change a frame where the same surface is seen stays within the run's spread)
@@ -361,7 +368,7 @@ bool make_pipe(Pipe& p, const uint32_t* code, size_t bytes, const std::vector<Vk
     VkComputePipelineCreateInfo ci{VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO};
     ci.stage = {VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO, nullptr, 0, VK_SHADER_STAGE_COMPUTE_BIT, m, "main", nullptr};
     ci.layout = p.layout;
-    if (vkCreateComputePipelines(dev.device, VK_NULL_HANDLE, 1, &ci, nullptr, &p.pipeline) != VK_SUCCESS) p.pipeline = VK_NULL_HANDLE;
+    if (shared_compute_pipeline(&ci, &p.pipeline) != VK_SUCCESS) p.pipeline = VK_NULL_HANDLE;
     vkDestroyShaderModule(dev.device, m, nullptr);
     if (!p.pipeline) unmake(p.layout);
     return p.pipeline != VK_NULL_HANDLE;
@@ -560,7 +567,8 @@ struct Writes {
         tlas = a, as.accelerationStructureCount = 1, as.pAccelerationStructures = &tlas;
         next(VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR).pNext = &as;
     }
-    void run(VkCommandBuffer cmd, const Pipe& p, uint32_t width, uint32_t height, const void* push = nullptr, uint32_t push_size = 0) {
+    template <size_t N> void run(VkCommandBuffer cmd, const char (&what)[N], const Pipe& p, uint32_t width, uint32_t height, const void* push = nullptr, uint32_t push_size = 0) {
+        rt_mark(cmd, what);   // (RX_VK_CHECKPOINTS: the pass named in a lost device's report)
         vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, p.pipeline);
         vkCmdPushDescriptorSetKHR(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, p.layout, 0, n, w);
         if (push_size) vkCmdPushConstants(cmd, p.layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, push_size, push);
@@ -648,7 +656,7 @@ bool compute(VkCommandBuffer cmd, State& k) {
         w.stored(k.raw.view);
         w.structure(tlas), w.materials(materials, materials_size), w.cells(k.cells);
         if (scene_alpha()) w.alpha(hit::table(), hit::bits());
-        w.run(cmd, k.trace_rq, hw, hh);
+        w.run(cmd, "rt gi: rays", k.trace_rq, hw, hh);
     }
     full_barrier(cmd);
     {
@@ -662,7 +670,7 @@ bool compute(VkCommandBuffer cmd, State& k) {
         w.stored(k.history[cur].view);
         w.sampled(k.nearest, k.frames[old].view);
         w.stored(k.frames[cur].view);
-        w.run(cmd, k.temporal, hw, hh);
+        w.run(cmd, "rt gi: history", k.temporal, hw, hh);
     }
     full_barrier(cmd);
     const Image* last = &k.history[cur];
@@ -676,7 +684,7 @@ bool compute(VkCommandBuffer cmd, State& k) {
             w.sampled(k.nearest, k.gbuf[cur].view);
             w.stored(k.filtered[i & 1].view);
             const int32_t step[2] = {1 << i, 1};   // (the step, and the kernel's radius: 3 x 3 taps)
-            w.run(cmd, k.atrous, hw, hh, step, sizeof step);
+            w.run(cmd, "rt gi: filter", k.atrous, hw, hh, step, sizeof step);
         }
         full_barrier(cmd);   // (each step reads the one before)
         last = &k.filtered[i & 1], filtered = last->view;
@@ -701,7 +709,7 @@ bool compute(VkCommandBuffer cmd, State& k) {
         w.stored(k.light.view);
         w.sampled(k.linear, k.mean.view);
         w.stored(k.added.image ? k.added.view : k.raw.view);   // (not written without the added light: any image of ours)
-        w.run(cmd, k.upsample, v.width, v.height);
+        w.run(cmd, "rt gi: to the scene's size", k.upsample, v.width, v.height);
     }
     full_barrier(cmd);   // (before the lit draws sample it)
     di::inject(cmd, {&v, depth, k.added.image, k.added.view, fb.more[0] > 0.0f});   // (the lantern lights, added to the added image: vk_rt_di.cpp)
@@ -739,7 +747,7 @@ void capture(VkCommandBuffer cmd, State& k, Texture* color, uint32_t level, uint
         w.sampled(k.nearest, scene);
         w.stored(k.radiance.level0);
         const struct { int32_t size[2]; float ceiling; } pc{{(int32_t)hw, (int32_t)hh}, kCeiling * 4.0f};
-        w.run(cmd, k.capture, hw, hh, &pc, sizeof pc);
+        w.run(cmd, "rt gi: the lit colour kept", k.capture, hw, hh, &pc, sizeof pc);
     }
     make_levels(cmd, k.radiance);
     k.captured_frame = texture_frame_no();
@@ -764,7 +772,7 @@ void capture(VkCommandBuffer cmd, State& k, Texture* color, uint32_t level, uint
         w.sampled(k.nearest, k.radiance.level0);
         w.sampled(k.nearest, k.gbuf[k.turn].view);
         w.cells(k.cells);
-        w.run(cmd, k.cache, (hw + 1) / 2, (hh + 1) / 2);   // (every other half-size texel each way: rt_gi_cache.comp)
+        w.run(cmd, "rt gi: the light remembered", k.cache, (hw + 1) / 2, (hh + 1) / 2);   // (every other half-size texel each way: rt_gi_cache.comp)
     }
     // (over the lit colour: the debug pictures)
     if (t.debug >= 0 && k.light_ok && (color->usage & VK_IMAGE_USAGE_STORAGE_BIT)) {
@@ -778,7 +786,7 @@ void capture(VkCommandBuffer cmd, State& k, Texture* color, uint32_t level, uint
         const struct { int32_t size[2]; int32_t mode, view; float gain, grey; } pc{
             {(int32_t)k.width, (int32_t)k.height}, 1, t.debug, 1.0f,
             t.debug == 3 ? kHistory : t.debug == 5 ? 0.05f : 0.5f};
-        w.run(cmd, k.apply[scene_format(color->format)], k.width, k.height, &pc, sizeof pc);
+        w.run(cmd, "rt gi: the debug picture", k.apply[scene_format(color->format)], k.width, k.height, &pc, sizeof pc);
         texture_written(color);   // (no reason: the lit draw that drew it noted its page map on this thread)
     }
     full_barrier(cmd);
@@ -935,7 +943,7 @@ void gi_before_draw(VkCommandBuffer cmd, const NvnState& s, const Program& p, co
             k.lit_started = true, k.lit = at.color[0], k.lit_level = at.color_level[0], k.lit_layer = at.color_layer[0];
             k.lit_gen = texture_destroy_generation();
         }
-        if (p.key == kFog) {
+        if (program_is_world_composite(p.key)) {
             k.fog_seen = true;
             if (k.lit_started && !k.captured) capture(cmd, k, at.color[0], at.color_level[0], at.color_layer[0]);
         }

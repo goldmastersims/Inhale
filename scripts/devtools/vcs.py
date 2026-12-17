@@ -108,7 +108,7 @@ def show(tree, base, path):
 BUILT = ("builder/", "Cargo.toml", "Cargo.lock", "inhale-rs/", "host/", "game/", "gpu/", "third_party/", "assets/profiles/",
          "assets/pipeline_states/", "assets/prompt_faces/", "assets/inhale.png", "assets/inhale.ico",
          "assets/inhale-window.png", "assets/inhale-window.ico", "assets/inhale-desktop.ico", "assets/addresses.ini",
-         "VERSION")
+         "assets/branding/inhale-hero.png", "assets/branding/inhale-standalone.png", "VERSION")
 
 
 def built_paths(paths):

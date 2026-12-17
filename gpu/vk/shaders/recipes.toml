@@ -34,6 +34,7 @@ builtin = [
     { name = "fg_copy_comp", source = "fg_copy.comp", target = "vulkan1.3" },
     { name = "fg_copy_pq_comp", source = "fg_copy.comp", target = "vulkan1.3", defines = ["FG_NATIVE_PQ"] },
     { name = "fg_flow_comp", source = "fg_flow.comp", target = "vulkan1.2" },
+    { name = "fg_flow_untiled_comp", source = "fg_flow.comp", target = "vulkan1.2", defines = ["FG_FLOW_UNTILED=1"] },
     { name = "fg_hud_comp", source = "fg_hud.comp", target = "vulkan1.3" },
     { name = "fg_hud_pq_comp", source = "fg_hud.comp", target = "vulkan1.3", defines = ["FG_NATIVE_PQ"] },
     { name = "fg_hud_composite_comp", source = "fg_hud_composite.comp", target = "vulkan1.3" },
@@ -52,8 +53,10 @@ builtin = [
     { name = "fsr3_prep_comp", source = "fsr3_prep.comp", target = "vulkan1.3" },
     { name = "fx_copy_frag", source = "fx_copy.frag", target = "vulkan1.2" },
     { name = "fx_load_comp", source = "fx_load.comp", target = "vulkan1.2" },
+    { name = "fx_load32_comp", source = "fx_load.comp", target = "vulkan1.2", defines = ["FX_LOAD32"] },
     { name = "fx_store_comp", source = "fx_store.comp", target = "vulkan1.2" },
     { name = "fx_store_rgba_comp", source = "fx_store.comp", target = "vulkan1.2", defines = ["FX_RGBA16F"] },
+    { name = "fx_store_e5_comp", source = "fx_store.comp", target = "vulkan1.2", defines = ["FX_RGB9E5"] },
     { name = "fx_vert", source = "fx.vert", target = "vulkan1.2" },
     { name = "hdr_encode_comp", source = "hdr_encode.comp", target = "vulkan1.2" },
     { name = "hdr_nits_comp", source = "hdr_encode.comp", target = "vulkan1.2", defines = ["HDR_NITS"] },
@@ -371,6 +374,15 @@ GetBilinearSamplingData(fUv + fMotionVectorHalf, GetOpticalFlowSize2());
 '''
 new = '''
 GetBilinearSamplingData(fUv + fMotionVectorHalf * CurrScale(), GetOpticalFlowSize2());
+'''
+
+[[fsr3.patches]]
+file = "ffx_frameinterpolation_callbacks_glsl.h"
+old = '''
+    FfxInt32x2 iOpticalFlowSize = FfxInt32x2((1.0 / cbFI.opticalFlowScale) / FfxFloat32x2(cbFI.opticalFlowBlockSize.xx));
+'''
+new = '''
+    FfxInt32x2 iOpticalFlowSize = FfxInt32x2(ceil((1.0 / cbFI.opticalFlowScale) / FfxFloat32x2(cbFI.opticalFlowBlockSize.xx) - 1e-4));
 '''
 
 [[fsr3.patches]]

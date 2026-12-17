@@ -162,6 +162,9 @@ pub mod high_fps {
     pub const MUSIC_VTABLE: u64 = 0x84bf_67c8;
     /// The song playbacks' note module's (its vt+0x30 is f_806aa3b0, which writes the note flag).
     pub const SONG_NOTE_VTABLE: u64 = 0x84bf_6df0;
+    /// The one-frame cues' module (its vt+0x30 is f_80ac6780, which starts the cues the game queues for a frame: the
+    /// Lens of Truth's on and off, the day's and night's start).
+    pub const EVENT_CUE_VTABLE: u64 = 0x84bf_6cb0;
     /// The music manager's change flags byte (x26 + 0x898; [[0x84c9dda0]]+0x4898 as the battle manager writes it).
     pub const BGM_FLAGS: u64 = 0x898;
     /// music.time: the time object's step beside the loaded seconds (x8 + 16).
@@ -274,6 +277,13 @@ pub mod box_light {
     pub const ONES: &[u64] = &[592, 596, 600, 628];
     /// Its dirty bits: bit 0 makes the transform update make its matrices again.
     pub const DIRTY: Field<u8> = Field::new(632);
+}
+
+/// A module of the sound manager with a queue of sounds to stop ([`crate::fixes::sound_queue`]), as its update
+/// (f_83330fc0) and its adder (f_833316a0) use it.
+pub mod sound_queue {
+    /// Its nn::os mutex, which the update and the module's other users hold around the queue.
+    pub const MUTEX: u64 = 0x30;
 }
 
 /// The preload manager, OptimizeChangeBancMgr ([`crate::fixes::ocb_hold`]), as f_80d32c00 builds it and f_832b9880,

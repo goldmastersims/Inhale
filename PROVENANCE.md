@@ -3,7 +3,7 @@
 Inhale is a modified version of Longshot, made by importing part of Longshot's tree once and changing it.
 
     upstream:       https://git.magicbean.dev/MagicBeanDev/Longshot.git
-    upstream-base:  b518d140c82c7ca301d8ca6dc570f18b49241d8d
+    upstream-base:  73526462ec8e38f7a9a5abdb7300331e9cf8d5dc
     imported:       2026-11-16
 
 `scripts/sync_upstream.py` reads the `upstream-base` line, brings Longshot's later changes over and rewrites the line.
@@ -34,11 +34,13 @@ From the sync to `be663a08a` on (Longshot 4), its builder and game side too: `bu
 `assets/` the one file the builder reads that names no game, `assets/addresses.ini`. `nx2/`, the Python builder they
 replace, was imported until then and removed at the sync to `8cc80797`, when this fork's packages left it too. This
 fork's own beside them: `assets/inhale.png` and `assets/inhale.ico` (its icon, at the path the builder reads Longshot's
-from), `scripts/release_keys.json` (no release key: this fork's packages are not Longshot's updates), and its game's
-code, tables and checks (`builder/crates/*/src/kirby*`, `game/mods/kirby/` from the sync to `674489dd` on, with
-`game/crates/*/src/kirby*`; `game/kirby_*.c` and `game/sites/395fc326c2e5b1651d937074f8cfd75de63184d9/` before it),
-`host/kirby_*.c`, `tests/test_kirby_*.py`). From the sync to `674489dd` on, Longshot's documents for mod makers too,
-`docs/modding/`: the mods' manifests and the system mods name them, and their examples are checked.
+from), the same icon as `assets/branding/inhale-hero.png` and `inhale-standalone.png` (the game's start screen and menu
+mark, from `v4.1.0`) and `builder/crates/ui/images/inhale.png` (the builder's windows), `scripts/release_keys.json` (no
+release key: this fork's packages are not Longshot's updates), and its game's code, tables and checks
+(`builder/crates/*/src/kirby*`, `game/mods/kirby/` from the sync to `674489dd` on, with `game/crates/*/src/kirby*`;
+`game/kirby_*.c` and `game/sites/395fc326c2e5b1651d937074f8cfd75de63184d9/` before it), `host/kirby_*.c`,
+`tests/test_kirby_*.py`). From the sync to `674489dd` on, Longshot's documents for mod makers too, `docs/modding/`: the
+mods' manifests and the system mods name them, and their examples are checked.
 
 ## Adapted for this fork's release packages
 

@@ -46,7 +46,8 @@ def main():
     view = menu[menu.index("int fill_startup_view(LsStartupView* out) {"):]
     check("version_text(INHALE_VERSION)" in view and 'getenv("INHALE_BUILD_NAME")' in view,
           "the banner's version (as players see it, version_text) and a run's INHALE_BUILD_NAME are not handed over")
-    check('"Inhale"' in frame and "LOGO_SRC" in frame and "&f.version" in frame and "&f.run_name" in frame,
+    check('"Inhale"' in frame and '"inhale.png"' in frame and '"inhale-standalone.png"' in frame
+          and 'js(LOGOS[usize::from(f.branded())].1)' in frame and "&f.version" in frame and "&f.run_name" in frame,
           "the banner is not the Inhale logo and name at its left, the version and the run's name at its right")
     print("ok")
 

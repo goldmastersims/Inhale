@@ -370,10 +370,15 @@ WIRED = {
     # (read at each recording's start: 0 runs legacy draw/bind_descriptors/begin_pass; 1 runs lean inline guards and
     # O(1) descriptor/pass fast paths; 2 (=check) validates parity against legacy results)
     "RX_VK_DRAW_OVERHEAD_LEAN": "gpu/vk/vk_draw.cpp",
+    # (read at each recording's start: both ways remember the same words of a full push; =check compares them)
+    "RX_VK_PUSH_WORDS_BULK": "gpu/vk/vk_draw.cpp",
     # (the renderer's, through MkwVkHost.ab_value: read at each recording's start; each recording converts one way whole, the
     # ring's y and z words are 1 for every value (filled once, slots at 48 bytes): tests/test_mesh_conv.py flips it between
     # recordings)
     "RX_VK_MESH_CONV": "gpu/vk/vk_draw.cpp",
+    # (read at each recording's start: a batch of the mesh fallback's draws is drawn before its recording ends, so each recording
+    # batches or not, whole; the records buffer has the slices' room either way, and a draw alone pushes a shift of 0)
+    "RX_VK_FALLBACK_OVERLAP": "gpu/vk/vk_draw.cpp",
     # (read at each recording's start: when mode changes, gpu_wrote and gpu_owned migrate cleanly between legacy std::map and
     # the 2-level B-Trees via sync_from/sync_to, and TexGetMemo hits validate against destroy_gen)
     "RX_VK_TEX_BTREE_GET_FAST": "gpu/vk/vk_texture.cpp",
@@ -396,6 +401,9 @@ WIRED = {
     # ub_overlay/gpu_buffer_bind paths; when on, inline active-UB envelope bypass,
     # cached SSBO addr/size reuse, and O(1) 64x2-way L1 ReadSpanTable run)
     "RX_VK_UBO_SSBO_FAST": "gpu/vk/vk_draw.cpp",
+    # (read at each recording's start: on, a read span's hit adds its pool's heat with a relaxed load and store; off, the
+    # locked add)
+    "RX_VK_SPAN_HEAT_PLAIN": "gpu/vk/vk_draw.cpp",
 }
 
 

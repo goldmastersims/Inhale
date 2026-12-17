@@ -76,6 +76,8 @@ impl Services {
         // (the system modules' events: the Insert menu's settings, the Mods tab; orders 25 to 28)
         game_sites::cost_step!("services.settings_host", self.settings_host_step(main, scripts));
         game_sites::cost_step!("services.mods_host", self.mods_host_step(main, scripts));
+        // (actors.guarded, order 32: the last of the frame's events)
+        game_sites::cost_step!("services.guarded", self.guarded_step(main, scripts));
         // (the calls between mods, their answers, events and registries, the network's and the workers' deliveries)
         game_sites::cost_step!("services.together", self.together_step(main, scripts));
         // (each mod's requestFlush once, in load order, after the together step)
@@ -99,6 +101,7 @@ impl Services {
         // (the frame's end)
         game_sites::cost_step!("services.rules", self.rules_step(main));
         game_sites::cost_step!("services.title_skip", crate::title_skip::step(&mut game_core::call::OwnThread));
+        game_sites::cost_step!("services.save_now", game_core::save_now::step(&mut game_core::call::OwnThread));
         game_sites::cost_step!("services.world", self.world_step(main));
         game_sites::cost_step!("services.nav", self.nav_step(main));
         game_sites::cost_step!("services.audio_place", self.audio_place(main));

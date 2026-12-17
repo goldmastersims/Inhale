@@ -18,7 +18,7 @@
 // THE FRAME.
 //   before the first lit draw into the scene's colour: rt::scene_tlas, and the frame's block (camera, sun, switches)
 //   every lit pixel: rt_refl_lookup.frag (a ray query, a march against the kept depth, the hit's colour)
-//   after the fog's composite (1a7482c0ec9991ea; or when the game leaves the scene's target, where there is no fog):
+//   after the fog's composite (the world's lighting composite; or when the game leaves the scene's target, where there is no fog):
 //     rt_refl_capture.comp  the lit colour and depth kept for the next frame's rays (the colour's levels: blits)
 //   at the first dispatch after that (the exposure's): rt_refl_debug.comp, for RX_VK_RT_DEBUG's pictures only
 //
@@ -36,6 +36,7 @@
 // Off and free without the bit: no module is changed, no set made, and each hook is one load.
 #include "vk_builtin_spv.h"
 #include "vk_rt.h"
+#include "vk_program_hooks.h"   // (program_is_world_composite: the game side tells which program)
 
 #include <algorithm>
 #include <atomic>
@@ -68,10 +69,16 @@
 
 #include "vk_work.h"   // (after the others: counts the commands that do GPU work, for full_barrier)
 
+namespace mkwvk {
+// (longshot, a stutter: built through the pipeline cache kept across runs, with the turn and Intel's gate the game's
+// compute pipelines take. Made with none, each pass was compiled again at every start, on the render thread, inside the
+// first frame that wanted it)
+VkResult shared_compute_pipeline(const VkComputePipelineCreateInfo* ci, VkPipeline* out);   // (vk_draw.cpp)
+} // namespace mkwvk
+
 namespace mkwvk::rt {
 namespace {
 
-constexpr uint64_t kFog = 0x1a7482c0ec9991eaull;   // (the fog's composite: the opaque scene is lit and hazed after its draws)
 constexpr uint32_t kLightBlock = 0x4240;           // (the fragment stage's light block, by its size: docs/dev/reference/ray-tracing.md)
 constexpr uint32_t kSceneBlock = 0x3500;           // (the scene's block, fragment uniform buffer 0: docs/dev/reference/ray-tracing.md)
 
@@ -357,7 +364,7 @@ bool make_pipe(Pipe& p, const uint32_t* code, size_t bytes, const std::vector<Vk
     VkComputePipelineCreateInfo ci{VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO};
     ci.stage = {VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO, nullptr, 0, VK_SHADER_STAGE_COMPUTE_BIT, m, "main", nullptr};
     ci.layout = p.layout;
-    if (vkCreateComputePipelines(dev.device, VK_NULL_HANDLE, 1, &ci, nullptr, &p.pipeline) != VK_SUCCESS) p.pipeline = VK_NULL_HANDLE;
+    if (shared_compute_pipeline(&ci, &p.pipeline) != VK_SUCCESS) p.pipeline = VK_NULL_HANDLE;
     vkDestroyShaderModule(dev.device, m, nullptr);
     if (!p.pipeline) unmake(p.layout);
     return p.pipeline != VK_NULL_HANDLE;
@@ -514,7 +521,8 @@ struct Writes {
         const uint32_t at = n;
         next(VK_DESCRIPTOR_TYPE_STORAGE_IMAGE).pImageInfo = &image[at];
     }
-    void run(VkCommandBuffer cmd, const Pipe& p, uint32_t width, uint32_t height, const void* push, uint32_t push_size) {
+    template <size_t N> void run(VkCommandBuffer cmd, const char (&what)[N], const Pipe& p, uint32_t width, uint32_t height, const void* push, uint32_t push_size) {
+        rt_mark(cmd, what);   // (RX_VK_CHECKPOINTS: the pass named in a lost device's report)
         vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, p.pipeline);
         vkCmdPushDescriptorSetKHR(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, p.layout, 0, n, w);
         vkCmdPushConstants(cmd, p.layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, push_size, push);
@@ -698,7 +706,7 @@ void capture(VkCommandBuffer cmd, State& k) {
         w.stored(k.depth.view);
         const struct { int32_t size[2]; int32_t scale; float ceiling; float depth_k[2]; } pc{
             {(int32_t)cw, (int32_t)ch}, kKeptDivisor, kCeiling, {v.proj[10], v.proj[11]}};
-        w.run(cmd, k.capture, cw, ch, &pc, sizeof pc);
+        w.run(cmd, "rt refl: the lit picture kept", k.capture, cw, ch, &pc, sizeof pc);
         for (uint32_t l = 1; l < k.color.levels; l++) {   // (its levels: each a blit of the one below)
             full_barrier(cmd, "barrier (rt refl: the kept picture's levels)");
             VkImageBlit b{};
@@ -735,7 +743,7 @@ void show(VkCommandBuffer cmd, State& k) {
     const int view = debug_id();
     // (the roughness and the shares are 0..1: shown at a middle exposure's white; the radiance as it is)
     const struct { int32_t size[2]; float gain, dim; } pc{{(int32_t)k.width, (int32_t)k.height}, view == 1 ? 1.0f : 0.5f, view == 1 ? 0.0f : 0.15f};
-    w.run(cmd, k.debug[f], k.width, k.height, &pc, sizeof pc);
+    w.run(cmd, "rt refl: the debug picture", k.debug[f], k.width, k.height, &pc, sizeof pc);
     texture_written(color), k.show_why = "shown";
     full_barrier(cmd, "barrier (rt refl: the debug picture)");
 }
@@ -750,8 +758,9 @@ void new_frame(State& k, uint64_t now) {
     if (best.tex) k.scene = best.tex, k.scene_id = best.id;
     for (State::Vote& v : k.votes) v = {};
     if (log_on() && now % 600 == 0)
-        logf("vk: rt refl: status: prepared %d, %u lit draws into the scene (%u with the frame's set), fog %d, kept: %s, debug picture: %s, "
-             "linked %lld of %lld modules", (int)k.prepared, k.lit_draws, k.bound, (int)k.fog_seen, k.capture_why, k.show_why,
+        logf("vk: rt refl: status: prepared %d, %u lit draws into the scene (%u with the frame's set), fog %d (the world's composite told: %d), kept: %s, "
+             "debug picture: %s, linked %lld of %lld modules", (int)k.prepared, k.lit_draws, k.bound, (int)k.fog_seen,
+             (int)program_world_composite_told(), k.capture_why, k.show_why,
              (long long)k.patched.load(), (long long)k.modules.load());
     k.lit_draws = k.bound = 0;
     k.fog_before = k.fog_seen;
@@ -849,6 +858,7 @@ void refl_before_draw(VkCommandBuffer cmd, const NvnState& s, const Program& p, 
     if (!k.ready) return;
     const bool lit = p.rt_refl != 0;
     const bool sized = scene_sized(at);
+    const bool fog = program_is_world_composite(p.key);   // (asked once a draw)
     if (sized && lit) {   // (which full-size target the lit draws go to: the scene's colour, for the next frame)
         for (State::Vote& v : k.votes)
             if (v.tex == at.color[0] || !v.tex) {
@@ -857,7 +867,7 @@ void refl_before_draw(VkCommandBuffer cmd, const NvnState& s, const Program& p, 
             }
     }
     // (the fog has drawn, and this draw is no longer its: the opaque scene is whole, the translucents and the water not yet in)
-    if (k.fog_seen && !k.captured && p.key != kFog) capture(cmd, k);
+    if (k.fog_seen && !k.captured && !fog) capture(cmd, k);
     // (the debug picture: once the game goes on to its bloom, the first target an eighth of the scene's width or less after
     // the picture was kept. Everything is in the scene's colour by then, the water too, and nothing has read it yet: the
     // copy the tone map reads is drawn after the bloom)
@@ -869,12 +879,12 @@ void refl_before_draw(VkCommandBuffer cmd, const NvnState& s, const Program& p, 
             if (made >= 0) k.asked = true, k.prepared = made > 0;
         }
         if (lit) k.lit_draws++;
-        if ((lit && k.asked) || p.key == kFog) {
+        if ((lit && k.asked) || fog) {
             k.lit_started = true, k.lit = at.color[0], k.lit_level = at.color_level[0], k.lit_layer = at.color_layer[0];
             if (!k.captured) k.lit_depth = at.depth, k.lit_depth_level = at.depth_level, k.lit_depth_layer = at.depth_layer;
             k.lit_gen = texture_destroy_generation();
         }
-        if (p.key == kFog) k.fog_seen = true;
+        if (fog) k.fog_seen = true;
     } else if (k.lit_started && !k.captured && !k.fog_before && !k.fog_seen && k.lit) {
         // (a map with no fog composite: the game has left the scene's target, the opaque world is lit)
         capture(cmd, k);

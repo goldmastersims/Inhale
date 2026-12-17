@@ -45,6 +45,7 @@
 #include "target_pool.h"
 #include "texture_budget.h"
 #include "threaded_rendering.h"
+#include "upscaler_rows.h"
 #include "vram_compact.h"
 
 namespace mkwvk {
@@ -372,7 +373,9 @@ enum class Sw : unsigned {
     replay_queue_priority,
     fetch_bounds, nan_bits, gather_offset,   // (the translation's three fixes)
     sparse_keep,
+    mirror_small,
     present_gate,
+    vsync_auto_fifo,
     count
 };
 
@@ -426,13 +429,20 @@ struct DevicePolicy {
     // restored the foliage (the graphics pipeline library, RX_VK_GPL, needs the dynamic state and is off by default).
     // a2c_in_pipeline. Read (vk_main.cpp create_device, which then leaves dev.eds3_a2c off)
     bool a2c_in_pipeline = false;
-    // AMD's Windows driver on GCN: a sparse mirror's blocks stay bound once they have memory (vk_memory.cpp sparse_release
-    // gives none back). Each give-back was an unbind, and the block wanted again a new allocation and a bind: page-table
-    // updates, and that driver stopped the system in one (SYSTEM_THREAD_EXCEPTION_NOT_HANDLED in amdkmdag.sys, building
-    // the update for Windows' VIDMM_PAGE_TABLE::Convert64K_4K while it paged an allocation in; RX 580, driver 0x800106,
-    // ~8,800 give-backs in the two minutes before). system/memory-settings's sparse_keep (RX_VK_SPARSE_KEEP). Read
-    // (vk_memory.cpp sparse_release)
+    // A sparse mirror's blocks stay bound once they have memory (vk_memory.cpp sparse_release gives none back). On by its
+    // setting alone (system/memory-settings's sparse_keep, RX_VK_SPARSE_KEEP): Auto was on with AMD's Windows driver on GCN
+    // (#3256), and that driver still stopped the system with it, and it cost frames there (an RX 580 2048SP). mirror_small
+    // is what kept that driver up. Read (vk_memory.cpp sparse_release)
     bool sparse_keep = false;
+    // AMD's Windows driver on GCN: the pool mirrors' budget is 256 MB (vk_memory.cpp mirror_budget, where the
+    // mirror_budget_mb setting is Auto) and no mirror is made while VRAM is over 90% of what the driver allows (as
+    // RX_VK_MIRROR_TIGHT=1). That driver stops the system (amdkmdag.sys, 0x50 or 0x7E) building a page-table update for
+    // Windows' VIDMM_PAGE_TABLE::Convert64K_4K as it pages an allocation in; two kernel dumps, an RX 580 on 0x800106. Each
+    // mirror made, freed, bound or evicted is a page-in or a page-table change; with 2 GB of mirrors it crashed with
+    // sparse_keep on, and with these two it did not, on that RX 580 and an RX 580 2048SP on AMD's current driver, the latter
+    // at no frame-rate cost. system/memory-settings's mirror_small (RX_VK_MIRROR_SMALL). Read (vk_memory.cpp mirror_budget,
+    // mirror_make_parts, mirror_trim)
+    bool mirror_small = false;
     // AMD's Windows driver on GCN: a BC-compressed ordinary 2D array whose layer count is not a multiple of 6 is made
     // without VK_IMAGE_CREATE_CUBE_COMPATIBLE_BIT. With it that driver sampled such arrays wrong (the speckles and the missing
     // Kakariko canopy, issue 2520: three 128 x 128 arrays of 88 layers). A cube view of one is then refused (and logged), which
@@ -616,9 +626,12 @@ struct DevicePolicy {
     // < 60 MB peak compile RAM measured on RX 6700 XT and Radeon 860M) may build with 256 MiB of commit memory to spare,
     // not 8 GiB; other compilers keep 8 GiB until measured there. Read (vk_fsr4.cpp build_want)
     bool fsr4_compact_builds = false;
-    // The Steam Deck's own APU: its peak clock state while its power level is auto, which the site reads later (+8% to
-    // +46% for about 4 W). RX_VK_GPU_CLOCK. Site (gpu_clock.h, vk_gpu_clock.cpp), step 2
-    bool gpu_clock_peak = false;
+    // The Steam Deck's own APU, on Linux (the clock is asked through amdgpu's context ioctl there; on Windows nothing is
+    // asked: vk_gpu_clock.cpp): GPU clock Auto is Adapt's rule, the standard state and the peak while the game waits for the
+    // GPU (the peak +8% to +46% for about 4 W against automatic clocks; Adapt against the peak held, the OLED uncapped:
+    // 1% lows +5.1%, CPU time -2.7%). Read (vk_gpu_clock.cpp gpu_clock_device_created, as gpu_clock::Facts auto_adapt; the
+    // power level and the render thread still decide there, at the start: gpu_clock.h choose). RX_VK_GPU_CLOCK over it
+    bool gpu_clock_adapt = false;
     // The Steam Deck and the handhelds Steam runs as one (auto_profile's hw.handheld): a CPU read of GPU results whose writer
     // is the newest submission handed out is read without its wait, a frame late (readback_late.h `newest`), on top of the
     // culling camera block every PC reads late: on a Steam Deck OLED 24.3 -> 30.1 fps on a heavy view, 21.9 -> 26.4 in the
@@ -642,6 +655,13 @@ struct DevicePolicy {
     // 4K DLSS from 1080p, an RTX 3090: real present intervals p99 18.1 ms against 9.7 ms gated, 1% low 80 against 100 fps, fps
     // the same). On there, measured; elsewhere off until measured. RX_VK_PRESENT_GATE over it
     bool present_gate = false;
+    // V-Sync Auto as FIFO (vk_main.cpp create_swapchain), as V-Sync On, where Auto is otherwise mailbox. With NVIDIA's driver
+    // on Linux mailbox made the render thread stall now and then: a game frame's replay took 3-4x its time for the same draws
+    // and the game waited for it, 40-70 ms frames every 1-3 s while moving (issue 3372: RTX 3060, 620.73, KDE Wayland, a
+    // 60 Hz TV, 60 fps cap; the player's own A/B, the same walk in Hyrule Field: Auto 112 frames of 40 ms or more in 120 s,
+    // p99 47-53 ms each 10 s; On none in 70 s, p99 18-19 ms). On there; elsewhere off, Auto's mailbox as measured before.
+    // RX_VK_VSYNC_AUTO_FIFO over it
+    bool vsync_auto_fifo = false;
     // The replay's queue's global priority (VK_KHR_global_priority), asked once at the device's creation and kept for the
     // run (policy_rule::replay_queue_priority). None by default (0, the driver's own), on every PC. The Debug tab's Game
     // queue priority row at Low (DeviceFacts::game_queue_low) asks low with NVIDIA's driver on Windows and a fixed frame
@@ -714,8 +734,8 @@ struct DevicePolicy {
     // Linux's memory hold caps the texture budget only on an integrated GPU, whose textures are that memory. No switch.
     // Site (texture_frame), step 3
     bool linux_hold_caps_budget = false;
-    // DLSS's model K row draws with the CNN preset E on a card under 7 GB (upscaler_rows.h cnn_for_vram). RX_VK_DLSS_PRESET.
-    // Site (vk_dlss.cpp, gpu/vk/settings/), step 2
+    // The heap qualifies for CNN preset E with model K in DLSS Quality. The feature's mode and RX_VK_DLSS_PRESET decide
+    // the preset in play (vk_dlss.cpp). Site, step 2
     bool dlss_cnn = false;
     // The Quality preset Auto (this PC)'s tier, 1 Minimum to 5 Ultra (auto_settings.h tier_of): by the heap, Minimum on an
     // integrated GPU, a handheld or a card without mesh shaders, Low at most under 12 GB of RAM. Site (auto_profile), step 2
@@ -761,7 +781,7 @@ inline DevicePolicy device_policy(const DeviceFacts& f) {
     p.bc_copy_per_layer = f.amd_win();
     p.a2c_in_pipeline = f.amd_win() && f.arch() == GpuArch::AmdGcn;
     p.bc_array_no_cube = p.a2c_in_pipeline;
-    p.sparse_keep = f.amd_win() && f.arch() == GpuArch::AmdGcn;
+    p.mirror_small = f.amd_win() && f.arch() == GpuArch::AmdGcn;
     switch (f.driver_id) {
     case VK_DRIVER_ID_AMD_PROPRIETARY:
     case VK_DRIVER_ID_AMD_OPEN_SOURCE:
@@ -833,10 +853,11 @@ inline DevicePolicy device_policy(const DeviceFacts& f) {
     p.fsr4_arrays_to_buffer = amd_prop_compiler;
     p.fsr4_postpass_wave64 = amd_win_llpc;
     p.fsr4_compact_builds = amd_prop_compiler || amd_win_llpc;
-    p.gpu_clock_peak = f.amd() && f.deck_apu();
+    p.gpu_clock_adapt = !f.windows && f.amd() && f.deck_apu();
     p.readback_late_newest = f.handheld();
     p.acquire_ahead = true;   // (every driver; not under frame generation or FIFO: vk_replay.cpp acquire_ahead_wanted)
     p.present_gate = !f.windows && f.driver_id == VK_DRIVER_ID_NVIDIA_PROPRIETARY;
+    p.vsync_auto_fifo = !f.windows && f.driver_id == VK_DRIVER_ID_NVIDIA_PROPRIETARY;
     p.replay_queue_priority = policy_rule::replay_queue_priority(f.game_queue_low, f.windows, f.driver_id, f.framegen);
     p.pcache_small_pc = !f.windows && f.driver_id == VK_DRIVER_ID_NVIDIA_PROPRIETARY && (f.ram >> 20) && (f.ram >> 20) <= 20480;
     p.bc_small_runs = f.radv() || f.driver_id == VK_DRIVER_ID_NVIDIA_PROPRIETARY || f.amd_win();
@@ -857,7 +878,7 @@ inline DevicePolicy device_policy(const DeviceFacts& f) {
     p.room_in_blocks_rule = !integrated;
     p.squeeze_damped = squeeze_damped(allowed);
     p.linux_hold_caps_budget = !f.windows && integrated;
-    p.dlss_cnn = heap && heap < 7 * kGB;
+    p.dlss_cnn = upscaler_rows::cnn_for_vram(upscaler_rows::MODEL_K, f.vram_heap, true);
     {
         ::auto_settings::Hardware hw;
         hw.integrated = integrated, hw.handheld = f.handheld(), hw.mesh_native = f.mesh_shader;
@@ -929,6 +950,7 @@ inline void device_policy_settings(DevicePolicy& p, const DeviceFacts& f, const 
     choice(Sw::bc_copy_per_layer, "bc_copy_per_layer", s.bc_copy_per_layer, p.bc_copy_per_layer);
     choice(Sw::a2c_in_pipeline, "a2c_in_pipeline", s.a2c_in_pipeline, p.a2c_in_pipeline);
     choice(Sw::sparse_keep, "sparse_keep", s.sparse_keep, p.sparse_keep);
+    choice(Sw::mirror_small, "mirror_small", s.mirror_small, p.mirror_small);
     off_only(Sw::fsr4_tune, "fsr4_tune", s.fsr4_tune, p.fsr4_tune);   // (the tuning rewrites AMD's shaders for AMD's GPUs)
     off_only(Sw::position_invariant, "position_invariant", s.position_invariant, p.position_invariant);
     // (the two sizes are n + 1, so 0 MB can be chosen: 1 the switch's old 0, no limit for the spares, none kept of the staging)
@@ -961,6 +983,10 @@ template <class Get> void device_policy_env(DevicePolicy& p, const DeviceFacts& 
     if (const char* e = get("RX_VK_PRESENT_GATE"); e && *e) {
         p.present_gate = !env_value_off(e);
         mark(Sw::present_gate, "RX_VK_PRESENT_GATE", e);
+    }
+    if (const char* e = get("RX_VK_VSYNC_AUTO_FIFO"); e && *e) {
+        p.vsync_auto_fifo = !env_value_off(e);
+        mark(Sw::vsync_auto_fifo, "RX_VK_VSYNC_AUTO_FIFO", e);
     }
     if (const char* e = get("RX_VK_ASTC_CPU"); e && *e) {
         p.astc_on_cpu = !env_value_off(e);
@@ -1040,7 +1066,8 @@ template <class Line> void device_policy_log(const DevicePolicy& p, const Device
         l.flag("bc_copy_per_layer", p.bc_copy_per_layer, p.set(Sw::bc_copy_per_layer), "0x800161");
         l.flag("a2c_in_pipeline", p.a2c_in_pipeline, p.set(Sw::a2c_in_pipeline), "0x800117");
         l.flag("bc_array_no_cube", p.bc_array_no_cube);
-        l.flag("sparse_keep", p.sparse_keep, p.set(Sw::sparse_keep), "0x800106");
+        l.flag("sparse_keep", p.sparse_keep, p.set(Sw::sparse_keep));
+        l.flag("mirror_small", p.mirror_small, p.set(Sw::mirror_small), "0x800106");
         l.flag("gather_offset", p.gather_offset, p.set(Sw::gather_offset));
         l.flag("frag_shuffle_fallback", p.frag_shuffle_fallback);
         l.flag("position_invariant", p.position_invariant, p.set(Sw::position_invariant));
@@ -1086,10 +1113,11 @@ template <class Line> void device_policy_log(const DevicePolicy& p, const Device
         l.flag("fsr4_arrays_to_buffer", p.fsr4_arrays_to_buffer);
         l.flag("fsr4_postpass_wave64", p.fsr4_postpass_wave64);
         l.flag("fsr4_compact_builds", p.fsr4_compact_builds);
-        l.flag("gpu_clock_peak", p.gpu_clock_peak);
+        l.flag("gpu_clock_adapt", p.gpu_clock_adapt);
         l.flag("readback_late_newest", p.readback_late_newest);
         l.flag("acquire_ahead", p.acquire_ahead, p.set(Sw::acquire_ahead));
         l.flag("present_gate", p.present_gate, p.set(Sw::present_gate));
+        l.flag("vsync_auto_fifo", p.vsync_auto_fifo, p.set(Sw::vsync_auto_fifo));
         l.add(" replay_queue_priority=%s%s", policy_rule::queue_priority_name(p.replay_queue_priority),
               p.set(Sw::replay_queue_priority) ? "*" : "");
         l.flag("pcache_small_pc", p.pcache_small_pc);

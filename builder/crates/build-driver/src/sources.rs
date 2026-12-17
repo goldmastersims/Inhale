@@ -697,7 +697,7 @@ fn write_files(m: &Member<'_>, dir: &Path) -> Result<u64> {
 /// library the program carries beside the pack: [`carried_rust`]), the
 /// third-party code it compiles and the licences the game folder gets, the assets the finish makes its files from, and
 /// the SDK's mod tools the game folder carries (`sdk/tools/`: `sdk.rs`).
-pub const TREE: [&str; 18] = [
+pub const TREE: [&str; 23] = [
     "Cargo.toml",
     "Cargo.lock",
     "inhale-rs",
@@ -713,6 +713,11 @@ pub const TREE: [&str; 18] = [
     "assets/inhale-window.png",
     "assets/inhale-window.ico",
     "assets/inhale-desktop.ico",
+    "assets/branding/inhale-hero.png",
+    "assets/branding/inhale-standalone.png",
+    "builder/crates/ui/fonts/InhaleDisplay-Black.ttf",
+    "builder/crates/ui/fonts/InhaleDisplay-OFL.txt",
+    "builder/crates/ui/fonts/InhaleDisplay-SOURCE.md",
     "assets/addresses.ini",
     "LICENSE",
     "tools.lock",
@@ -1553,6 +1558,28 @@ mod tests {
         assert_eq!(names, sorted);
         assert!(tree_entries(&d, &tracked, "v", Some(&d.join("no-objects")), &[]).is_err(), "no set.json");
         assert!(tree_entries(&d, &tracked, "v", None, &["host/b.c".into()]).is_err(), "not <path>=<file>");
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn the_tree_carries_the_game_brand_assets_and_font_notice() {
+        let d = scratch("tree-branding");
+        checkout(&d, true);
+        let branding = [
+            "assets/branding/inhale-hero.png",
+            "assets/branding/inhale-standalone.png",
+            "builder/crates/ui/fonts/InhaleDisplay-Black.ttf",
+            "builder/crates/ui/fonts/InhaleDisplay-OFL.txt",
+            "builder/crates/ui/fonts/InhaleDisplay-SOURCE.md",
+        ];
+        for file in branding {
+            let path = d.join(file);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(&path, file).unwrap();
+        }
+        let tracked = listed(&d, &TREE).unwrap();
+        let entries = tree_entries(&d, &tracked, "v", None, &[]).unwrap();
+        assert!(branding.iter().all(|file| entries.iter().any(|entry| entry.path == *file)));
         let _ = std::fs::remove_dir_all(&d);
     }
 

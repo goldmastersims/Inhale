@@ -61,6 +61,7 @@ static void load_inhale_env(void) {}
 static int _putenv(const char *s) { (void)s; return 0; }   /* (inhale) this game's renderer defaults: not the point here */
 static void profile_start_slot(void) {}
 static void hos_profiling_env(void) {}
+static void win_steam_driver_env_choose(void) {}
 void hos_options_choose(void) {}
 static void user_dir_early(void) {}
 int hos_save_dir_choose(void) { return 1; }
