@@ -38,6 +38,7 @@ BASE_LINE = re.compile(r"^(\s*upstream-base:\s*)([0-9a-f]{40})\s*$", re.M)
 PATHS = ["nx2", "host", "gpu", "third_party", "tests", "scripts", "LICENSE", "requirements.txt", ".gitattributes",
          ".gitignore",
          "docs/dev/reference",   # (the documents the code's comments name, and the builder's checks read: PROVENANCE.md)
+         "docs/modding",   # (the mod API's documents, its template and its example mods: the mod tools and their tests read them)
          # (Longshot 4's builder, the game's side and their Rust workspace, and the one asset file the builder reads that
          # names no game; its brand art, OoT's pipeline states, profile and saves under assets/ stay out)
          "builder", "game", "longshot-rs", "Cargo.toml", "Cargo.lock", ".cargo", "rustfmt.toml", "tools.lock",

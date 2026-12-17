@@ -65,9 +65,29 @@ TEXTS = [
     (r'f[0x428..0x431].copy_from_slice(b"longshot\0");', r'f[0x428..0x42f].copy_from_slice(b"inhale\0");'),
     (r'f[3..12].copy_from_slice(b"longshot\0");', r'f[3..10].copy_from_slice(b"inhale\0");'),
     (r'f[0..12].copy_from_slice(b"longshot\0");', r'f[0..12].copy_from_slice(b"inhale\0");'),
+    # the other game's item of that name keeps it, in the save's names and in the cheats mod's choice and row
+    ('    "Item_Longshot",', '    "Item_Longshot",'),
+    ('    "Weapon_Range_Longshot",', '    "Weapon_Range_Longshot",'),
+    ('options = ["None", "Hookshot", "Longshot"]', 'options = ["None", "Hookshot", "Longshot"]'),
+    ('      ["Longshot", "Item_Longshot", "have"],', '      ["Longshot", "Item_Longshot", "have"],'),
+    ('options = ["Game\'s", "Longshot"]', 'options = ["Game\'s", "Inhale"]'),
+    # the shaders' text is kept whole (KEEP_DIRS), and so is a name of it where a check reads it
+    ('matches("FfxBoolean LongshotHud(").count()', 'matches("FfxBoolean LongshotHud(").count()'),
+    # a mod file's format line is the format's, whoever reads it, and a hash's seed the hash's (content's vectors)
+    ('let h = fnv64_part(0xcbf2_9ce4_8422_2325, b"longshot content place");',
+     'let h = fnv64_part(0xcbf2_9ce4_8422_2325, b"longshot content place");'),
+    ('const SCHEMA_HEAD: &str = "longshot ainb schema 1\\n";', 'const SCHEMA_HEAD: &str = "longshot ainb schema 1\\n";'),
+    ('if lines.next()?? != "longshot content pack 1" {', 'if lines.next()?? != "longshot content pack 1" {'),
+    # a file of third_party/ named after Longshot keeps its name where it is named; the library built from it does not
+    ('for file in ["longshot_quickjs.c", "libregexp.c"] {', 'for file in ["longshot_quickjs.c", "libregexp.c"] {'),
+    ('build.compile("longshot_quickjs");', 'build.compile("inhale_quickjs");'),
+    ("pub fn longshot_qjs_poll_soon(ctx: *mut JSContext);", "pub fn longshot_qjs_poll_soon(ctx: *mut JSContext);"),
     # the marks on Longshot's changes: they say whose change it is
     ("/* (longshot) the Longshot log */", "/* (longshot) the Inhale log */"),
     ("// (longshot-amd) a second scratch", "// (longshot-amd) a second scratch"),
+    # nor a program's name and its version in brackets (build-driver's bug report names a log's)
+    ('"inhale_log.1.txt: the run before\'s log (longshot v3.0.9)",', '"inhale_log.1.txt: the run before\'s log (inhale v3.0.9)",'),
+    ('logs_text += &format!(" (longshot {})", last.version);', 'logs_text += &format!(" (inhale {})", last.version);'),
     # a crate's name in brackets is not a mark
     ("carries them (longshot-builder dev release)", "carries them (inhale-builder dev release)"),
     ("/* (version 26, longshot) asked by longshot_ctl */", "/* (version 26, longshot) asked by inhale_ctl */"),

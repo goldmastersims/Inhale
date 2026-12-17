@@ -56,13 +56,20 @@ KEEP_FILES = {"PROVENANCE.md", "gpu/PROVENANCE.md", "host/PROVENANCE.md", "CREDI
               "game/oot_cheat_items.h", "tests/test_cheat_items.py"}
 KEEP_DIRS = ("third_party/", "gpu/vk/shaders/", "gpu/vk/host_shaders/", ".claude/")
 # (spans that stay, tried before the name itself at each place)
-KEEP_TEXT = [r"\(longshot(?=[):, ]|-amd\b)",                # the marks on upstream's changes (not a crate's name)
+KEEP_TEXT = [r"\(longshot(?=[):,]| (?!v\d|\{)|-amd\b)",    # the marks on upstream's changes (not a crate's name, nor
+             #                                                a program and its version, "(longshot v3.0.9)", "{}")
              r"\(version \d+, longshot\)",                  # the same on a member of the renderer's interface
              r"\\\(version \d+, longshot\\\)",              # that mark in a check's regular expression
              r"LONGSHOT_MINGW", r"LONGSHOT_LIGHT_PASSES",   # read by third_party/a64-kit
+             r"longshot_(?:quickjs\.c|qjs_\w+)",            # a file of third_party/quickjs-ng's and its functions: kept
              r"(?i:magicbeandev/longshotmods/raw/branch/main/longshot-repo\.json)",   # upstream's mod repository's list
              r"(?i:magicbeandev/longshot)",                 # upstream's repository and tracker
-             r"LongshotLauncher#\d+"]                       # an issue of upstream's launcher
+             r"LongshotLauncher#\d+",                      # an issue of upstream's launcher
+             r"(?:Item|Weapon_Range)_Longshot",             # the other game's item of that name (game-core travel.rs),
+             r'"Hookshot", "Longshot"', r'"Longshot", "Item_Longshot"',   # and its row and choice (game/mods/cheats)
+             r"LongshotHud",                                # the FSR 3 patch's function (gpu/vk/shaders/, kept whole)
+             r"longshot (?:content [a-z]+(?: [a-z]+)*|ainb schema)(?: \d+)?"]   # a mod file's format line, a hash's
+#                                                    seed (game/crates/content: its vectors and players' ids hold them)
 # (whole spans with an answer of their own. The window's application id is under upstream's domain, and this fork has
 # no domain: a plain name, so the two projects' windows are not taken for one program)
 FIXED = {"dev.magicbean.Longshot": "inhale"}
