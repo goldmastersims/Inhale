@@ -15,7 +15,7 @@ exactly its inputs.
   and written back).
 - [`src/census.rs`](src/census.rs): every shader program in the game's archives (`inhale_shaders.bin`).
 - [`src/pipelines.rs`](src/pipelines.rs): the pipeline lists a release ships (`inhale_pipeline_states_shipped.bin`);
-  [`src/share.rs`](src/share.rs): a player's list zipped for the "Submit your pipelines" issue (`inhale-builder share`).
+  [`src/share.rs`](src/share.rs): a player's list zipped for the "Submit your pipelines" issue (`inhale-builder dev share`).
 - [`src/icon.rs`](src/icon.rs): the window's icon (`inhale.png`) and the exe's `.ico` and `.res`;
   [`examples/inhale_icon.rs`](examples/inhale_icon.rs) makes Inhale's `assets/inhale.png` and `.ico` from one
   picture (`cargo run -p build-assets --example inhale_icon -- <picture.png>`).
@@ -25,8 +25,9 @@ exactly its inputs.
 
 ## Used by / uses
 
-Used by `build-driver` and `inhale-builder` (`share`). Uses `build-core`, `game-files`, ab_glyph_rasterizer, crc32fast, flate2,
-lzma-rs, png, ruzstd, serde, serde_json, sha1_smol, ttf-parser and zune-jpeg (all pure Rust).
+Used by `build-driver`, `modtool` and `inhale-builder` (`share`). Uses `build-core`, `game-files`, ab_glyph_rasterizer, crc32fast, flate2,
+lzma-rs, matroska-demuxer, png, re_rav1d, ruzstd, serde, serde_json, sha1_smol, ttf-parser and zune-jpeg (all pure Rust:
+re_rav1d, the AV1 decoder, is built without its assembly).
 
 ## Rules it keeps
 

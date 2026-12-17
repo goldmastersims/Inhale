@@ -3,7 +3,7 @@
 Inhale is a modified version of Longshot, made by importing part of Longshot's tree once and changing it.
 
     upstream:       https://git.magicbean.dev/MagicBeanDev/Longshot.git
-    upstream-base:  8cc8079713e34cad424027c64183b7aa55c392a5
+    upstream-base:  674489ddf875b61fa41cce646da0d6e10c363eab
     imported:       2026-11-16
 
 `scripts/sync_upstream.py` reads the `upstream-base` line, brings Longshot's later changes over and rewrites the line.
@@ -35,8 +35,10 @@ From the sync to `be663a08a` on (Longshot 4), its builder and game side too: `bu
 replace, was imported until then and removed at the sync to `8cc80797`, when this fork's packages left it too. This
 fork's own beside them: `assets/inhale.png` and `assets/inhale.ico` (its icon, at the path the builder reads Longshot's
 from), `scripts/release_keys.json` (no release key: this fork's packages are not Longshot's updates), and its game's
-code, tables and checks (`builder/crates/*/src/kirby.rs`, `game/kirby_*.c`,
-`game/sites/395fc326c2e5b1651d937074f8cfd75de63184d9/`, `host/kirby_*.c`, `tests/test_kirby_*.py`).
+code, tables and checks (`builder/crates/*/src/kirby*`, `game/mods/kirby/` from the sync to `674489dd` on, with
+`game/crates/*/src/kirby*`; `game/kirby_*.c` and `game/sites/395fc326c2e5b1651d937074f8cfd75de63184d9/` before it),
+`host/kirby_*.c`, `tests/test_kirby_*.py`). From the sync to `674489dd` on, Longshot's documents for mod makers too,
+`docs/modding/`: the mods' manifests and the system mods name them, and their examples are checked.
 
 ## Adapted for this fork's release packages
 
@@ -85,7 +87,7 @@ Scripts of Longshot's releases, packaging, team workflow, and of the other game'
 `scripts/tested_configurations.py`, `scripts/tooling.py`, `scripts/tools.py`, `scripts/website_check.sh`
 
 Tests and fixtures bound to something left out above, or to the text of the original `nx2/oot_patches.py`
-(169 files):
+(174 files):
 
 `tests/builder_cli/.gitignore`, `tests/builder_cli/BuilderCliTests.csproj`, `tests/builder_cli/NuGet.Config`,
 `tests/builder_cli/Program.cs`, `tests/builder_workers/obj/BuilderWorkersTests.csproj.nuget.dgspec.json`,
@@ -109,39 +111,41 @@ Tests and fixtures bound to something left out above, or to the text of the orig
 `tests/test_appimage_source_headers.py`, `tests/test_astc_pass_timing.py`, `tests/test_bug_report.py`,
 `tests/test_builder_own_python.py`, `tests/test_builder_python.py`, `tests/test_builder_xml_valid.py`,
 `tests/test_camera_centering.py`, `tests/test_camera_speed.py`, `tests/test_check_pr_description.py`,
-`tests/test_checks_container.py`, `tests/test_commit_room.py`, `tests/test_cpu_report.py`, `tests/test_cpu_target.py`,
-`tests/test_crash_dialog.py`, `tests/test_crash_groups.py`, `tests/test_dev_ab.py`, `tests/test_dev_build.py`,
-`tests/test_dev_packs.py`, `tests/test_drive_target.py`, `tests/test_driver_cache_env.py`,
+`tests/test_checks_container.py`, `tests/test_ci_source_times.py`, `tests/test_commit_room.py`,
+`tests/test_cpu_report.py`, `tests/test_cpu_target.py`, `tests/test_crash_dialog.py`, `tests/test_crash_groups.py`,
+`tests/test_dev_ab.py`, `tests/test_dev_build.py`, `tests/test_dev_game_tests.py`, `tests/test_dev_packs.py`,
+`tests/test_dlss_fg_through.py`, `tests/test_drive_target.py`, `tests/test_driver_cache_env.py`,
 `tests/test_driver_env_choose.py`, `tests/test_exe_icon.py`, `tests/test_floor_carry_step.py`,
 `tests/test_frame_overlap.py`, `tests/test_frame_rate_cap_step.py`, `tests/test_frame_whole.py`,
 `tests/test_free_view_anchor.py`, `tests/test_function_ends.py`, `tests/test_gpu_clock.py`,
-`tests/test_guide_screenshots.py`, `tests/test_hardware_report.py`, `tests/test_high_fps_fixes.py`,
-`tests/test_hle_stats.py`, `tests/test_hold_gpu.py`, `tests/test_horse_jump_step.py`, `tests/test_hud_layout_row.py`,
-`tests/test_job_queue.py`, `tests/test_jump_takeoff_step.py`, `tests/test_launcher_capture.py`,
-`tests/test_linux_deps_pins.py`, `tests/test_linux_docker_packages.py`, `tests/test_linux_downgrade.py`,
-`tests/test_linux_pressure.py`, `tests/test_linux_tools.py`, `tests/test_linux_update.py`,
-`tests/test_longshot_launch.py`, `tests/test_longshot_saves.py`, `tests/test_loop_step.py`,
-`tests/test_make_game_ngx.py`, `tests/test_mark_groups.py`, `tests/test_menu_hooks.py`,
+`tests/test_guide_screenshots.py`, `tests/test_hardware_report.py`, `tests/test_headset_no_process_note.py`,
+`tests/test_high_fps_fixes.py`, `tests/test_hle_stats.py`, `tests/test_hold_gpu.py`, `tests/test_horse_jump_step.py`,
+`tests/test_hud_layout_row.py`, `tests/test_job_queue.py`, `tests/test_jump_takeoff_step.py`,
+`tests/test_launcher_capture.py`, `tests/test_linux_deps_pins.py`, `tests/test_linux_docker_packages.py`,
+`tests/test_linux_downgrade.py`, `tests/test_linux_pressure.py`, `tests/test_linux_tools.py`,
+`tests/test_linux_update.py`, `tests/test_longshot_launch.py`, `tests/test_longshot_saves.py`,
+`tests/test_loop_step.py`, `tests/test_make_game_ngx.py`, `tests/test_mark_groups.py`, `tests/test_menu_hooks.py`,
 `tests/test_mesh_fallback_capacity.py`, `tests/test_mesh_fallback_layout.py`, `tests/test_met_wait_capture.py`,
 `tests/test_mise_build.py`, `tests/test_movement_speed.py`, `tests/test_movie_frame_count.py`,
-`tests/test_no_release_lookup.py`, `tests/test_no_webgpu.py`, `tests/test_ocarina_wait.py`, `tests/test_ocb_hold.py`,
-`tests/test_oot_barrier.py`, `tests/test_oot_cloth_60.py`, `tests/test_oot_cloth_time.py`, `tests/test_oot_damage.py`,
-`tests/test_oot_heap_retry.py`, `tests/test_oot_state_tap.py`, `tests/test_oot_voice_option.py`,
-`tests/test_opening_skip.py`, `tests/test_parity_gates.py`, `tests/test_pass_timing_fallback.py`,
-`tests/test_patch_hooks_defined.py`, `tests/test_perf_report.py`, `tests/test_pipeline_state_sources.py`,
-`tests/test_pipeline_tour.py`, `tests/test_portable_builder_home.py`, `tests/test_portable_builder_startup.py`,
-`tests/test_portable_setup_paths.py`, `tests/test_portable_setup_start.py`, `tests/test_portable_setup_transaction.py`,
-`tests/test_precompile_save.py`, `tests/test_prepare_at_build.py`, `tests/test_present_queue_default.py`,
-`tests/test_prompts_size_table.py`, `tests/test_quick_pipelines.cpp`, `tests/test_quick_pipelines.py`,
-`tests/test_readme_menu_rows.py`, `tests/test_recomplauncher_json.py`, `tests/test_release.py`,
-`tests/test_release_workflow.py`, `tests/test_renhdrum.py`, `tests/test_routes.py`, `tests/test_saved_turn_rate.py`,
-`tests/test_scarecrow_timing.py`, `tests/test_scene_format.py`, `tests/test_settings_table.py`,
-`tests/test_setup_rename_retry.py`, `tests/test_setup_runtime.py`, `tests/test_setup_runtime_paths.py`,
-`tests/test_setup_tar_diagnostics.py`, `tests/test_setup_tool_merge.py`, `tests/test_ship_state_list.py`,
-`tests/test_shipped_hot_list.py`, `tests/test_skip_title.py`, `tests/test_song_note_cue.py`,
-`tests/test_split_before_draw.py`, `tests/test_sprint.py`, `tests/test_stick_dead_zone.py`, `tests/test_stick_range.py`,
-`tests/test_target_reuse_memory.py`, `tests/test_tested_configurations.py`, `tests/test_tex_compact.py`,
-`tests/test_text_size.py`, `tests/test_text_speed.py`, `tests/test_texture_ahead.cpp`, `tests/test_texture_ahead.py`,
+`tests/test_no_game_title.py`, `tests/test_no_release_lookup.py`, `tests/test_no_webgpu.py`,
+`tests/test_ocarina_wait.py`, `tests/test_ocb_hold.py`, `tests/test_oot_barrier.py`, `tests/test_oot_cloth_60.py`,
+`tests/test_oot_cloth_time.py`, `tests/test_oot_damage.py`, `tests/test_oot_heap_retry.py`,
+`tests/test_oot_state_tap.py`, `tests/test_oot_voice_option.py`, `tests/test_opening_skip.py`,
+`tests/test_parity_gates.py`, `tests/test_pass_timing_fallback.py`, `tests/test_patch_hooks_defined.py`,
+`tests/test_perf_report.py`, `tests/test_pipeline_state_sources.py`, `tests/test_pipeline_tour.py`,
+`tests/test_portable_builder_home.py`, `tests/test_portable_builder_startup.py`, `tests/test_portable_setup_paths.py`,
+`tests/test_portable_setup_start.py`, `tests/test_portable_setup_transaction.py`, `tests/test_precompile_save.py`,
+`tests/test_prepare_at_build.py`, `tests/test_present_queue_default.py`, `tests/test_prompts_size_table.py`,
+`tests/test_quick_pipelines.cpp`, `tests/test_quick_pipelines.py`, `tests/test_readme_menu_rows.py`,
+`tests/test_recomplauncher_json.py`, `tests/test_release.py`, `tests/test_release_workflow.py`,
+`tests/test_renhdrum.py`, `tests/test_routes.py`, `tests/test_saved_turn_rate.py`, `tests/test_scarecrow_timing.py`,
+`tests/test_scene_format.py`, `tests/test_settings_table.py`, `tests/test_setup_rename_retry.py`,
+`tests/test_setup_runtime.py`, `tests/test_setup_runtime_paths.py`, `tests/test_setup_tar_diagnostics.py`,
+`tests/test_setup_tool_merge.py`, `tests/test_ship_state_list.py`, `tests/test_shipped_hot_list.py`,
+`tests/test_skip_title.py`, `tests/test_song_note_cue.py`, `tests/test_split_before_draw.py`, `tests/test_sprint.py`,
+`tests/test_stick_dead_zone.py`, `tests/test_stick_range.py`, `tests/test_target_reuse_memory.py`,
+`tests/test_tested_configurations.py`, `tests/test_tex_compact.py`, `tests/test_text_size.py`,
+`tests/test_text_speed.py`, `tests/test_texture_ahead.cpp`, `tests/test_texture_ahead.py`,
 `tests/test_third_party_objects.py`, `tests/test_threaded_rendering.py`, `tests/test_title_card_sites.py`,
 `tests/test_title_card_strips.py`, `tests/test_tools_check.py`, `tests/test_tools_lock.py`, `tests/test_vk_pgo.py`,
 `tests/test_vulkan_fixtures_ci.py`, `tests/test_water_substeps.py`, `tests/test_web_floor_steps.py`,
@@ -224,6 +228,13 @@ the whole Rust workspace
 `tests/test_perf_send.py`, `tests/test_present_source_crop.py`, `tests/test_screensaver.py`,
 `tests/test_temporal_present_bandwidth.py`, `tests/test_xinput_thread.py`
 
+The same at `674489dd`, the port's third milestone, on the same machine: one new one, which upstream's `de8dee94e`
+(#3110) repairs after it. Of that commit, the one hunk of `host/hos_file_windows.c` that
+`tests/test_utf8_paths.py` asks for (no `CP_ACP` in `note_load_ansi`) is here already, as upstream wrote it
+(1 file):
+
+`tests/test_sandbox_windows.py`
+
 ## Files changed at import
 
 - `host/discord_rpc.c`: no default Discord application id (Longshot's id named Longshot's application).
@@ -232,9 +243,8 @@ the whole Rust workspace
   Longshot's to receive. The rule of `scripts/rename_full.py` does it (TRACKER), there and in the menu's texts
   (`gpu/vk/vk_menu.cpp`, `gpu/vk/menu_i18n.h`), so a sync brings Longshot's later texts over with the same host. By
   hand: the two report forms' template name, and a comment on three of the lines.
-- `gpu/vk/menu_i18n.h` is Longshot's file after the rename, with no other change: the menu's texts that are this
-  fork's own are in `gpu/vk/menu_i18n_inhale.h`, which `gpu/vk/vk_menu_i18n.cpp` reads after it. A text this fork
-  reworded or removed keeps its row in Longshot's tables and is listed there as retired.
+- `game/mods/menu/strings` (`gpu/vk/menu_i18n.h` before Longshot's mod API) is Longshot's after the rename, with no
+  other change: the texts of this fork's own rows are in `game/mods/kirby/strings`, the kirby mod's.
 - `assets/addresses.ini` (`nx2/addresses.ini` before Longshot 4, new at `v3.0.0-rc.7`): every key is empty. Longshot's
   values are its own services, where the crash window's Send and the performance statistics post. With a key empty
   nothing is sent, which the file itself provides for.

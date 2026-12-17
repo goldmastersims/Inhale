@@ -9,7 +9,7 @@ Write `cloth_aabb.cpp`, the host kernel for one loop of the game's Havok cloth (
 axis-aligned boxes over a cloth's particles, in single precision), from the specification in this folder. TIME BOX: 45
 minutes; at 45 minutes stop and report where you are.
 
-You may read ONLY these files in `C:\Repos\OoT-Modding\inhale-dev\cloth-spec\aabb\`: `SPEC.md`, `INTERFACE.md`,
+You may read ONLY these files in `C:\Repos\Inhale-work\inhale-dev\cloth-spec\aabb\`: `SPEC.md`, `INTERFACE.md`,
 `HARNESS.md`, `cloth_aabb.h`, `cloth_wlane.hpp`, `cloth_common.hpp`. Do NOT open or search anything else: not
 `check.py`'s source (run it, do not read it), not the harness folder `inhale-dev\cloth-rewrite-tools`, not any Inhale
 repository or worktree (`C:\Repos\Inhale*`, `G:\Inhale*`) or its git history, not the translated game code
@@ -28,8 +28,8 @@ within measurement noise, for the game's float state and the clean one. Use SSE 
 5 says when host arithmetic gives the Arm's bits) and the lane-by-lane rules only where they are needed. If it stays
 slower, report which part and why.
 
-Check with (from `C:\Repos\OoT-Modding`; `check.py` puts the compiler folder
-`C:\Repos\OoT-Modding\build-hookshot\builder\llvm-mingw\bin` on PATH itself):
+Check with (from `C:\Repos\Inhale-work`; `check.py` puts the compiler folder
+`C:\Repos\Inhale-work\build-hookshot\builder\llvm-mingw\bin` on PATH itself):
 
 ```
 venv\Scripts\python.exe -I inhale-dev\cloth-spec\aabb\check.py G:\agent-runs\cloth-spec\aabb\cloth_aabb.cpp --work G:\agent-runs\cloth-spec\aabb\work

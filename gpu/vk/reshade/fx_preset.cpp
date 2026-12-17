@@ -77,6 +77,7 @@ std::optional<FxPreset> parse_preset(std::string_view text, std::string& diagnos
     FxPreset preset;
     const auto& color_space = root.mapped()["InhaleColorSpace"];
     if (color_space == "LinearHDR") preset.linear_hdr = true;
+    else if (color_space == "Any") preset.any_space = true;
     else if (!color_space.empty() && color_space != "SDR") {
         diagnostics = "Unsupported InhaleColorSpace (use SDR or LinearHDR)";
         return std::nullopt;

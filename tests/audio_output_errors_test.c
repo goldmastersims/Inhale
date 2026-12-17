@@ -6,6 +6,7 @@
 #include <string.h>
 #include "../host/audio_output_devices.h"
 #include "../host/kirby_option.h"   /* (inhale) au_centre_spread_on: HOS_AUDIO_CENTRE, else its menu row */
+const LsSettings *game_settings_at_start(void) { return NULL; }   /* (inhale) no game: the row's default */
 
 typedef void *HWAVEOUT;
 typedef char *LPSTR;

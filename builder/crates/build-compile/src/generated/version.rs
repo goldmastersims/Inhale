@@ -93,6 +93,13 @@ pub fn define(description: &str) -> String {
     format!("-DINHALE_VERSION=\"{description}\"")
 }
 
+/// The build stamp's define for `host/version.c` (`INHALE_BUILD_STAMP`): the stamp with what a C string or the
+/// channel's JSON can't hold as it is (quotes, backslashes, control characters) left out.
+pub fn stamp_define(stamp: &str) -> String {
+    let clean: String = stamp.chars().filter(|c| !matches!(c, '"' | '\\') && !c.is_control()).collect();
+    format!("-DINHALE_BUILD_STAMP=\"{clean}\"")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

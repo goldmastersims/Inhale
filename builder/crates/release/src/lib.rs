@@ -119,11 +119,17 @@ pub fn platform() -> &'static str {
     if cfg!(windows) { "windows-x64" } else { "linux-x64" }
 }
 
-/// The program's name in a version folder for a platform: `Inhale.exe` (windowed) or `Inhale.x86_64` (play.rs's
+/// The Linux program's name before it was `Inhale`. Still needed: the Inhale Launcher installs and starts the
+/// builder by it on Linux (its `game/process.rs` `executable`), so a builder named so plays (inhale-builder's
+/// `play::wanted`) and a version folder with it is found ([`install`]). Plain `Inhale` is the name everywhere else;
+/// this goes once the launcher installs by `Inhale`.
+pub const OLD_LINUX_NAME: &str = "Inhale.x86_64";
+
+/// The program's name in a version folder for a platform: `Inhale.exe` (windowed) or `Inhale` (play.rs's
 /// names).
 #[must_use]
 pub fn program_name(platform: &str) -> &'static str {
-    if platform == "windows-x64" { "Inhale.exe" } else { "Inhale.x86_64" }
+    if platform == "windows-x64" { "Inhale.exe" } else { "Inhale" }
 }
 
 #[cfg(test)]

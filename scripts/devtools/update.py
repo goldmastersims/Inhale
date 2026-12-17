@@ -23,7 +23,7 @@ An update:
   2. backs up the folder's build files (the game, the renderer, image.bin, inhale_env.txt, inhale_options.ini, the
      texts...) into update/backups/, the last three kept; saves and mods are not touched by a build;
   3. builds that tree into the folder with its own dev.py when it has this command (so its own tools.lock and builder),
-     through the job queue, with its own inhale-builder (`dev.py packs run`) in the player's build environment, sharing
+     through the job queue, with its own inhale-builder (`dev.py builder --tree`) in the player's build environment, sharing
      the development folder's stores: only the units and objects that changed are lifted and compiled. A folder
      inhale-builder made is built again from the game its inhale_build.json names (inhale-builder dev build); another
      from the game dev.py finds (INHALE_DEV_GAME, dev_build.json's "game", the newest .nup in ~/Games);
@@ -63,7 +63,7 @@ KEEP = 3
 # (inhale-builder's record of a game folder, what `update` builds it from: its name, then the names an earlier builder
 # gave it)
 RECORDS = ("inhale_build.json", "inhale_builder.json", "inhale.json")
-GAME_EXE = "inhale.exe" if common.WINDOWS else "inhale"
+GAME_EXE = common.GAME_EXE
 BACKED_UP = (GAME_EXE, "inhale_vk.dll" if common.WINDOWS else "inhale_vk.so", "image.bin", "inhale_env.txt",
              "inhale_options.ini", "language.txt", "exefs_patches.txt", "inhale_pipeline_states_shipped.bin", MARK,
              PICKS, OPEN,
@@ -77,6 +77,7 @@ PICKER = ["-c", "user.name=dev.py update", "-c", "user.email=dev-update@localhos
 LOG_PARTS = (("logs", 12, 64), ("bug-reports", 40, 8), ("inhale_env.txt", 1, 1), ("inhale_options.ini", 1, 1),
              ("language.txt", 1, 1), ("exefs_patches.txt", 1, 1), ("cache/inhale_driver_env.txt", 1, 1), (MARK, 1, 1),
              (PICKS, 1, 1), (OPEN, 1, 1))
+DIAGNOSTICS = ("logs", "bug-reports")   # (LOG_PARTS' folders a folder inhale-builder organized keeps in diagnostics/)
 NEVER_SHARED = ("local-only",)   # (bug-reports/local-only: HOS_CRASH_MINIDUMP's minidumps hold game and private data)
 
 
@@ -291,7 +292,7 @@ def label(r):
 
 # ---- the game folder ----
 def running_in(game):
-    """A game started from the folder is running (any inhale whose path can't be read counts too)"""
+    """A game started from the folder is running (any game process whose path can't be read counts too)"""
     want = os.path.normcase(os.path.abspath(game))
     for pid, exe in procs.exes().items():
         if exe.lower() != GAME_EXE:
@@ -386,15 +387,21 @@ def gather_logs(game, out_dir=None):
     taken = []
     with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED) as z:
         for rel, newest, max_mb in LOG_PARTS:
-            p = os.path.join(game, *rel.split("/"))
+            # (the logs and crash records: in diagnostics/ in a folder inhale-builder organized, and the older ones a
+            # folder built flat before it was organized still keeps at the top: each place with its own limits)
+            places = [os.path.join(game, *rel.split("/"))]
+            if rel in DIAGNOSTICS and common.organized_game(game):
+                places.append(common.game_diagnostics(game, rel))
             files = []
-            if os.path.isfile(p):
-                files = [p]
-            elif os.path.isdir(p):
-                for d, subs, names in os.walk(p):
-                    subs[:] = [s for s in subs if s not in NEVER_SHARED and not s.startswith("profile-")]
-                    files += [os.path.join(d, n) for n in names]
-                files = sorted(files, key=os.path.getmtime, reverse=True)[:newest]
+            for p in places:
+                if os.path.isfile(p):
+                    files.append(p)
+                elif os.path.isdir(p):
+                    found = []
+                    for d, subs, names in os.walk(p):
+                        subs[:] = [s for s in subs if s not in NEVER_SHARED and not s.startswith("profile-")]
+                        found += [os.path.join(d, n) for n in names]
+                    files += sorted(found, key=os.path.getmtime, reverse=True)[:newest]
             for f in files:
                 if os.path.getsize(f) <= max_mb << 20:
                     arc = os.path.join("game", os.path.relpath(f, game))
@@ -437,7 +444,7 @@ def open_folder(path):
 
 # ---- the build ----
 def build_cmd(tree, game, log):
-    """(env, the command) of the folder's build: `dev.py packs run` of the tree, inhale-builder's `dev build` of a folder
+    """(env, the command) of the folder's build: `dev.py builder --tree` (the tree's own inhale-builder), inhale-builder's `dev build` of a folder
     it built again from the game and upscalers its inhale_build.json names (an old name of it in a folder an earlier
     builder made; its language kept), else its build from the game dev.py finds"""
     env = build.environment()
@@ -448,8 +455,7 @@ def build_cmd(tree, game, log):
     else:
         args = ["dev", "build", "--game", build.game_source(build.config()), "--out", game, "--language", "en-US",
                 "--upscaler", build.upscalers(env)]
-    cmd = [sys.executable, "-I", os.path.join(tree, "scripts", "dev.py"), "packs", "run", "--tree", tree, "--"] + args + \
-        ["--work", part("work"), "--log", log]
+    cmd = build.builder_cmd(tree, *args, "--work", part("work"), "--log", log)
     return env, cmd
 
 
@@ -464,8 +470,10 @@ def recorded_build(game):
         source = rec.get("game") if isinstance(rec, dict) else None
         if isinstance(source, dict) and source.get("nup"):
             return source["nup"], list(rec.get("upscalers") or [])
-        if isinstance(source, dict) and source.get("exefs"):
-            return os.path.dirname(os.path.normpath(source["exefs"])), list(rec.get("upscalers") or [])
+        # (a dump: {"folder": {"romfs", "exefs"}}, build_driver::options::GameSource; an earlier record had them bare)
+        dump = source.get("folder") if isinstance(source, dict) and isinstance(source.get("folder"), dict) else source
+        if isinstance(dump, dict) and dump.get("exefs"):
+            return os.path.dirname(os.path.normpath(dump["exefs"])), list(rec.get("upscalers") or [])
     return None
 
 

@@ -17,15 +17,15 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 /// What the game and the player write in a game folder, by its name there (a file, or a folder and all in it):
-/// `verify` never checks, repairs nor counts it as extra. The saves (`user/`), the mods (`mods/`, `mods.json`, the
-/// mods' own cache), the settings (`inhale_options.ini`, `language.txt`, `inhale_env.txt`, the mouse's), the
-/// caches and logs the game makes (`cache/`, `logs/`, its bug reports), the performance statistics.
-pub const USER_DATA: [&str; 17] = [
+/// `verify` never checks, repairs nor counts it as extra. The saves (`user/`), the mods (`mods/`, the mods' own
+/// cache), the settings (`settings.toml` and an older `inhale_options.ini`, `inhale_env.txt`, the
+/// mouse's), the caches and logs the game makes (`cache/`, `logs/`, its bug reports), the performance statistics; in
+/// an organized folder, `config/` and `diagnostics/` (all of them under those).
+pub const USER_DATA: [&str; 18] = [
     "config",
     "diagnostics",
     "user",
     "mods",
-    "mods.json",
     "modcache",
     "cache",
     "logs",
@@ -34,8 +34,10 @@ pub const USER_DATA: [&str; 17] = [
     "perf_sent",
     "inhale_perf.ini",
     "inhale_options.ini",
+    "settings.toml",
+    "settings.toml.part",
+    "settings.toml.unreadable",
     "inhale_env.txt",
-    "language.txt",
     "mouse_sens.txt",
     "saves-moved.txt",
 ];
@@ -250,13 +252,15 @@ mod tests {
     fn built(name: &str) -> (PathBuf, PathBuf) {
         let d = crate::scratch(name);
         let (src, out, work) = (d.join("src"), d.join("game"), d.join("work"));
-        for (rel, bytes) in [("inhale", &b"the game"[..]), ("texts/en.txt", b"words"), ("libSDL2-2.0.so.0", b"sdl")] {
+        for (rel, bytes) in
+            [("inhale-game", &b"the game"[..]), ("texts/en.txt", b"words"), ("libSDL2-2.0.so.0", b"sdl")]
+        {
             std::fs::create_dir_all(src.join(rel).parent().unwrap()).unwrap();
             std::fs::write(src.join(rel), bytes).unwrap();
         }
         let files: Vec<(PathBuf, PathBuf)> =
-            ["inhale", "texts/en.txt", "libSDL2-2.0.so.0"].iter().map(|r| (src.join(r), out.join(r))).collect();
-        folder::install(&out, &files, &[], &[]).unwrap();
+            ["inhale-game", "texts/en.txt", "libSDL2-2.0.so.0"].iter().map(|r| (src.join(r), out.join(r))).collect();
+        folder::install(&out, &files, &[], &[], None).unwrap();
         Record::new("v1", &crate::GameSource::Nup(d.join("g.nup")), &[]).write(&out).unwrap();
         // (the player's: a save, the settings, the game's caches and logs)
         for (rel, bytes) in [
@@ -264,8 +268,7 @@ mod tests {
             ("inhale_options.ini", b"[video]"),
             ("cache/inhale_programs.bin", b"programs"),
             ("logs/inhale_log.txt", b"log"),
-            ("language.txt", b"fr\n"),
-            ("mods/a/mod.json", b"{}"),
+            ("mods/a/mod.toml", b""),
         ] {
             std::fs::create_dir_all(out.join(rel).parent().unwrap()).unwrap();
             std::fs::write(out.join(rel), bytes).unwrap();
@@ -273,7 +276,7 @@ mod tests {
         std::fs::create_dir_all(work.join("finish/texts")).unwrap();
         std::fs::write(work.join("finish/texts/en.txt"), b"words").unwrap();
         std::fs::create_dir_all(work.join("build")).unwrap();
-        std::fs::write(work.join("build/inhale"), b"the game").unwrap();
+        std::fs::write(work.join("build/inhale-game"), b"the game").unwrap();
         (out, work)
     }
 
@@ -291,12 +294,14 @@ mod tests {
     #[test]
     fn an_intact_folder_is_intact_and_the_player_s_data_is_excluded() {
         let (out, _) = built("verify-intact");
+        std::fs::write(out.join("language.txt"), b"fr\n").unwrap();
         let v = verify(&out, 4).unwrap();
         assert!(v.intact(), "{v:?}");
         assert_eq!(v.checked, 3);
-        assert!(v.extra.is_empty(), "{v:?}");
-        // (inhale) in this fork's names' order: the options file sorts before language.txt here
-        assert_eq!(v.excluded, ["cache/", "inhale_options.ini", "language.txt", "logs/", "mods/", "user/"]);
+        // (a leftover language.txt, a folder from before: no longer the player's, said as an extra and left as it is)
+        assert_eq!(v.extra, ["language.txt"], "{v:?}");
+        // (inhale) in this fork's names' order: the options file sorts before logs/ here
+        assert_eq!(v.excluded, ["cache/", "inhale_options.ini", "logs/", "mods/", "user/"]);
     }
 
     #[test]
@@ -304,13 +309,13 @@ mod tests {
         let (out, _) = built("verify-damaged");
         std::fs::write(out.join("texts/en.txt"), b"wordz").unwrap(); // (the same size: the hash says it)
         std::fs::write(out.join("libSDL2-2.0.so.0"), b"a longer library").unwrap();
-        std::fs::remove_file(out.join("inhale")).unwrap();
+        std::fs::remove_file(out.join("inhale-game")).unwrap();
         std::fs::write(out.join("reshade.ini"), b"x").unwrap();
         // (the player's data changed: none of the builder's business)
         std::fs::write(out.join("user/save/slot0.bin"), b"another save").unwrap();
         let v = verify(&out, 2).unwrap();
         assert!(!v.intact());
-        assert_eq!(v.missing, ["inhale"]);
+        assert_eq!(v.missing, ["inhale-game"]);
         assert_eq!(v.changed, ["libSDL2-2.0.so.0", "texts/en.txt"]);
         assert_eq!(v.extra, ["reshade.ini"]);
         let lines = say_lines(&v);
@@ -340,19 +345,19 @@ mod tests {
         let (out, work) = built("verify-repair");
         let before = user_files(&out);
         std::fs::write(out.join("texts/en.txt"), b"wordz").unwrap();
-        std::fs::remove_file(out.join("inhale")).unwrap();
+        std::fs::remove_file(out.join("inhale-game")).unwrap();
         std::fs::write(out.join("libSDL2-2.0.so.0"), b"x").unwrap(); // (no copy of it in the work folder)
         std::fs::write(out.join("reshade.ini"), b"x").unwrap();
         let v = verify(&out, 4).unwrap();
         let r = Reporter::to(build_core::report::Format::Json, Box::new(std::io::sink()));
         let mut repaired = repair(&out, &work, &v, &r).unwrap();
         repaired.sort();
-        assert_eq!(repaired, ["inhale", "texts/en.txt"]);
-        assert_eq!(std::fs::read(out.join("inhale")).unwrap(), b"the game");
+        assert_eq!(repaired, ["inhale-game", "texts/en.txt"]);
+        assert_eq!(std::fs::read(out.join("inhale-game")).unwrap(), b"the game");
         let after = verify(&out, 4).unwrap();
         assert_eq!((after.missing.len(), after.changed.clone()), (0, vec!["libSDL2-2.0.so.0".to_string()]));
         // (an update after keeps what was put back: the note has its stat)
-        assert!(folder::ours(&out, &out.join("inhale")));
+        assert!(folder::ours(&out, &out.join("inhale-game")));
         assert_eq!(user_files(&out), before, "the player's files as they were");
         assert_eq!(std::fs::read(out.join("reshade.ini")).unwrap(), b"x", "an extra file left as it is");
         assert!(!out.join("inhale.new").exists());
@@ -361,12 +366,12 @@ mod tests {
     #[test]
     fn a_copy_in_the_work_folder_that_is_not_the_noted_one_is_not_put_back() {
         let (out, work) = built("verify-stale");
-        std::fs::remove_file(out.join("inhale")).unwrap();
-        std::fs::write(work.join("build/inhale"), b"a newer game").unwrap();
+        std::fs::remove_file(out.join("inhale-game")).unwrap();
+        std::fs::write(work.join("build/inhale-game"), b"a newer game").unwrap();
         let v = verify(&out, 1).unwrap();
         let r = Reporter::to(build_core::report::Format::Json, Box::new(std::io::sink()));
         assert!(repair(&out, &work, &v, &r).unwrap().is_empty());
-        assert!(!out.join("inhale").exists(), "left for an update");
+        assert!(!out.join("inhale-game").exists(), "left for an update");
     }
 
     #[test]
