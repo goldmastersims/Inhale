@@ -25,6 +25,7 @@ HARNESS = r"""
 #include <cstring>
 #include "prepare_args.h"
 static const char *hos_romfs_dir;
+static const char *hos_aoc_dir;   // (inhale: --aoc, host/nn_aoc.c)
 static int hos_trace;
 int rx_prepare_shaders(void) { return 0; }
 int main(int argc, char **argv) {

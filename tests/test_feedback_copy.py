@@ -322,7 +322,14 @@ def main():
     passes = [at for at in range(len(draw)) if draw.startswith("begin_pass(cmd, ", at)]
     if not passes or any(at < begin for at in passes):
         raise SystemExit("draw: a pass is begun before the copy is made")
-    if any(not draw.startswith("begin_pass(cmd, *at_pass);", at) for at in passes):
+    # (begin_pass(cmd, *at_pass), or with a block's `at` that is *at_pass: upstream's lean pass check names `at`)
+    def copies(at):
+        if draw.startswith("begin_pass(cmd, *at_pass);", at):
+            return True
+        shadow = draw.rfind("const Targets& at = ", begin, at)
+        return draw.startswith("begin_pass(cmd, at);", at) and shadow > 0 and \
+            draw.startswith("const Targets& at = *at_pass;", shadow)
+    if not all(copies(at) for at in passes):
         raise SystemExit("draw: a pass of the draw is begun with the game's targets, not with the copy's")
     # (what the draw drew is copied back when the draw ends, on every way out of it: the guard's destructor)
     if "feedback::Draw " not in draw or draw.index("feedback::Draw ") > begin:

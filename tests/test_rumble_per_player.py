@@ -47,7 +47,9 @@ static int64_t now_ns = 1000000000LL;
 static int64_t hos_now_ns(void) { return now_ns; }
 static void hos_log(const char *fmt, ...) { (void)fmt; }
 static float vibration_gain(int percent) { (void)percent; return 1.0f; }
-typedef struct { int id; } RenHdcDualSenseDsp, RenHdcXboxRumble, RenHdcEngine, RenHdcTriTrigger;
+typedef struct { int id; } RenHdcDualSenseDsp, RenHdcXboxRumble, RenHdcEngine, RenHdcTriTrigger, RenHdcPro2;
+typedef struct { int id; } RenHdcTriggerDirector, RenHdcXboxDirect, RenHdcStore;
+typedef void *HANDLE;
 #define RENHDRUM_DS5_EFFECTS_SIZE 64
 
 /* RenHDrum's calls: each records what it was given, target and side, the low band's amplitude */
@@ -60,19 +62,34 @@ static int32_t xbox_push(RenHdcXboxRumble *x, int64_t us, bool right, float al, 
     (void)us, (void)fl, (void)ah, (void)fh; record(x->id, right, al); return 0; }
 static int32_t engine_push(RenHdcEngine *e, int64_t us, bool right, float al, float fl, float ah, float fh) {
     (void)us, (void)fl, (void)ah, (void)fh; record(e->id, right, al); return 0; }
+static int32_t pro2_push(RenHdcPro2 *p, int64_t us, bool right, float al, float fl, float ah, float fh) {
+    (void)us, (void)fl, (void)ah, (void)fh; record(p->id, right, al); return 0; }
+static int32_t direct_push(RenHdcXboxDirect *x, const RenHdcStore *st, int64_t us, bool right, float al, float ah, bool g,
+                           uint16_t *out) {
+    (void)x, (void)st, (void)us, (void)right, (void)al, (void)ah, (void)g, (void)out; return 0; }
+static float shape(const RenHdcStore *st, float a) { (void)st; return a; }
+static int32_t store_set(RenHdcStore *st, const char *key, int32_t v) { (void)st, (void)key, (void)v; return 0; }
+static void director_destroy(RenHdcTriggerDirector *d) { (void)d; }
 static struct {
     int32_t (*dualsense_dsp_set_half_target)(RenHdcDualSenseDsp *, bool, float, float, float, float);
     int32_t (*xbox_rumble_push_half_sample)(RenHdcXboxRumble *, int64_t, bool, float, float, float, float);
     int32_t (*engine_push_half_sample)(RenHdcEngine *, int64_t, bool, float, float, float, float);
-} rh = {dsp_set, xbox_push, engine_push};
+    int32_t (*pro2_push_half_sample)(RenHdcPro2 *, int64_t, bool, float, float, float, float);
+    int32_t (*xbox_direct_push)(RenHdcXboxDirect *, const RenHdcStore *, int64_t, bool, float, float, bool, uint16_t *);
+    float (*store_shape_amplitude)(const RenHdcStore *, float);
+    int32_t (*store_set)(RenHdcStore *, const char *, int32_t);
+    void (*trigger_director_destroy)(RenHdcTriggerDirector *);
+} rh = {dsp_set, xbox_push, engine_push, pro2_push, direct_push, shape, store_set, director_destroy};
+static RenHdcStore *store, *loud;
 static int rh_ok = 1;
 static SRWLOCK lk, life;
-static void recreate_bt_dsp(int percent) { (void)percent; }
-static void usb_hd_set(int on) { (void)on; }
+static void recreate_dsps(int percent, int cables) { (void)percent, (void)cables; }
+static void recreate_pro2(int percent) { (void)percent; }
 
 @RH_DEFINES@
 @RH_STATE@
 @RH_FEED@
+static void usb_hd_set(Link *l, int on) { (void)l, (void)on; }
 @RH_FUNCS@
 
 /* pad_sdl.c's HD rumble values */
@@ -98,7 +115,7 @@ int main(void) {
     static int pad_a, pad_b;
     pads[0].pad = &pad_a, pads[0].engine = &e0;
     pads[1].pad = &pad_b, pads[1].engine = &e1;
-    usb_pad = &pad_a, usb_dsp = &usb;   /* (player 1's pad plays on both: a target each) */
+    cable[0].pad = &pad_a, cable[0].dsp = &usb;   /* (player 1's pad plays on both: a target each) */
     const float v[4] = {0.5f, 150.0f, 0.25f, 300.0f}, w[4] = {0.75f, 170.0f, 0.125f, 330.0f};
 
     /* the row off: no pad owned, the shared value everywhere */
@@ -112,32 +129,37 @@ int main(void) {
     check(got_n == 0, "row on: the shared value reaches no player's pad");
     got_n = 0, rh_push_player(1, 1, w);
     check(reached(11) == 1 && reached(10) == 0 && reached(20) == 0 && got[0].right, "player 2's value: its engine alone");
-    const uint32_t fed_before = usb_fed[1];
+    const uint32_t fed_before = fed_for(&pad_a)[1];
     got_n = 0, rh_push_player(0, 1, v);
     check(reached(10) == 1 && reached(20) == 1 && reached(11) == 0, "player 1's value: its engine and its DualSense");
-    check(usb_fed[1] == fed_before + 1 && usb_last[1][0] == 0.5f && usb_last[1][1] == 150.0f && usb_last[1][3] == 300.0f,
-          "the cable's triggers' copy follows player 1's value");
+    check(fed_for(&pad_a)[1] == fed_before + 1 && last_for(&pad_a)[1][0] == 0.5f && last_for(&pad_a)[1][1] == 150.0f
+          && last_for(&pad_a)[1][3] == 300.0f, "the cable's triggers' copy follows player 1's value");
     got_n = 0, rh_push_player(1, 1, w);
-    check(usb_fed[1] == fed_before + 1 && usb_last[1][0] == 0.5f, "player 2's value leaves player 1's triggers' copy");
+    check(fed_for(&pad_a)[1] == fed_before + 1 && last_for(&pad_a)[1][0] == 0.5f,
+          "player 2's value leaves player 1's triggers' copy");
 
     /* a player gone quiet: player 1 keeps sending, player 2 stopped */
     memset(at_of, 0, sizeof at_of), memset(quiet_of, 0, sizeof quiet_of), memset(at, 0, sizeof at);
     rh_push_player(0, 0, v), rh_push_player(1, 0, w);
     now_ns += 200000000LL, rh_push_player(0, 0, v);
     now_ns += 100000000LL;
-    got_n = 0, rh_tick(now_ns, 0, 100, 100, 1);
+    got_n = 0, rh_tick(now_ns, 0, -1.0f, 100, 100, 1);
     check(reached(11) == 1 && amp_of(11) == 0.0f && reached(10) == 0 && reached(20) == 0,
           "player 2 gone quiet: its engine silenced alone");
-    got_n = 0, rh_tick(now_ns + 1, 0, 100, 100, 1);
+    got_n = 0, rh_tick(now_ns + 1, 0, -1.0f, 100, 100, 1);
     check(got_n == 0, "silenced once");
 
     /* the Test vibration row: every pad, whoever's */
-    got_n = 0, rh_tick(now_ns, 1, 100, 100, 1);
+    got_n = 0, rh_tick(now_ns, 1, -1.0f, 100, 100, 1);
     check(reached(10) == 2 && reached(11) == 2 && reached(20) == 2, "the test reaches every pad");
     got_n = 0, rh_push_player(1, 0, w);
     check(got_n == 0, "a player's value waits while the test plays");
-    got_n = 0, rh_tick(now_ns, 0, 100, 100, 1);
+    got_n = 0, rh_tick(now_ns, 0, -1.0f, 100, 100, 1);
     check(reached(10) == 2 && reached(11) == 2 && amp_of(11) == 0.0f, "the test's end silences every pad");
+    got_n = 0, rh_tick(now_ns, 0, 0.5f, 100, 100, 1);
+    check(reached(10) == 2 && reached(11) == 2 && reached(20) == 2, "a mod's rumble (input.rumble) reaches every pad");
+    got_n = 0, rh_tick(now_ns, 0, -1.0f, 100, 100, 1);
+    check(reached(10) == 2 && reached(11) == 2 && amp_of(11) == 0.0f, "its end silences every pad");
 
     /* a pad closed: no one's, the shared value again */
     rh_pad_player(&pad_b, -1);
@@ -170,7 +192,7 @@ def main():
     funcs = "\n".join(block(rhc, marker) for marker in (
         "void rh_push(int side, const float v[4]) {", "void rh_push_player(int player, int side, const float v[4]) {",
         "void rh_pad_player(void *pad, int player) {",
-        "void rh_tick(int64_t now, int test, int percent, int usb_percent, int hd) {"))
+        "void rh_tick(int64_t now, int test, float mod, int percent, int usb_percent, int hd) {"))
     fixture = (HARNESS.replace("@HD_RUMBLE@", (ROOT / "host/hd_rumble.h").as_posix())
                .replace("@RH_DEFINES@", between(rhc, "#define RH_STALE_NS", "#define RH_EFFECTS")
                         + "#define RH_EFFECTS RENHDRUM_DS5_EFFECTS_SIZE\n")
