@@ -2,7 +2,8 @@
 
   - no tracked file has a game file's type (a package, a module, an archive, a movie, a sound, a save, a key file);
   - no tracked text file outside third_party/ has an en dash (U+2013) or an em dash (U+2014). The in-game menu's texts
-    are the exception: they are shown to players, in thirteen languages, and ranges and some languages use them. So are
+    are the exception: they are shown to players, in thirteen languages, and ranges and some languages use them (a
+    strings/<lang>.json since upstream's mod API: the menu's, the mods', the engine's). So are
     upstream's reference pages, docs/dev/reference/, taken whole (PROVENANCE.md): a sync brings them as they are.
 
     python -I -B tests/test_hygiene.py
@@ -24,8 +25,14 @@ GAME_TYPES = {
 EN_DASH, EM_DASH = chr(0x2013), chr(0x2014)   # (by number, so that this file has neither)
 DASHES = (EN_DASH.encode("utf-8"), EM_DASH.encode("utf-8"))
 DASH_SKIP_DIRS = ("third_party/", "docs/dev/reference/")
-DASH_ALLOWED = {"gpu/vk/menu_i18n.h", "gpu/vk/menu_i18n_inhale.h", "gpu/vk/vk_menu.cpp",
+DASH_ALLOWED = {"gpu/vk/menu_i18n.h", "gpu/vk/vk_menu.cpp",
                 "gpu/vk/framegen_rows.h"}   # (the menu's Frame generation rows, out of vk_menu.cpp since upstream 6b928cb4)
+
+
+
+def translation(p):
+    """A strings/<lang>.json: a mod's or the engine's translations, shown to players"""
+    return p.endswith(".json") and "/strings/" in "/" + p
 
 
 def tracked():
@@ -33,8 +40,13 @@ def tracked():
     return [p for p in out.decode("utf-8").split("\0") if p]
 
 
+# (upstream's own files of those types, made for its tests and its example mod, with nothing of a game's: a four-frame AV1
+# movie for build-assets' WebM reader, and the puffed-cucco example's animation curve, which its README says is the mod's)
+UPSTREAM_MADE = {"builder/crates/build-assets/tests/fixtures/av1-4.webm", "docs/modding/examples/puffed-cucco/anims/puff.anim.bfres"}
+
+
 def game_files(paths):
-    return sorted(p for p in paths if os.path.splitext(p)[1].lower() in GAME_TYPES)
+    return sorted(p for p in paths if os.path.splitext(p)[1].lower() in GAME_TYPES and p not in UPSTREAM_MADE)
 
 
 def dash_lines(data):
@@ -61,7 +73,7 @@ def main():
         sys.exit("hygiene: git lists no tracked files (not a clone, or nothing added yet)")
     bad = ["%s: a game file's type is tracked" % p for p in game_files(paths)]
     for p in paths:
-        if p.startswith(DASH_SKIP_DIRS) or p in DASH_ALLOWED:
+        if p.startswith(DASH_SKIP_DIRS) or p in DASH_ALLOWED or translation(p):
             continue
         full = os.path.join(ROOT, p)
         if not os.path.isfile(full):   # (deleted in the work tree, or a link)

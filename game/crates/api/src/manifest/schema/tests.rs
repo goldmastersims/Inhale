@@ -222,6 +222,9 @@ fn a_reference_is_added_first_and_once() {
 fn the_website_serves_this_schema() {
     // (website/public/ is copied into the site as it is: this is the file at URL)
     let path = root().join("website/public/schemas/mod.schema.json");
+    if !root().join("website").is_dir() {
+        return; // (inhale) upstream's website is left out here (PROVENANCE.md)
+    }
     let served = std::fs::read_to_string(&path).unwrap_or_default();
     assert!(
         served == text(),

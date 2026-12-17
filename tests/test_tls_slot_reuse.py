@@ -71,6 +71,9 @@ static void a64_icall(Ctx *c, uint64_t fn) {
     game_dtor += fn == 0x8091d020 && c->x[0] == 0x1100890;
     stale_dtor += fn == 0x80990000;
 }
+/* the game's core-cache locations: none in this build */
+static struct { uint64_t wrapper_entry, core_tls_key, core_tls_owner; } thread_loc;
+static void thread_locations(void) {}
 @TLS@
 #if !HAVE_SDK_ALLOC   /* (a tree without it fails the check, not the build) */
 static void imp__ZN2nn2os18SdkAllocateTlsSlotEPNS0_7TlsSlotEPFvmE(Ctx *c) { (void)c; }

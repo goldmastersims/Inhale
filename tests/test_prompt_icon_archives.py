@@ -43,7 +43,9 @@ STUBS = r"""
 #include <string.h>
 #include <strings.h>
 #include <sys/stat.h>
-#include "gpu/vk/vk_api.h"
+#include "host/prompts_parts.h"   /* (BINDS, rd32le: upstream's parts of the prompts) */
+#include "host/prompts_faces.h"
+const char *const hos_prompt_faces[HOS_PROMPT_N] = HOS_PROMPT_FACE_NAMES;   /* (prompts_face.c) */
 #define MAX_PATH 1024
 #define INVALID_FILE_ATTRIBUTES 0xFFFFFFFFu
 #define MOVEFILE_REPLACE_EXISTING 1
@@ -56,12 +58,14 @@ static unsigned GetFileAttributesA(const char *p) {
     return strstr(p, "/cache/") || !stat(p, &st) ? 0x80 : INVALID_FILE_ATTRIBUTES;
 }
 static int made_dir(char *out, size_t cap) { snprintf(out, cap, "%s/cache/", root); return 1; }
-static int first_key(int b) { (void)b; return 0x20; }
-static int hos_binding(int set, int b, int slot) { (void)set; (void)b; (void)slot; return 1; }   /* (not the default, 0) */
+/* the controls now: each button's pad input 1 (not the default, 0), each key Space */
+void hos_prompts_current_binds(int *bind) {
+    for (int i = 0; i < BINDS; i++) bind[i] = i < HOS_SW_N ? 1 : 0x20;
+}
 static uint8_t *read_all(const char *p, const char *m, long *n) { (void)p; (void)m; *n = 0; return NULL; }
 static int MoveFileExA(const char *a, const char *b, int f) { (void)a; (void)b; (void)f; return 0; }
 static int DeleteFileA(const char *a) { (void)a; return 0; }
-static void hos_log(const char *f, ...) { (void)f; }
+void hos_log(const char *f, ...) { (void)f; }
 static int setup(char *dir, size_t cap, int *face) { snprintf(dir, cap, "%s/", root); *face = HOS_PROMPT_XBOX; return 1; }
 static int sizes(const char *dir, const char *mod, char *out, size_t cap) { (void)dir; (void)mod; (void)out; (void)cap; return 0; }
 /* (upstream's size table with the font's entry raised, which hos_prompts_romfs serves before the archives: none here) */
@@ -86,8 +90,7 @@ def main():
     harness = "\n".join([
         STUBS,
         between(src, "#define FONT_PATH", "#define MAGIC"),
-        between(src, "static const char *const faces[HOS_PROMPT_N]", ";") + ";",
-        block(src, "static uint32_t rd32le("),
+        between(src, "static const char *const *const faces", ";") + ";",
         block(src, "static uint64_t fnv("),
         between(src, "#define ICONS_HEAD", "/* the face's button-icon layout for the controls now"),
         block(src, "static uint32_t sheet_block("),

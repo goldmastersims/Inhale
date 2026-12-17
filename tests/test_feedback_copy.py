@@ -327,7 +327,8 @@ def main():
     # (what the draw drew is copied back when the draw ends, on every way out of it: the guard's destructor)
     if "feedback::Draw " not in draw or draw.index("feedback::Draw ") > begin:
         raise SystemExit("draw: nothing copies back what was drawn when the draw ends (feedback::Draw)")
-    for guard in ("} mask_guard;", "} each_guard;"):   # (destroyed in reverse order: the copy back comes first)
+    # (destroyed in reverse order: the copy back comes first. Upstream's d984fd704 took mask_guard out for the hooks')
+    for guard in ("} history_guard;", "} after_guard;", "} each_guard;"):
         if draw.index("feedback::Draw ") < draw.index(guard):
             raise SystemExit("draw: %s reads the target before what was drawn is copied back" % guard.strip("} ;"))
 

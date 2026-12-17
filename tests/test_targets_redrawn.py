@@ -80,7 +80,7 @@ def main():
     draw = (ROOT / "gpu/vk/vk_draw.cpp").read_text(encoding="utf-8")
     redrawn = block(draw, "bool targets_redrawn(const Targets& at, const NvnState& s) {")
     pipe_path = block(draw, "if (!pe->ready.load(std::memory_order_acquire)) {")
-    find(pipe_path, "const bool may_skip = !always_wait && targets_persistent(at) && targets_redrawn(at, s) && !writes_memory(p);")
+    find(pipe_path, "const bool may_skip = !actor_turf && !always_wait && targets_persistent(at) && targets_redrawn(at, s) && !writes_memory(p);")
     compiler = shutil.which(args.cxx)
     if not compiler:
         raise SystemExit("C++ compiler not found: " + args.cxx)

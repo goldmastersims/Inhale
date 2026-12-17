@@ -51,8 +51,12 @@ static HosThread *threads[1];
 static int nthreads;
 static int hos_trace;
 static uint8_t guest[256];
-/* the SDK's exit hook: a guest word at 0x40 holding the hook's address */
-static const uint64_t hos_thread_start_hook = 0, hos_thread_exit_hook = 0x40;
+/* the SDK's exit hook: a guest word at 0x40 holding the hook's address (the game module's image names it) */
+typedef struct { uint64_t thread_start_hook, thread_exit_hook; } A64Image;
+static const A64Image *hos_game_image(void) { static const A64Image im = {0, 0x40}; return &im; }
+/* the game's thread-wrapper and core-cache locations: none in this build */
+static struct { uint64_t wrapper_entry, core_tls_key, core_tls_owner; } thread_loc;
+static void thread_locations(void) {}
 #define EXIT_HOOK 0x80990100
 #define GP(a) ((void *)(guest + (a)))
 #define G32(a) (*(uint32_t *)GP(a))
@@ -79,6 +83,7 @@ static void a64_icall(Ctx *c, uint64_t fn) {
     held_seen[ncalled] = core_held;
     ncalled++;
 }
+static void hos_game_icall(Ctx *c, uint64_t fn) { a64_icall(c, fn); }
 @TLS@
 void imp__ZN2nn2os11SetTlsValueENS0_7TlsSlotEm(Ctx *c);
 static uint32_t slot_with, slot_without, slot_zero;
@@ -87,7 +92,7 @@ static void entry(Ctx *c) {   /* the thread's function: a value in each slot */
     c->x[0] = slot_without, c->x[1] = 0x7800004560; imp__ZN2nn2os11SetTlsValueENS0_7TlsSlotEm(c);
     c->x[0] = slot_zero, c->x[1] = 0; imp__ZN2nn2os11SetTlsValueENS0_7TlsSlotEm(c);
 }
-static A64Fn a64_lookup(uint64_t a) { return a == 0x80001000 ? entry : 0; }
+static A64Fn hos_game_lookup(uint64_t a) { return a == 0x80001000 ? entry : 0; }
 @MAIN@
 static uint32_t alloc_slot(uint64_t key, uint64_t dtor) {
     HosThread boot = {0};

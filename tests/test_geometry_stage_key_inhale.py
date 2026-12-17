@@ -38,7 +38,11 @@ FIXTURE = r'''
 
 #define PROF_EXACT()
 enum class ProgramKind { Graphics, Compute, Mesh };
-namespace Shader { enum class AttributeType { Float, SignedInt, UnsignedInt }; }
+namespace Shader {
+enum class AttributeType { Float, SignedInt, UnsignedInt };
+namespace Optimization { bool IsSimTurfPoolProducer(uint64_t) { return false; } }
+}
+namespace program_hooks { struct Curve { uint64_t hash = 0; }; }
 struct Code { uint64_t key = 0; int stage = 0; bool header_only = false; };
 using SharedCode = std::shared_ptr<const Code>;
 struct NvnState { uint32_t vattr[16]{}; std::vector<SharedCode> cs; };
@@ -47,6 +51,7 @@ struct Program {
     bool compute = false, failed = false, scene_tonemap = false;
     std::atomic<bool> ready{false};
     uint64_t codes[4]{};
+    std::shared_ptr<const program_hooks::Curve> curve;
 };
 struct { struct { bool geometryShader = true; } features; } dev;
 std::mutex shader_mu;
@@ -61,6 +66,8 @@ void program_cache_load(uint64_t, std::vector<std::unique_ptr<Program>>&) {}
 bool still_valid(const NvnState&, const Program&) { return true; }
 void miss_note(uint64_t, const char*, uint64_t, uint64_t, const NvnState&, const uint8_t*, size_t) {}
 bool env_on(const char*) { return sync_shaders; }
+std::shared_ptr<const program_hooks::Curve> curve_for(const Code*) { return nullptr; }   // (no mod's CURVE hook)
+uint64_t turf_program_key(uint64_t key, bool) { return key; }
 // (the key's parts, as plain as they can be: a vertex stage that reads no attribute, a fragment stage that writes no target)
 struct Header { struct { std::array<bool, 4> InputGeneric(size_t) const { return {}; } } vtg; };
 const Header& header_of(const Code&) { static const Header h; return h; }
@@ -72,7 +79,8 @@ uint64_t hash_bytes(const void* data, size_t n, uint64_t h = 1469598103934665603
 }
 static const Code *seen_vs, *seen_fs, *seen_gs;
 static int translations = 0;
-void translate_into(Program& p, const NvnState&, const Code* vs, const Code* fs, const Code*, const uint8_t*, const Code* gs = nullptr) {
+void translate_into(Program& p, const NvnState&, const Code* vs, const Code* fs, const Code*, const uint8_t*, bool = false,
+                    const Code* gs = nullptr) {
     seen_vs = vs, seen_fs = fs, seen_gs = gs, translations++;
     p.ready.store(true);
 }
@@ -91,7 +99,7 @@ int main(int argc, char**) {
         NvnState s;
         s.cs = std::move(cs);
         seen_vs = seen_fs = seen_gs = nullptr;
-        const Program* p = program_pick(s, ProgramKind::Graphics, types);
+        const Program* p = program_pick(s, ProgramKind::Graphics, types, false);
         if (pending) pending(), pending = {};
         return p;
     };
@@ -128,7 +136,7 @@ def main():
             .replace("@GRAPHICS_KEY@", block(shader, "uint64_t graphics_key(const Code& vs, const Code* fs, const uint32_t vattr[16], "
                                                      "const uint8_t color_types[8],"))
             .replace("@PROGRAM_PICK@", block(shader, "const Program* program_pick(const NvnState& s, ProgramKind kind, "
-                                                     "const uint8_t color_types[8]) {")))
+                                                     "const uint8_t color_types[8], bool actor_turf) {")))
     with tempfile.TemporaryDirectory(prefix="geometry-key-") as tmp:
         cpp, exe = Path(tmp) / "test.cpp", Path(tmp) / "test"
         cpp.write_text(text, encoding="utf-8")

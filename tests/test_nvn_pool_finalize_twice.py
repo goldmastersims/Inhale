@@ -64,7 +64,7 @@ void hos_gpu_track(uint64_t guest, uint64_t size, int on) {
     else tracked--, untracks++;
 }
 static int gone;
-void hos_prompts_pool_gone(uint64_t mem) { (void)mem; gone++; }
+void game_prompts_pool_gone(uint64_t mem) { (void)mem; gone++; }
 
 @FINALIZE@
 

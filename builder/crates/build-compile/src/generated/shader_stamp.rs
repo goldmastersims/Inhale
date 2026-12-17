@@ -16,6 +16,9 @@ use std::path::{Path, PathBuf};
 
 const DIRS: [&str; 3] = ["eden", "sirit", "compat"];
 const FILES: [&str; 3] = ["vk_shader.cpp", "vk_bank.cpp", "vk_state.h"];
+/// (inhale) This fork's headers vk_shader.cpp includes, which change what is translated (the geometry stage, the
+/// device's 8- and 16-bit integers): after [`FILES`], where the tree has them.
+const INHALE_FILES: [&str; 2] = ["geometry_stage_inhale.h", "shader_caps_inhale.h"];
 const C_FAMILY: [&str; 9] = [".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".inc", ".inl"];
 /// Before a normal form in the hash, so it is never taken for a file's bytes.
 const NORMAL_TAG: &[u8] = b"\0tokens 1\0";
@@ -225,6 +228,7 @@ pub fn files(vk: &Path) -> Vec<PathBuf> {
         .collect();
     found.sort();
     found.extend(FILES.iter().map(|f| vk.join(f)));
+    found.extend(INHALE_FILES.iter().map(|f| vk.join(f)).filter(|p| p.is_file())); // (inhale)
     found
 }
 

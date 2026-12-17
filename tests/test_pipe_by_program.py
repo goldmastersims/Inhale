@@ -38,11 +38,23 @@ FIXTURE = r"""
 #include <memory>
 #include <mutex>
 #include <unordered_map>
+#include <vector>
 #include "draw_key.h"
 #include "flat_map.h"
+#include "pipe_fast.h"
 #include "compat/inhale_env.h"
-using namespace mkwvk;
-struct Program { uint64_t key = 0, variant = 0; bool fallback = false; };
+namespace mkwvk {
+namespace {   // (as vk_draw.cpp has it: its thread's pipe_fast slots hide the namespace pipe_fast.h names so)
+// (a stage as pipe_fast.h's masks read it: no input read, no target written)
+struct Stage {
+    VkShaderStageFlagBits vk_stage = VK_SHADER_STAGE_VERTEX_BIT;
+    struct {
+        struct { bool Generic(size_t) const { return false; } } loads;
+        bool stores_frag_color[8]{};
+        uint32_t frag_color_components[8]{};
+    } info;
+};
+struct Program { uint64_t key = 0, variant = 0; bool fallback = false, mesh = false; std::vector<Stage> stages; };
 struct NvnState {
     uint32_t vattr[16]{};
     struct { uint32_t divisor = 0; } vstream[16];
@@ -69,7 +81,10 @@ std::atomic<size_t> kept_ready_n{0};
 std::unordered_map<uint64_t, const Program*> kept_for;
 struct { std::atomic<int> pipes_taken{0}, load_pipes_cold{0}, play_pipes_new{0}; } census;
 struct { std::atomic<int> pipes_new{0}; int made_how = 0; } use_counters;
-static struct { struct { bool pipelineCreationCacheControl = false; } vk13; } dev;
+static struct {
+    struct { bool pipelineCreationCacheControl = false; } vk13;
+    bool eds3_blend = false, eds3_polygon = false, eds3_clamp = false, eds3_a2c = false;
+} dev;
 static bool ask_start_first;
 namespace quick_pipe { struct Raise { explicit Raise(bool&) {} }; }
 static bool slow_full_build;
@@ -96,6 +111,9 @@ static std::atomic<long long> st_link_us{0}, st_links{0};
 static void jobs_push(std::function<void()> fn, bool = false, const std::atomic<bool>* = nullptr, std::function<void()> = {}) { fn(); }
 @FAST@
 @PIPE@
+}  // namespace
+}  // namespace mkwvk
+using namespace mkwvk;
 
 static int bad;
 static void check(bool ok, const char* what) { if (!ok) { std::printf("FAIL: %s\n", what); bad = 1; } }
@@ -165,6 +183,15 @@ def main():
     draw = (ROOT / "gpu/vk/vk_draw.cpp").read_text(encoding="utf-8")
     entry = block(draw, "struct PipeEntry {") + ";"
     fast = block(draw, "struct PipeFast {") + ";\nthread_local PipeFast pipe_fast[2];"
+    # (upstream's RX_VK_PIPE_FAST, pipe_fast.h: off here, mode 0, the path by object this check is about; its own check
+    # is tests/test_vk_pipe_fast.py)
+    fast += ("\nthread_local int pipe_fast_mode = 0;\n"
+             "static void pipe_fast_check_record(mkwvk::pipe_fast::StateT<PipeEntry>&, const Program&, const Targets&,"
+             " uint8_t, uint64_t, uint64_t, PipeEntry*, PipeEntry*, bool) {}\n"
+             "static mkwvk::pipe_fast::StateT<PipeEntry>& pipe_fast_tls() {\n"
+             "    static thread_local mkwvk::pipe_fast::StateT<PipeEntry> st;\n"
+             "    return st;\n"
+             "}")
     pipe = block(draw, "PipeEntry* graphics_pipeline(const Program& p, const NvnState& s, const Targets& at, VkPrimitiveTopology topo, const uint8_t color_types[8]) {")
     precompile = block(draw, "void precompile_run(")
     has_prog = "std::atomic<const Program*> prog{nullptr};" in entry
