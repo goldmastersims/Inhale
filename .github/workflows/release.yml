@@ -77,9 +77,9 @@ jobs:
           export XDG_DATA_HOME=$RUNNER_TEMP/data
           A=work/pkg/dist/Inhale-x86_64.AppImage
           "$A" --appimage-extract-and-run --cli --help | head -3
-          test -x "$XDG_DATA_HOME/inhale/Inhale/Inhale.x86_64"
-          "$XDG_DATA_HOME/inhale/Inhale/Inhale.x86_64" dev sources --cache "$RUNNER_TEMP/cache"
-          unzip -l work/pkg/dist/inhale-builder-*-linux-x64-recomplauncher.zip Inhale.x86_64 recomplauncher.json
+          test -x "$XDG_DATA_HOME/inhale/Inhale/Inhale"
+          "$XDG_DATA_HOME/inhale/Inhale/Inhale" dev sources --cache "$RUNNER_TEMP/cache"
+          unzip -l work/pkg/dist/inhale-builder-*-linux-x64-recomplauncher.zip Inhale recomplauncher.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: linux

@@ -3,7 +3,7 @@
 
     python -I packaging/gui/inhale_builder.py      (a checkout: target/release/inhale-builder, as the README says)
 
-inhale-builder (places.program: the release's Inhale.exe or Inhale.x86_64 in its version folder) does the work, as a
+inhale-builder (places.program: the release's Inhale.exe or Inhale in its version folder) does the work, as a
 child process with `--output json`: `check --game <copy>`, then `build --profile <profile> --game <copy>`, which builds
 the version folder's builds/default for RecompLauncher's profile (places.profile), and Play starts it with that
 profile: it brings the game folder up to date when it must, then starts the game. Its stdout is read on a thread into a
@@ -154,7 +154,7 @@ class App(tk.Tk):
         self.heading("Inhale Builder", "Builds the PC version of the game from your own copy of it: its .nup package, or the "
                      "extracted exefs and aoc folders. Nothing of the game comes with this program.")
         if not self.program:
-            ttk.Label(self.body, text="inhale-builder is missing next to this window (Inhale.exe or Inhale.x86_64): install "
+            ttk.Label(self.body, text="inhale-builder is missing next to this window (Inhale.exe or Inhale): install "
                       "Inhale again.", wraplength=600, justify="left").pack(anchor="w", pady=4)
             self.buttons(("Quit", self.quit_app, "right"))
             return

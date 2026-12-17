@@ -8,7 +8,7 @@
 #   packaging/release.sh windows    -> work/pkg/dist/inhale-builder-<version>-windows-x64.exe
 #
 # and beside each RecompLauncher's zip, inhale-builder-<version>-<platform>-recomplauncher.zip (the program as
-# Inhale.x86_64 or a windowed Inhale.exe, and packaging/recomplauncher.json). The program is one self-contained file:
+# Inhale or a windowed Inhale.exe, and packaging/recomplauncher.json). The program is one self-contained file:
 # the tracked tree, the third-party objects, RenHDrum's library, the game's Rust prebuilt (libinhale_rs.a and its
 # sources' key) and tools.lock's build tools for the system, in the pack appended to it. Downloads, each checked by its
 # SHA-256: the pinned Rust and the crates Cargo.lock pins (scripts/renhdrum.py), and tools.lock's archives. Nothing is

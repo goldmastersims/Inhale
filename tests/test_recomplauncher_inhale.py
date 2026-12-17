@@ -1,6 +1,6 @@
 """Game-free checks of packaging/recomplauncher.json, RecompLauncher's manifest (adapted from upstream's
-tests/test_recomplauncher_json.py): every settings key is a row this game's menu shows, and its steps are inhale-builder's,
-as upstream's are since its 8cc807971: the release's one program, Inhale.exe or Inhale.x86_64, builds the version folder's
+tests/test_recomplauncher_json.py): every settings key is a setting this game shows, and its steps are inhale-builder's,
+as upstream's are since its 8cc807971: the release's one program, Inhale.exe or Inhale, builds the version folder's
 game folder builds/default for the profile {config}/Inhale and is what players start; the copy is this game's build; the
 saves are the save folders, the profile's and where this fork's earlier packages kept them. That inhale-builder takes the
 step's command line is builder/crates/inhale-builder's recomplauncher_s_build_step_is_a_command_line_it_takes.
@@ -16,7 +16,6 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent))   # (python -I leaves the check's own folder off the path)
 from srccut import block
-from menu_model_fixture import module_rows  # noqa: E402
 
 MANIFEST = ROOT / "packaging" / "recomplauncher.json"
 
@@ -30,24 +29,15 @@ def read(*parts):
 
 
 def menu_keys():
-    """{ini key: hidden for this game} for each menu row with a value (vk_menu.cpp rows, ini_key, is_oot_row; and since
-    upstream's #1633 the rows its modules describe, gpu/vk/menu/*.cpp, each with its own key; and since upstream 4 the
-    game's rows, game/menu/rows.c, of which this game shows those host/kirby_menu_rows.c keeps)"""
-    menu = read("gpu", "vk", "vk_menu.cpp")
-    special = dict((field, key) for field, key in
-                   re.findall(r'if \(r\.value == &opts\.(\w+)\) return "([a-z_0-9]+)";',
-                              block(menu, "const char* ini_key(const Row& r) {")))
-    hidden = set(re.findall(r"&opts\.(\w+)", block(menu, "bool is_oot_row(const Row& r) {")))
+    """{settings key: hidden for this game} for each setting a mod declares (game/mods/<name>/mod.toml [[settings]], since
+    upstream's mod API). A mod with hook sites of its own is held back on this game's build, which they have no place in
+    (game/crates/site-table/src/tables.rs, "(inhale)"): its rows never show here. The kirby mod's sites are this game's"""
+    import tomllib
     keys = {}
-    for name, field in re.findall(r'\{TAB_[A-Z]+, "([^"]+)", &opts\.(\w+),', menu):
-        keys[special.get(field, name.lower().replace(" ", "_"))] = field in hidden
-    for row in module_rows():
-        field = re.fullmatch(r"&opts\.(\w+)", row.get("value", ""))
-        if field and "key" in row:
-            keys[row["key"].strip('"')] = field.group(1) in hidden
-    kept = set(re.findall(r'"([a-z_0-9]+)"', block(read("host", "kirby_menu_rows.c"), "static const char *const kirby_keys[] = {")))
-    for key in re.findall(r'\.key = "([a-z_0-9]+)"', read("game", "menu", "rows.c")):
-        keys[key] = key not in kept
+    for path in sorted((ROOT / "game" / "mods").glob("*/mod.toml")):
+        hidden = (path.parent / "sites.toml").is_file() and path.parent.name != "kirby"
+        for row in tomllib.loads(path.read_text(encoding="utf-8")).get("settings", []):
+            keys[row["id"]] = hidden
     return keys
 
 
@@ -57,13 +47,11 @@ class RecompLauncherInhaleTests(unittest.TestCase):
         self.assertEqual(m["format"], 1)
         rows = menu_keys()
         self.assertIn("frame_generation", rows)
-        self.assertTrue(rows["text_speed"], "game/menu/rows.c no longer read: Text speed is a hidden row")
-        self.assertFalse(rows["discord_status"], "host/kirby_menu_rows.c no longer read: Discord status is shown")
+        self.assertTrue(rows["text_speed"], "game/mods/text no longer read: Text speed is a hidden row")
+        self.assertFalse(rows["depth_of_field"], "game/mods/kirby no longer read: Depth of field is shown")
         keys = {key for setting in m["settings"] for choice in setting["choices"] for key in choice["set"]}
         self.assertTrue(keys)
-        # (Compile shaders: no menu row, read by the preparation and the game, vk_draw.cpp compile_all)
-        elsewhere = {"compile_shaders"} if '"compile_shaders="' in read("gpu", "vk", "vk_draw.cpp") else set()
-        self.assertEqual(keys - set(rows) - elsewhere, set())
+        self.assertEqual(keys - set(rows), set())
         # (a row hidden for this game is one its code never reads: docs/design.md, "The in-game menu")
         self.assertEqual({k for k in keys if rows.get(k)}, set())
         for setting in m["settings"]:
@@ -78,7 +66,8 @@ class RecompLauncherInhaleTests(unittest.TestCase):
     def test_builds_into_the_launchers_version_folder(self):
         # (RecompLauncher issue 215: the build goes to the drive the player installed to. The install folder is the version
         # folder (build_driver::play): the program, and beside it the game folder builds/default it plays. The profile is
-        # {config}/Inhale: the game keeps its saves in its saves/ and its settings in its settings.ini (INHALE_PROFILE))
+        # {config}/Inhale: the game keeps its saves in its saves/ and its settings in settings/settings.toml, the
+        # launcher's rows in settings/launcher.ini, read over it when they change (INHALE_PROFILE))
         m = manifest()
         prepare = m["prepare"]["args"]
         self.assertEqual(prepare[:1], ["build"])
@@ -87,18 +76,21 @@ class RecompLauncherInhaleTests(unittest.TestCase):
         self.assertEqual(prepare[prepare.index("--output") + 1], "recomplauncher")
         self.assertNotIn("--out", prepare)
         out, profile = "{install}/builds/default", "{config}/Inhale"
-        play = read("builder", "crates", "build-driver", "src", "play.rs")
+        play = read("builder", "crates", "game-files", "src", "code_mods.rs")   # (build_driver::play's, since upstream's mod API)
         for const in ('BUILDS: &str = "builds"', 'DEFAULT_BUILD: &str = "default"'):
             self.assertIn(const, play)
         crate = read("builder", "crates", "launcher-profile", "src", "lib.rs")
-        for const in ('SAVES: &str = "saves"', 'SETTINGS: &str = "settings.ini"'):
+        for const in ('SAVES: &str = "saves"', 'SETTINGS_DIR: &str = "settings"', 'SETTINGS_LAUNCHER: &str = "launcher.ini"'):
             self.assertIn(const, crate)
-        self.assertEqual(m["start"]["program"], ["Inhale.exe", "Inhale.x86_64"])
+        self.assertEqual(m["start"]["program"], ["Inhale.exe", "Inhale"])
         self.assertEqual(m["start"]["program"], m["prepare"]["program"])
         self.assertEqual(m["start"]["args"], ["--profile", profile])
         self.assertEqual(m["prepare"]["done"], [out + "/inhale_build.json"])
         self.assertEqual(m["folders"]["game"], [{"path": out}])
-        self.assertEqual(m["config"][0]["file"][0]["path"], profile + "/settings.ini")
+        self.assertEqual(m["config"][0]["file"][0]["path"], profile + "/settings/launcher.ini")
+        # (Compile shaders: Most in the step's own line, All an option after it, as upstream's manifest has them)
+        self.assertEqual(prepare[-2:], ["--compile-shaders", "most"])
+        self.assertEqual([o["args"] for o in m["prepare"]["options"]], [["--compile-shaders", "all"]])
         self.assertNotIn("{home}/Games", json.dumps(m))
 
     def test_saves_are_the_save_folders_old_and_new(self):
@@ -145,13 +137,14 @@ class RecompLauncherInhaleTests(unittest.TestCase):
         self.assertFalse((ROOT / "packaging" / "stamp_manifest.py").exists())
 
     def test_logs_folder_is_where_the_game_writes(self):
-        # (RecompLauncher's guide: folders.logs is the game's log folder, opened by an action; hos_main.c writes
-        # inhale_log.txt into the game folder's logs/, diagnostics/logs/ in a folder with data/)
+        # (RecompLauncher's guide: folders.logs is the game's log folder, opened by an action; the game writes
+        # inhale_log.txt into the game folder's logs/, diagnostics/logs/ in a folder with data/: inhale-game's layout.rs)
         m = manifest()
         self.assertEqual(m["folders"]["logs"], [{"path": "{install}/builds/default/logs"}])
         self.assertIn({"id": "logs", "label": "Logs", "open": "logs"},
                       [{k: a[k] for k in ("id", "label", "open")} for a in m["actions"]])
-        self.assertIn('const char *log_dir = hos_organized_build() ? "diagnostics/logs" : "logs";', read("host", "hos_main.c"))
+        self.assertIn('let logs = if organized { game.join("diagnostics").join("logs") } else { game.join("logs") };',
+                      read("game", "crates", "inhale-game", "src", "layout.rs"))
 
 
 if __name__ == "__main__":

@@ -16,7 +16,7 @@ GUI = os.path.dirname(os.path.abspath(__file__))
 # (gui/ beside Inhale.exe in the Windows install; packaging/gui in a checkout and in the AppImage)
 ROOT = os.path.dirname(GUI) if os.path.isfile(os.path.join(os.path.dirname(GUI), "Inhale.exe")) else \
     os.path.dirname(os.path.dirname(GUI))
-NAMES = ("Inhale.exe", "Inhale.x86_64")   # (build_driver::play::NAMES: by these names it plays)
+NAMES = ("Inhale.exe", "Inhale")   # (build_driver::play::NAMES: by these names it plays)
 
 # (what the AppImage's runtime and its Python set, which neither the builder nor the game should take)
 DROP = ("PYTHON", "APPDIR", "APPIMAGE", "ARGV0", "OWD", "TCL_LIBRARY", "TK_LIBRARY", "INHALE_BUILDER_PROGRAM")
@@ -56,13 +56,15 @@ def env(environ=None):
     return out
 
 
-SAVES, SETTINGS = "saves", "settings.ini"   # (launcher_profile::SAVES and SETTINGS: the profile's folders)
+SAVES, SETTINGS_DIR = "saves", "settings"   # (launcher_profile::SAVES and SETTINGS_DIR: the profile's folders)
+SETTINGS, SETTINGS_OLD = "settings.toml", "settings.ini"   # (launcher_profile's: the settings, and the old file read into them once)
 
 
 def carry_saves(profile_dir, user):
     """A v0.8 game folder's saves (Windows: <game folder>/user, the folder this window built into) copied into the
     profile, as build_driver::play::carry_saves copies the places it knows: only into a profile with no saves, the save
-    folder whole and the settings when the profile has none, the old ones kept. inhale-builder looks in the user folder
+    folder whole and the settings when the profile has none (as settings/settings.ini, which the game reads into its
+    settings/settings.toml once), the old ones kept. inhale-builder looks in the user folder
     of the place v0.8 games were moved to on Linux, and in RecompLauncher's old install, not in this window's game
     folder. True when it copied"""
     def has(d):
@@ -76,8 +78,10 @@ def carry_saves(profile_dir, user):
     os.makedirs(profile_dir, exist_ok=True)
     try:
         shutil.copytree(os.path.join(user, "save"), os.path.join(part, "save"))
-        options, settings = os.path.join(user, "inhale_options.ini"), os.path.join(profile_dir, SETTINGS)
-        if os.path.isfile(options) and not os.path.exists(settings):
+        folder = os.path.join(profile_dir, SETTINGS_DIR)
+        options, settings = os.path.join(user, "inhale_options.ini"), os.path.join(folder, SETTINGS_OLD)
+        if os.path.isfile(options) and not os.path.exists(settings) and not os.path.exists(os.path.join(folder, SETTINGS)):
+            os.makedirs(folder, exist_ok=True)
             shutil.copyfile(options, settings + ".new")
             os.replace(settings + ".new", settings)
         if os.path.isdir(to):

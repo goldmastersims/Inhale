@@ -20,8 +20,8 @@ rm -rf "$APPDIR"
 L=$APPDIR/usr/lib/inhale
 T=$APPDIR/usr/share/inhale
 mkdir -p "$L" "$T/packaging"
-cp "$FULL" "$L/Inhale.x86_64"
-chmod 755 "$L/Inhale.x86_64"
+cp "$FULL" "$L/Inhale"
+chmod 755 "$L/Inhale"
 printf '%s\n' "$VERSION" > "$L/VERSION"   # (AppRun copies the program again when this changes)
 cp -a packaging/gui "$T/packaging/"
 cp assets/inhale.png "$T/packaging/gui/inhale.png"

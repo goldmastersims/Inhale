@@ -24,7 +24,7 @@
   "start": {
     "program": [
       "Inhale.exe",
-      "Inhale.x86_64"
+      "Inhale"
     ],
     "args": [
       "--profile",
@@ -34,7 +34,7 @@
   "prepare": {
     "program": [
       "Inhale.exe",
-      "Inhale.x86_64"
+      "Inhale"
     ],
     "args": [
       "build",
@@ -43,12 +43,26 @@
       "--profile",
       "{config}/Inhale",
       "--output",
-      "recomplauncher"
+      "recomplauncher",
+      "--compile-shaders",
+      "most"
     ],
     "done": [
       "{install}/builds/default/inhale_build.json"
     ],
-    "label": "Building the game from your copy (a few minutes with 12 to 16 cores, longer with fewer)"
+    "label": "Building the game from your copy (a few minutes with 12 to 16 cores, longer with fewer)",
+    "options": [
+      {
+        "id": "all_shaders",
+        "label": "Compile all shaders",
+        "note": "Also builds the predicted pipelines, about 40% longer, for pipelines play almost never uses.",
+        "default": false,
+        "args": [
+          "--compile-shaders",
+          "all"
+        ]
+      }
+    ]
   },
   "exit_codes": {
     "120": "Inhale isn't built yet. Set it up with Easy Setup on the game's page, which builds it from your copy of the game.",
@@ -61,7 +75,7 @@
       "format": "ini",
       "file": [
         {
-          "path": "{config}/Inhale/settings.ini"
+          "path": "{config}/Inhale/settings/launcher.ini"
         }
       ]
     }
@@ -339,28 +353,6 @@
       ],
       "defaults": {
         "controller_in_background": "0"
-      }
-    },
-    {
-      "id": "compile_shaders",
-      "label": "Compile shaders",
-      "help": "All: also builds the predicted pipelines, about 40% longer, for pipelines play almost never uses. Most (recommended): every shader and the pipelines the game is known to use. Applies at the next build, update or preparation.",
-      "choices": [
-        {
-          "label": "All",
-          "set": {
-            "compile_shaders": "1"
-          }
-        },
-        {
-          "label": "Most (recommended)",
-          "set": {
-            "compile_shaders": "0"
-          }
-        }
-      ],
-      "defaults": {
-        "compile_shaders": "0"
       }
     }
   ],

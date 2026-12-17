@@ -35,9 +35,9 @@ def main():
         d = Path(d)
         inst, checkout, appimage = d / "Inhale", d / "checkout", d / "data" / "Inhale"
         win = touch(inst / "Inhale.exe")
-        lin = touch(inst / "Inhale.x86_64")
+        lin = touch(inst / "Inhale")
         dev = touch(checkout / "target" / "release" / "inhale-builder")
-        copy = touch(appimage / "Inhale.x86_64")
+        copy = touch(appimage / "Inhale")
         cases = [
             (places.program({}, str(inst), windows=True), win, "the Windows install's"),
             (places.program({}, str(inst), windows=False), lin, "a version folder's on Linux"),
@@ -69,7 +69,8 @@ def main():
     if clean != {"HOME": "/home/p", "DISPLAY": ":0", "PATH": "/usr/bin"}:
         failures.append("env keeps %s" % sorted(set(clean) - {"HOME", "DISPLAY", "PATH"}))
     launcher_profile = (ROOT / "builder" / "crates" / "launcher-profile" / "src" / "lib.rs").read_text(encoding="utf-8")
-    for name, value in (("SAVES", places.SAVES), ("SETTINGS", places.SETTINGS)):
+    for name, value in (("SAVES", places.SAVES), ("SETTINGS_DIR", places.SETTINGS_DIR), ("SETTINGS", places.SETTINGS),
+                        ("SETTINGS_OLD", places.SETTINGS_OLD)):
         if 'pub const %s: &str = "%s";' % (name, value) not in launcher_profile:
             failures.append("launcher_profile::%s is not places.%s %r" % (name, name, value))
     with tempfile.TemporaryDirectory() as d:
@@ -84,9 +85,9 @@ def main():
         if not places.carry_saves(str(prof), str(user)):
             failures.append("carry_saves: the old saves were not copied")
         elif (prof / "saves" / "save" / "0000" / "file").read_bytes() != b"slot" or \
-                (prof / "settings.ini").read_bytes() != b"dlss=1\n":
-            failures.append("carry_saves: the save or the settings are not in the profile's saves/save and settings.ini")
-        if sorted(os.listdir(prof / "saves")) != ["save"] or sorted(os.listdir(prof)) != ["saves", "settings.ini"]:
+                (prof / "settings" / "settings.ini").read_bytes() != b"dlss=1\n":
+            failures.append("carry_saves: the save or the settings are not in the profile's saves/save and settings/settings.ini")
+        if sorted(os.listdir(prof / "saves")) != ["save"] or sorted(os.listdir(prof)) != ["saves", "settings"]:
             failures.append("carry_saves: the profile holds %s, %s" % (os.listdir(prof), os.listdir(prof / "saves")))
         if not (user / "save" / "0000" / "file").is_file():
             failures.append("carry_saves: the old save was not kept")
@@ -95,9 +96,10 @@ def main():
             failures.append("carry_saves: a profile with saves got the old ones again")
         kept = d / "kept"
         kept.mkdir()
-        (kept / "settings.ini").write_bytes(b"own\n")
-        if not places.carry_saves(str(kept), str(user)) or (kept / "settings.ini").read_bytes() != b"own\n":
-            failures.append("carry_saves: a profile's own settings were replaced")
+        (kept / "settings").mkdir()
+        (kept / "settings" / "settings.toml").write_bytes(b"own\n")
+        if not places.carry_saves(str(kept), str(user)) or (kept / "settings" / "settings.ini").exists():
+            failures.append("carry_saves: a profile with its own settings got the old ones")
     for f in failures:
         print("FAIL:", f)
     print("%d failures" % len(failures))

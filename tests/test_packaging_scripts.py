@@ -70,15 +70,15 @@ def main():
     sys.path.insert(0, str(ROOT / "packaging" / "gui"))
     import places
     run = apprun.read_text(encoding="utf-8")
-    if 'export INHALE_BUILDER_PROGRAM="$PROGRAM"' not in run or 'PROGRAM="$VERSION_DIR/Inhale.x86_64"' not in run:
-        failures.append("AppRun does not name its copy of inhale-builder, Inhale.x86_64, to the window")
-    if "Inhale.x86_64" not in places.NAMES or "INHALE_BUILDER_PROGRAM" not in places.DROP:
-        failures.append("places.py no longer reads INHALE_BUILDER_PROGRAM or plays Inhale.x86_64: AppRun names it so")
+    if 'export INHALE_BUILDER_PROGRAM="$PROGRAM"' not in run or 'PROGRAM="$VERSION_DIR/Inhale"' not in run:
+        failures.append("AppRun does not name its copy of inhale-builder, Inhale, to the window")
+    if "Inhale" not in places.NAMES or "INHALE_BUILDER_PROGRAM" not in places.DROP:
+        failures.append("places.py no longer reads INHALE_BUILDER_PROGRAM or plays Inhale: AppRun names it so")
     m = re.search(r"\$1 ~ /\^\(([\w|]+)\)/", run)
     if not m or set(m.group(1).split("|")) != set(places.DROP):
         failures.append("AppRun's clean() drops %s, places.DROP %s: the same names" % (m and m.group(1), places.DROP))
     appimage = (ROOT / "packaging" / "linux" / "appimage.sh").read_text(encoding="utf-8")
-    if 'cp "$FULL" "$L/Inhale.x86_64"' not in appimage or "usr/lib/inhale/Inhale.x86_64" not in run:
+    if 'cp "$FULL" "$L/Inhale"' not in appimage or "usr/lib/inhale/Inhale" not in run:
         failures.append("appimage.sh and AppRun do not agree where the image carries inhale-builder")
     for f in failures:
         print("FAIL:", f)

@@ -13,12 +13,12 @@ case "$DATA" in /*) ;; *) DATA=$HOME/.local/share ;; esac
 CONFIG=${XDG_CONFIG_HOME:-$HOME/.config}
 case "$CONFIG" in /*) ;; *) CONFIG=$HOME/.config ;; esac
 VERSION_DIR="$DATA/inhale/Inhale"
-PROGRAM="$VERSION_DIR/Inhale.x86_64"
+PROGRAM="$VERSION_DIR/Inhale"
 # (the copy is this AppImage's when its VERSION is: a new AppImage writes a new copy beside the old, then renames it in,
 # so a game or a build still running from the old one keeps its file)
 if [ "$(cat "$VERSION_DIR/.appimage-version" 2>/dev/null)" != "$(cat "$HERE/usr/lib/inhale/VERSION")" ] || [ ! -x "$PROGRAM" ]; then
     mkdir -p "$VERSION_DIR" &&
-        cp "$HERE/usr/lib/inhale/Inhale.x86_64" "$PROGRAM.new" && chmod 755 "$PROGRAM.new" && mv -f "$PROGRAM.new" "$PROGRAM" &&
+        cp "$HERE/usr/lib/inhale/Inhale" "$PROGRAM.new" && chmod 755 "$PROGRAM.new" && mv -f "$PROGRAM.new" "$PROGRAM" &&
         cp "$HERE/usr/lib/inhale/VERSION" "$VERSION_DIR/.appimage-version" ||
         { echo "Inhale: inhale-builder could not be copied into $VERSION_DIR" >&2; exit 1; }
 fi
