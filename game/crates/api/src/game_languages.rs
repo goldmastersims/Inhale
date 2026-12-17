@@ -172,22 +172,38 @@ pub fn fallback(code: &str) -> Option<&'static str> {
 #[must_use]
 pub fn row_value(code: &str) -> i64 {
     let code = code.split([' ', '\t']).next().unwrap_or("");
-    if let Some(i) = STOCK.iter().position(|c| c.eq_ignore_ascii_case(code)) {
+    let stock = row_stock(); // (inhale) the game's own, numbered as the host numbers them
+    if let Some(i) = stock.iter().position(|c| c.eq_ignore_ascii_case(code)) {
         return i as i64 + 1;
     }
     let added = ADDED.read().unwrap_or_else(std::sync::PoisonError::into_inner);
-    added.iter().position(|a| a.lang.id.eq_ignore_ascii_case(code)).map_or(0, |i| (STOCK.len() + i) as i64 + 1)
+    added.iter().position(|a| a.lang.id.eq_ignore_ascii_case(code)).map_or(0, |i| (stock.len() + i) as i64 + 1)
 }
 
 /// The code of the Game language row's value `n` ([`row_value`]'s), `None` for 0 or past the list.
 #[must_use]
 pub fn row_code(n: i64) -> Option<String> {
     let i = usize::try_from(n.checked_sub(1)?).ok()?;
-    if let Some(c) = STOCK.get(i) {
+    let stock = row_stock(); // (inhale)
+    if let Some(c) = stock.get(i) {
         return Some((*c).to_owned());
     }
-    ADDED.read().unwrap_or_else(std::sync::PoisonError::into_inner).get(i - STOCK.len()).map(|a| a.lang.id.clone())
+    ADDED.read().unwrap_or_else(std::sync::PoisonError::into_inner).get(i - stock.len()).map(|a| a.lang.id.clone())
 }
+
+/// (inhale) The game's languages as the Game language row numbers them: [`STOCK`], or on this fork's game the 13 it has
+/// texts for (`crate::kirby::LANGUAGES`, as the host's and the renderer's tables list them).
+#[must_use]
+pub fn row_stock() -> &'static [&'static str] {
+    #[cfg(feature = "runtime")]
+    if game_core::kirby::running() {
+        return &crate::kirby::LANGUAGES;
+    }
+    &STOCK
+}
+
+#[cfg(all(test, feature = "runtime"))]
+mod kirby_tests; // (inhale)
 
 #[cfg(test)]
 pub(crate) static TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());

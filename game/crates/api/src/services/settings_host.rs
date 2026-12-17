@@ -332,7 +332,8 @@ fn list_choices(list: &str, caps: Option<&LsCapabilities>) -> Vec<J> {
         // after all 16, or the mods' would take the game's places)
         "gameLanguages" => {
             let game = c.game_langs();
-            let added = if game.len() == crate::game_languages::STOCK.len() {
+            let added = if game.len() == crate::game_languages::row_stock().len() {
+                // (inhale) the game's own
                 crate::game_languages::added()
             } else {
                 Vec::new()

@@ -66,6 +66,12 @@ pub const HIDDEN: [(&str, &str); 34] = [
     ("system/hdr", "hdr_tone_mapper"),
 ];
 
+/// The game's languages, those it has texts for (the folders of `romfs/msg/Kirby15`), as the Game language row
+/// numbers them on this game (`game_languages::row_stock`): `host/nn_applet.c` `languages` and `gpu/vk/vk_lang.cpp`
+/// `kGameLangs` list the same, in this order.
+pub const LANGUAGES: [&str; 13] =
+    ["en-US", "en-GB", "fr", "fr-CA", "de", "it", "es", "es-419", "nl", "ja", "ko", "zh-Hans", "zh-Hant"];
+
 /// Why mod `id` is held back on this game: [`HELD_WHY`] for one of [`HELD`] while this game runs, else `None`.
 #[must_use]
 pub fn held_here(id: &str) -> Option<String> {
