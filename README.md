@@ -69,7 +69,8 @@ nothing of the game. `Inhale-Windows-x64.zip` on the same page is the installer'
 installer: unzip it anywhere and start Inhale Builder with `python\pythonw.exe gui\inhale_builder.py`. The page also
 has the builder on its own, `inhale-builder-<version>-linux-x64` and `inhale-builder-<version>-windows-x64.exe`: one
 file that builds and plays from the command line (`inhale-builder build --game <your .nup> --profile <folder>`, then
-`inhale-builder --profile <folder>`).
+`inhale-builder --profile <folder>`). On a desktop it shows windows of its own, from a terminal too: opened with
+nothing, a setup that finds your copy and builds it, and a build's progress; `--output text` keeps it in the terminal.
 
 ### With RecompLauncher
 
@@ -143,10 +144,11 @@ shadows' edges, so the gain is small: edges a little tighter. On an RX 7900 XTX 
 0.5 ms of GPU time a frame over the game's size. The handheld profile keeps the game's own size.
 
 The menu hides the rows made for Longshot's game, which would change nothing in this one (the microphone rows, Sprint,
-Camera speed, the Debug tab's cheats, the ocarina's notes, Render resolution, the Upscaler, the Game frame rate cap,
-the aiming rows, Anti-aliasing and ray tracing, among others), as v0.8 did. Longshot's built-in mods for its game alone
-(Field of view, Damage taken, Skip title, Grass, Area names, the controller speaker's sounds) are listed in the Mods tab
-as not available for your game version.
+Camera speed, the Debug tab's cheats, the ocarina's notes, Render resolution, the Upscaler, the Game frame rate cap, the
+aiming rows, Mouse turns items, Anti-aliasing and ray tracing, among others), as v0.8 did. Its power menu has Restart
+and Quit but not Save, which asks Longshot's game to save: this game saves on its own, as on the console. Longshot's
+built-in mods for its game alone (Field of view, Damage taken, Skip title, Grass, Area names, the controller speaker's
+sounds) are listed in the Mods tab as not available for your game version.
 Walk mode and Walk speed work as before.
 
 **Local co-op.** Every controller plays as the first player unless **Controls, One controller per player** is on. With

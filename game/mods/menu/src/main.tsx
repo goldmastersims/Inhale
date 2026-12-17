@@ -21,6 +21,7 @@ import * as host from "inhale/settings-host";
 import { event } from "inhale/mods";
 import type { SettingsHostDecl, SettingsHostRow } from "inhale/settings-host";
 import { showing, useDecls, warm, useMenu, useRows, useStatus, useStatusOf } from "inhale/settings-host/store";
+import { useSaves } from "./kirby.ts";   // (inhale)
 import { t } from "inhale/i18n";
 import log from "inhale/log";
 import { BIND_PAGES, MODS_SLOT, MODS_TAB, SHOWN_WITH_ROWS, START, isChecklist, pageKeys, pickOf, sourceOf, tabShown } from "./view.ts";
@@ -85,8 +86,9 @@ const own = styles({
 /** The banner's power menu: Save, Restart and Quit; its declaration read when picked. Save saves at once; Restart and
  *  Quit ask first, with or without a save (questions.tsx PowerQuestion). */
 function PowerMenu({ go }: { go: Go }) {
+  const skip = useSaves() ? 0 : 1;   // (inhale) no Save on this fork's game
   const pick = (i: number) => {
-    const key = POWER_KEYS[i];
+    const key = POWER_KEYS[i + skip];
     if (!key)
       return;
     const d = host.decls([key], []).decls[0];
@@ -97,7 +99,7 @@ function PowerMenu({ go }: { go: Go }) {
     else
       go({ kind: "power", power: { then: null, question: "", run: askSave() } });
   };
-  const options = [t("Save"), t("Restart"), t("Quit")];
+  const options = [t("Save"), t("Restart"), t("Quit")].slice(skip);
   return (
     <ChoiceBase banner name="power" style={own.banner} focusKey="@power" label={options.join(" / ")}
       options={options} value={-1} onChange={pick} />

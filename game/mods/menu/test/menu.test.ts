@@ -1870,6 +1870,26 @@ export default {
     assert.equal(game.menu.asked.at(-1), "press quit");
   },
 
+  // (inhale) this fork's game: its Save row hidden (game/crates/api/src/kirby.rs HIDDEN), no Save anywhere
+  "the power menu with no Save row shown: Restart and Quit alone, each asked with no save": async (game: Game,
+    assert: Assert) => {
+    await started(game, [
+      { page: "", kind: "tab", key: "gameplay", label: "Gameplay", opens: "" },
+      { page: "gameplay", kind: "button", key: "restart", label: "Restart", opens: "", confirm: "Restart the game?" },
+      { page: "gameplay", kind: "button", key: "quit", label: "Quit", opens: "", confirm: "Quit the game?" },
+    ]);
+    const power = game.ui.find({ focusKey: "@power" });
+    assert.deepEqual(power.props?.options, ["Restart", "Quit"]);
+    game.ui.click(power);
+    await game.frames(2);
+    game.ui.pick(1);
+    await game.frames(3);
+    assert.ok(shows(game, "Quit the game?"), "Quit asked first");
+    assert.ok(!game.ui.query({ focusKey: "@save" }) && !shows(game, "Quit without saving"), "with no save offered");
+    await press(game, "@yes");
+    assert.deepEqual(game.menu.asked, ["press quit"]);
+  },
+
   "every tab and page: the keys light a labelled row whole, the pointer only its control": async (game: Game,
     assert: Assert) => {
     await started(game, menuDecls(game));

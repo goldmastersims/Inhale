@@ -23,7 +23,7 @@ pub const HELD: [&str; 7] = [
 pub const HELD_WHY: &str = "not available for your game version: it is made for another game";
 
 /// The rows hidden on this game: a mod's setting by its key, or every one of the mod's (`*`).
-pub const HIDDEN: [(&str, &str); 47] = [
+pub const HIDDEN: [(&str, &str); 49] = [
     // (the ocarina's microphone)
     ("system/audio", "microphone"),
     ("system/audio", "microphone_gain"),
@@ -48,10 +48,14 @@ pub const HIDDEN: [(&str, &str); 47] = [
     ("system/controls", "invert_aim_x"),
     ("system/controls", "invert_aim_y"),
     ("system/controls", "mouse_aim_sensitivity"),
+    // (its row of items, which the mouse turns)
+    ("system/controls", "mouse_item_choice"),
     ("system/sprint-walk", "sprint"),
     // (its saves and cutscenes)
     ("system/developer", "autosave:"),
     ("system/developer", "skip_cinematics"),
+    // (the power menu's Save, which asks its save manager: the menu leaves it out, game/mods/menu/src/kirby.ts)
+    ("system/gameplay", "save"),
     // (its upscale network, render resolution and frame cap: this game's are its own rows, game/mods/kirby)
     ("system/graphics", "dlss"),
     ("system/graphics", "dlss_model"),

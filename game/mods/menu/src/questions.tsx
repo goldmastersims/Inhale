@@ -11,6 +11,7 @@ import { t } from "inhale/i18n";
 import { listOf, questionOf } from "./view.ts";
 import type { Asking, Power } from "./view.ts";
 import { settle, st } from "./shared.ts";
+import { useSaves } from "./kirby.ts";   // (inhale)
 import type { Go } from "./shared.ts";
 
 /** A question in the page's stead: its title, its text, a line under it, and its buttons, side by side or (`stacked`)
@@ -82,6 +83,7 @@ export function askSave(): number {
  *  Save alone, how the save goes: what follows it is pressed only once the game's save is written. */
 export function PowerQuestion({ p, save, go }: { p: Power; save: SettingsHostStatus["save"]; go: Go }) {
   const state = p.run === null ? null : save.run === p.run ? save.state : "saving";
+  const saves = useSaves();   // (inhale) none on this fork's game: Cancel or act
   const done = () => go({ kind: "power", power: null });
   const act = () => {
     done();
@@ -98,11 +100,11 @@ export function PowerQuestion({ p, save, go }: { p: Power; save: SettingsHostSta
     return (
       <Question title={title} text={p.question} stacked>
         <Button focusKey="@no" autoFocus onPress={done}>{t("Cancel")}</Button>
-        <Button focusKey="@save" onPress={() => go({ kind: "power", power: { ...p, run: askSave() } })}>
+        {saves ? <Button focusKey="@save" onPress={() => go({ kind: "power", power: { ...p, run: askSave() } })}>
           {t(restart ? "Save and Restart" : "Save and Quit")}
-        </Button>
+        </Button> : null}
         <Button focusKey="@yes" onPress={act}>
-          <Text style={st.danger}>{t(restart ? "Restart without saving" : "Quit without saving")}</Text>
+          <Text style={st.danger}>{t(!saves ? title : restart ? "Restart without saving" : "Quit without saving")}</Text>
         </Button>
       </Question>
     );
