@@ -54,7 +54,8 @@ struct Stage {
         uint32_t frag_color_components[8]{};
     } info;
 };
-struct Program { uint64_t key = 0, variant = 0; bool fallback = false, mesh = false; std::vector<Stage> stages; };
+struct Program { uint64_t key = 0, variant = 0; bool fallback = false, mesh = false, rt_gi = false, rt_refl = false;
+                 std::vector<Stage> stages; };   // (rt_gi, rt_refl: upstream's lit variants, none here)
 struct NvnState {
     uint32_t vattr[16]{};
     struct { uint32_t divisor = 0; } vstream[16];
@@ -109,6 +110,7 @@ static VkPipeline gpl_link(const Program&, const NvnState&, const Targets&, VkPr
 static void gpl_build_cold(const Program&, const NvnState&, const Targets&, VkPrimitiveTopology, int, uint64_t) {}
 static std::atomic<long long> st_link_us{0}, st_links{0};
 static void jobs_push(std::function<void()> fn, bool = false, const std::atomic<bool>* = nullptr, std::function<void()> = {}) { fn(); }
+static void jobs_push_late(std::function<void()> fn, const std::atomic<bool>* = nullptr, std::function<void()> = {}) { fn(); }
 @FAST@
 @PIPE@
 }  // namespace

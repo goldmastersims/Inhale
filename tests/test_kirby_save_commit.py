@@ -55,6 +55,7 @@ int hos_mods_dir_extras(const char *rel, int all, void (*fn)(void *, const char 
     (void)rel; (void)all; (void)fn; (void)arg; return 0;
 }
 int hos_blank_cached_icon(const char *guest, const char *host) { (void)guest; (void)host; return 0; }
+void hos_movie_opened(const char *guest) { (void)guest; }   /* (the game side's, inhale-game sysmods.rs: a .webm opened) */
 int hos_ultrawide_redirect(const char *guest, char *out, size_t cap) { (void)guest; (void)out; (void)cap; return 0; }
 int hos_stand_in_damaged(const char *guest, char *path, size_t cap) { (void)guest; (void)path; (void)cap; return 0; }
 void kirby_read_done(const char *guest, int64_t off, uint8_t *buf, uint64_t n) { (void)guest; (void)off; (void)buf; (void)n; }

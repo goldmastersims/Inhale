@@ -25,7 +25,9 @@ GAME_TYPES = {
 EN_DASH, EM_DASH = chr(0x2013), chr(0x2014)   # (by number, so that this file has neither)
 DASHES = (EN_DASH.encode("utf-8"), EM_DASH.encode("utf-8"))
 DASH_SKIP_DIRS = ("third_party/", "docs/dev/reference/")
-DASH_ALLOWED = {"gpu/vk/framegen_rows.h"}   # (the Frame generation rows' texts, upstream's)
+DASH_ALLOWED = {"gpu/vk/framegen_rows.h",   # (the Frame generation rows' texts, upstream's)
+                "game/mods/graphics/mod.toml",   # (the Graphics rows' texts, upstream's: the translations' keys)
+                "game/crates/api/src/settings/rows_data_tests.rs"}   # (one of those texts, upstream's check of it)
 
 
 

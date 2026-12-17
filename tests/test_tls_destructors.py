@@ -35,7 +35,9 @@ typedef struct { int unused; } SRWLOCK;
 static void AcquireSRWLockExclusive(SRWLOCK *l) { (void)l; }
 static void ReleaseSRWLockExclusive(SRWLOCK *l) { (void)l; }
 static LONG InterlockedCompareExchange(volatile LONG *p, LONG v, LONG cmp) { LONG o = *p; if (o == cmp) *p = v; return o; }
-typedef struct { uint64_t x[32]; uint64_t tpidr_el0; } Ctx;
+typedef struct { uint64_t x[32]; uint64_t tpidr_el0, fpcr; } Ctx;
+static volatile int hos_fp_native;   /* (hos_thread.c's: no lifted FPCR write here) */
+static void a64_fpn_mxcsr(uint64_t fpcr) { (void)fpcr; }
 typedef void (*A64Fn)(Ctx *c);
 typedef struct HosThread {
     Ctx ctx;
