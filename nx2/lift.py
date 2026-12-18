@@ -214,6 +214,8 @@ def main():
             kirby_far.install(L, img, mod["base"], mod.get("build_id", ""))
             import kirby_wide   # (inhale) the cameras at the screen's ratio: nx2/kirby_wide.py
             kirby_wide.install(L, img, mod["base"], mod.get("build_id", ""))
+            import kirby_surround   # (inhale) 5.1 from the sound engine's own surround mix: nx2/kirby_surround.py
+            kirby_surround.install(L, img, mod["base"], mod.get("build_id", ""))
             import kirby_rt_pool   # (inhale) the render targets' pool at the scene's size: nx2/kirby_rt_pool.py
             kirby_rt_pool.install(L, img, mod["base"], mod.get("build_id", ""))
             import kirby_fps   # (inhale) the Frame rate rows past 60: the game's frame period and step by 60/N: nx2/kirby_fps.py
