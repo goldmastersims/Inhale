@@ -377,8 +377,9 @@ impl Nup {
         self.check_tree()
     }
 
-    /// Every range in range, every node reachable from a title's root, no directory inside itself (without recursion:
-    /// a deep tree must not overflow the stack).
+    /// Every range in range, no directory inside itself (without recursion: a deep tree must not overflow the stack).
+    /// (inhale) A node no title reaches is left unread, as v0.8's reader did: this game's .nup has folders no title
+    /// holds (`records_no_title_reaches_are_left_unread`).
     fn check_tree(&self) -> std::result::Result<(), String> {
         let (nd, nf) = (self.dirs.len(), self.files.len());
         for &[no, nl, first, count] in &self.dirs {
@@ -411,7 +412,6 @@ impl Nup {
                 }
             }
         }
-        let (mut reached_dirs, mut reached_files) = (vec![false; nd], vec![false; nf]);
         for t in &self.titles {
             let part_ok = |d: u32| d == NONE || (d as usize) < nd;
             if t.root as usize >= nd || !part_ok(t.exefs) || !part_ok(t.romfs) {
@@ -438,20 +438,12 @@ impl Nup {
                 for &k in &self.kids[first as usize..first as usize + count as usize] {
                     if (k as usize) < nd {
                         pending.push((k, false));
-                    } else {
-                        reached_files[k as usize - nd] = true;
                     }
                 }
             }
             if [t.exefs, t.romfs].iter().any(|&p| p != NONE && !seen[p as usize]) {
                 return Err("a title's exefs or romfs is not inside its root".into());
             }
-            for (r, s) in reached_dirs.iter_mut().zip(&seen) {
-                *r |= *s;
-            }
-        }
-        if reached_dirs.contains(&false) || reached_files.contains(&false) {
-            return Err("directories or files not reachable from any title".into());
         }
         Ok(())
     }
@@ -1231,6 +1223,26 @@ pub(crate) mod tests {
         std::fs::write(&p, &bytes).unwrap();
         let e = Nup::open(&p).unwrap_err().to_string();
         assert!(e.contains("child of two directories"), "{e}");
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    // (inhale) this game's .nup: the game title's romfs record has no children, and the folders the dumper listed
+    // after it are no title's (the game's files are in its data title, src/kirby.rs)
+    #[test]
+    fn records_no_title_reaches_are_left_unread() {
+        let d = scratch("nup-unreached");
+        let p = d.join("game.nup");
+        let mut bytes = sample().build();
+        let nt = le32(&bytes, 0x84) as usize;
+        let romfs = le32(&bytes, 0xb0 + 0x40 + 16) as usize;
+        let count = 0xb0 + 0x40 * nt + 24 * romfs + 12;
+        assert!(le32(&bytes, count) > 0);
+        bytes[count..count + 4].fill(0);
+        std::fs::write(&p, &bytes).unwrap();
+        let nup = Nup::open(&p).unwrap();
+        let t = nup.pick_title(None).unwrap().clone();
+        assert!(nup.part(&t, Part::Romfs).is_empty());
+        assert!(!nup.part(&t, Part::Exefs).is_empty());
         std::fs::remove_dir_all(&d).unwrap();
     }
 

@@ -4028,3 +4028,19 @@ the walk takes Kirby on the iGPU has followed its timing since milestone 2. The 
 tab's scripts once each at the start, on both GPUs now (2 to 3 ms of a frame; 50 is a fault).
 
 **Not checked.** The builder's new windows on a desktop, the menu and the Mods tab in a window; Windows.
+
+### 2026-12-18: this game's .nup refused by upstream 4's reader
+
+The setup window, given this game's .nup, said "directories or files not reachable from any title". The file's game
+title (`04004d300c5ae001`) has a romfs record with no children (count 0), and the 14 child slots after it name folders
+(`basil`, `font`, `gfx` and the rest of a romfs): 2423 folders and 9386 files that no title holds. The game's files are
+in its data title (`01004d300c5af001`), whose tree is whole, and an extracted dump of the file has an empty `romfs/`.
+v3's `nx2/nup.py` had the same check but ran it only with `--verify`, so v0.8 built from this file; upstream's
+`game-files` reader runs it at every open. Every build of the port's milestones read the extracted dump folder, so none
+met it. `check_tree` now leaves such records unread (`(inhale)`, `records_no_title_reaches_are_left_unread`, which
+failed with that message before); its checks of ranges, a folder inside itself, a child of two folders and a title's
+parts outside its root stay.
+
+**Checked.** `cargo test -p game-files`: 104 passed. On the real .nup, `inhale-builder check` says supported (build
+395fc326), and `build --output text` returned 0 in 2:33 (the object cache from earlier builds): the game named with its
+icon, 11327 files of the data title linked in. **Not checked.** The game started from that build.
