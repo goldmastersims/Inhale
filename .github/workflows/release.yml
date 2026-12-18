@@ -159,7 +159,7 @@ jobs:
             && cat SHA256SUMS && cd ..
           last=$(git describe --tags --abbrev=0 --match 'v[0-9]*' HEAD^ 2>/dev/null || true)
           {
-            echo "Inhale $NAME ($(git rev-parse --short HEAD)). Unsigned: see the README, \"Play (no command line)\"."
+            echo "Inhale $NAME ($(git rev-parse --short HEAD)). Unsigned: see the README, \"On Windows\"."
             echo
             echo "Changes${last:+ since $last}:"
             echo
