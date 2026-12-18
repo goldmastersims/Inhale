@@ -4541,6 +4541,7 @@ Windows changed its audio output; the same run again did not, and no other did. 
 growth, the note and the widening).
 **Not checked:** a target placed more than 4 GB into the pool (the first stage reaches 2.5 GB of it; the allocators
 read as 64-bit, but no run went there), the game's other pools past 4 GB (none is).
+
 ### 2026-12-16: Distant animation, a choice in play
 
 - Asked: an option to animate distant enemies and objects at the full frame rate, as the Switch 2 build's "60fps -
@@ -4645,6 +4646,7 @@ read as 64-bit, but no run went there), the game's other pools past 4 GB (none i
 - Tests: `tests/test_kirby_guesser.py` (the layouts, the weights and threshold, the signature fallback, the types, the
   depth twins, the rules, the order, `baked_key`, and the hooks in `vk_predict.cpp` and `vk_draw.cpp`); it fails with
   the threshold at 0, without the twin rule, with unused streams in a layout, and with zero-read inputs told apart.
+
 ### 2026-12-17: Draw distance
 
 Asked for: an option for a longer LoD distance (issue #7's "higher LOD", left as leads in "issue #7, shadow
