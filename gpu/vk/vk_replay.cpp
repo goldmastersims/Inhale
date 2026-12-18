@@ -8353,6 +8353,7 @@ void fill_replay_table(MkwVkRenderer& t) {
         if (id == HOS_OPT_KIRBY_FPS) return opts.kirby_fps;   // (inhale) host/kirby_fps.c
         if (id == HOS_OPT_KIRBY_FPS_CAP) return opts.kirby_fps_cap;   // (inhale) host/kirby_fps.c
         if (id == HOS_OPT_KIRBY_KEEP_SPEED) return opts.kirby_keep_speed;   // (inhale) host/kirby_fps.c
+		if (id == HOS_OPT_KIRBY_LOD) return opts.kirby_lod;   // (inhale) host/kirby_lod.c
         if (id == HOS_OPT_KIRBY_FULL_LOD) return opts.kirby_full_lod;   // (inhale) host/kirby_lod_model.c
         if (id == HOS_OPT_SPRINT_TOGGLE)
             return host && host->version >= 40 && host->binding ? host->binding(HOS_BIND_SPRINT_TOGGLE, 0, 0) : 0;

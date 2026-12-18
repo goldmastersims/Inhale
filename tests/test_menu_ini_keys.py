@@ -45,6 +45,7 @@ FROZEN = {   # (a key: the value its row saves, as players' files hold them)
     "kirby_frame_rate": "&opts.kirby_fps",       # (inhale: the same, asked every present by host/kirby_fps.c)
     "kirby_frame_rate_cap": "&opts.kirby_fps_cap",   # (inhale: the same, its rate under Match frame rate cap)
     "kirby_keep_speed": "&opts.kirby_keep_speed",   # (inhale: Keep speed under 20 FPS, the same)
+    "kirby_draw_distance": "&opts.kirby_lod",   # (inhale: Draw distance, asked at each stage file's open by host/kirby_lod.c)
     "kirby_full_detail_models": "&opts.kirby_full_lod",   # (inhale: Full detail models, asked every present by host/kirby_lod_model.c)
     "pad_per_player": "&opts.pad_per_player",   # (inhale: One controller per player, gpu/vk/menu/kirby_coop.cpp)
     "drift_correction": "&opts.input_replay_sync",

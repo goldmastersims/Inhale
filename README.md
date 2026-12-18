@@ -195,6 +195,13 @@ under 30 either. It applies at once; `HOS_KIRBY_KEEP_SPEED=1` (or `0`) chooses f
 The game then moves further in one frame than its makers allowed for, and that was tried in two short walks only: if
 Kirby or an enemy passes through a wall or a floor, or a timer runs wrong, turn the row off and report it.
 
+**Draw distance.** In its large areas (the world map, the Arena, the wide parts of some stages) the game fades out and
+stops drawing enemies, items and placed scenery past a set distance, and six Star-Crossed World stages also cut off
+far land; so things pop in at the edge of a wide view. **Graphics, Draw distance** (new after v0.8.2) multiplies those
+distances by **2x**, **4x** or **8x**; **The game's** is the default. Most stages draw everything already and look the
+same at every choice. It applies when the next area loads; `HOS_KIRBY_LOD=0` to `3` (in that order) chooses for that
+run and locks the row. The changed stage files are written to `cache/lod` in the game folder.
+
 **Full detail models.** Far away, the game draws most of its models (plants, trees, rocks, enemies) with a coarser copy
 of about half their triangles, so a model changes shape as you come near it. **Graphics, Full detail models** (off
 unless you turn it on) draws every model at full detail at any distance. The difference is small: the coarse copies
