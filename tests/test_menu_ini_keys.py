@@ -249,6 +249,10 @@ FROZEN = {   # (a key: the value its row saves, as players' files hold them)
     "skip_title_screen": "&opts.skip_title",
     "skip_upscaler_wait": "&opts.skip_upscaler_wait",
     "sprint": "&opts.sprint",
+    "stereo_convergence": "&opt_convergence",   # (inhale: Stereoscopic 3D, gpu/vk/menu/kirby_stereo.cpp)
+    "stereo_depth": "&opt_depth",   # (inhale)
+    "stereo_mode": "&opt_mode",   # (inhale)
+    "stereo_swap": "&opt_swap",   # (inhale)
     "stick_dead_zone": "&opts.stick_dead_zone",
     "stick_range": "&opts.stick_range",   # (#1349: new, the Stick range row)
     "text_size": "&opts.text_size",

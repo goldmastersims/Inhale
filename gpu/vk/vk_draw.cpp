@@ -96,10 +96,12 @@
 #include "movie_upscale_policy.h"
 #include "skip_code.h"
 #include "kirby_post.h"   // (inhale) the Depth of field row
+#include "kirby_stereo.h"   // (inhale) stereoscopic 3D
 #include "kirby_reshade.h"   // (inhale) ReShade on this game's scene
 #include "kirby_route.h"   // (inhale) the FPS counter footer's record for this game
 #include "kirby_upscale.h"   // (inhale) the stand-in for this game's upscale network
 #include "kirby_wide.h"   // (inhale) this game's pause background and bars at the picture's width, its movies at 16:9
+#include "kirby_native.h"   // (inhale) the window texture at the output's size, native HDR
 #include "driver_faults.h"
 #include "driver_cache_env.h"   // (the drivers' own caches as the environment chooses them, Linux)
 #include "prepare_journal.h"   // (the --prepare-shaders run's journal of its driver calls)
@@ -1778,6 +1780,11 @@ struct Targets {
     uint32_t width = 0, height = 0;
     VkSampleCountFlagBits samples = VK_SAMPLE_COUNT_1_BIT;
     uint64_t rt_serial = ~0ull;
+    // (inhale) colour target 0, the game's window texture, drawn into its output-sized image (kirby_native.h): the game's pixel
+    // x is (x - native_x0) * native_scale there; guest_w x guest_h the game's own extent. 0: drawn where the game asked
+    float native_scale = 0.0f;
+    int32_t native_x0 = 0, native_y0 = 0;
+    uint32_t guest_w = 0, guest_h = 0;
 };
 
 /// (longshot) The colour output types a program is translated for: each target's, by its format (Shader::AttributeType). The draw's,
@@ -5247,6 +5254,19 @@ VkDescriptorBufferInfo uniform_range(const NvnState& s, const Stage& st, uint32_
         const uint64_t want = used ? std::max<uint64_t>(used, 16) : std::max<uint64_t>(u.size, 16);
         const uint64_t n = std::min<uint64_t>(std::min<uint64_t>(want, u.size ? std::max<uint64_t>(u.size, 16) : want),
                                               dev.props.limits.maxUniformBufferRange);
+        // (inhale) stereoscopic 3D's second eye: a buffer that holds the scene camera, copied with the second eye's camera in it
+        // (kirby_stereo.h). A copy of its own every time: an overlay's copy may be shared, and patched twice it would move twice
+        // (room first, for the copy and the overlay's: stream_reserve(n, align) twice over)
+        if (kirby_stereo::second_eye() && kirby_stereo::wants_patch(u.addr, n) && stream_reserve(n, align) &&
+            stream_reserve(2 * n, align)) {
+            const uint64_t at = stream_alloc(n, align);
+            if (at == UINT64_MAX) return bi;
+            const uint64_t over = ub_overlay(u.addr, n, cur->mapped, stream_alloc, align);
+            if (over != UINT64_MAX) std::memcpy(cur->mapped + at, cur->mapped + over, n);
+            else if (!memory_read_as_submitted(u.addr, cur->mapped + at, n)) std::memset(cur->mapped + at, 0, n);
+            kirby_stereo::patch_ubo(cur->mapped + at, n);
+            return {cur->stream, at, n};
+        }
         // (longshot) the mods' constant hooks (gfx.programs.scaleConstant; program_hooks.h): the copy the GPU reads, never the
         // game's memory (the grass system mod's Grass distance: game/mods/grass)
         if (const program_hooks::Table* hooks = ub_prog_key ? program_hooks_now() : nullptr;
@@ -5256,15 +5276,7 @@ VkDescriptorBufferInfo uniform_range(const NvnState& s, const Stage& st, uint32_
                 at = stream_alloc(n, align);
                 if (at == UINT64_MAX) return bi;
                 memory_read_as_submitted(u.addr, cur->mapped + at, n);
-            }
-            hooks->patch(ub_prog_key, index, cur->mapped + at, n, [&](uint32_t word, float was, float v) {
-                static std::mutex told_mu;   // (once for each program, buffer and word)
-                static std::set<std::tuple<uint64_t, uint32_t, uint32_t>> told;
-                std::lock_guard<std::mutex> lk(told_mu);
-                if (told.insert({ub_prog_key, index, word}).second)
-                    logf("vk: program hooks: program %016llx c%u word %u %g -> %g", (unsigned long long)ub_prog_key, index,
-                         word, (double)was, (double)v);
-            });
+				            hooks->apply_constants(ub_prog_key, index, cur->mapped + at, n);
             return {cur->stream, at, n};
         }
         // (updates the stream made to this range in this submission or ones still in flight: a copy with them in)
@@ -7336,10 +7348,11 @@ struct IndexBind {
 int64_t st_desc_reused;
 
 thread_local uint64_t targets_serial = ~0ull;   // (the state's render targets resolved once per NOP_SET_RT)
+thread_local uint64_t targets_native_gen = 0;   // (inhale: and the output-sized images they were resolved against)
 thread_local Targets cached_targets;
 
 Targets targets(NvnState& s) {
-    if (targets_serial == s.rt_serial) return cached_targets;
+    if (targets_serial == s.rt_serial && targets_native_gen == kirby_native::generation()) return cached_targets;
     Targets at;
     at.n = std::clamp(s.rt.n, 0, 8);
     for (int i = 0; i < at.n; i++) {
@@ -7390,8 +7403,20 @@ Targets targets(NvnState& s) {
             }
         }
     }
+    // (inhale) the window texture drawn at the output's size (kirby_native.h): a pass of one colour target, its depth
+    // target (the HUD's: the scene's) drawn in an image of that size too
+    VkImageView native_depth = VK_NULL_HANDLE;
+    if (kirby_native::Redirect r; at.n == 1 && at.color[0] && !at.has_block_images &&
+                                  kirby_native::redirect(at.color[0], at.color_level[0], at.color_layer[0], at.color_format[0], &r) &&
+                                  (!at.depth || kirby_native::redirect_depth(at.color[0], at.depth, at.depth_level, at.depth_layer,
+                                                                             at.depth_format, &native_depth))) {
+        at.guest_w = at.width, at.guest_h = at.height;
+        at.color_view[0] = r.view, at.color_format[0] = r.format;
+        if (at.depth) at.depth_view = native_depth;
+        at.width = r.w, at.height = r.h;
+        at.native_scale = r.scale, at.native_x0 = r.x0, at.native_y0 = r.y0;
+    }
     targets_serial = s.rt_serial;
-    at.rt_serial = s.rt_serial;
     cached_targets = at;
     return at;
 }
@@ -7444,6 +7469,7 @@ void begin_pass(VkCommandBuffer cmd, const Targets& at, VkImageAspectFlags depth
     }
     if (same) return;
     end_pass(cmd);
+    if (at.native_scale > 0.0f) kirby_native::before_pass(cmd, at.color[0], at.depth);   // (inhale: the game's textures taken in first when newer)
     if (at.has_block_images) {
         full_barrier(cmd, "barrier (before BC slice loads)");
         for (int i = 0; i < at.n; i++)
@@ -7469,7 +7495,9 @@ void begin_pass(VkCommandBuffer cmd, const Targets& at, VkImageAspectFlags depth
         ps.color[i] = at.color_view[i];
         ps.block_image[i] = at.block_image[i];
         ps.tex[i] = at.color[i], ps.level[i] = at.color_level[i], ps.layer[i] = at.color_layer[i];
+        kirby_native::writing_image(at.native_scale > 0.0f);   // (inhale: the pass writes the output-sized image)
         texture_written(at.color[i], "a pass's colour target");
+        kirby_native::writing_image(false);
         texture_rendered(at.color[i]);
     }
     for (int i = at.n; i < 8; i++) ps.color[i] = VK_NULL_HANDLE;
@@ -7484,7 +7512,11 @@ void begin_pass(VkCommandBuffer cmd, const Targets& at, VkImageAspectFlags depth
         da.clearValue.depthStencil = depth_clear_val;
         sa = da;
         sa.loadOp = (depth_clear_aspect & VK_IMAGE_ASPECT_STENCIL_BIT) ? VK_ATTACHMENT_LOAD_OP_CLEAR : VK_ATTACHMENT_LOAD_OP_LOAD;
-        if (!ro) texture_written(at.depth, "a pass's depth target");
+        if (!ro) {
+            kirby_native::writing_image(at.native_scale > 0.0f);   // (inhale: the pass writes the output-sized depth image)
+            texture_written(at.depth, "a pass's depth target");
+            kirby_native::writing_image(false);
+        }
         texture_rendered(at.depth);
     }
     ps.depth = at.depth_view;
@@ -7596,7 +7628,7 @@ void push_constants(VkCommandBuffer cmd, const Program& p, const Targets* at, ui
     }
     if (!p.uses_push) return;   // (most programs read none: a push a draw was ~5% of the replay's commands)
     uint8_t data[kPushSize]{};
-    const float one = 1.0f;
+    const float one = at && at->native_scale > 0.0f ? 1.0f / at->native_scale : 1.0f;
     std::memcpy(data + Shader::Backend::SPIRV::RESCALING_LAYOUT_DOWN_FACTOR_OFFSET, &one, 4);
     {   // (guest memory's page table, for the pointers compute, task and mesh stages follow)
         static const uint64_t pages = memory_guest_pages();
@@ -7619,7 +7651,8 @@ void push_constants(VkCommandBuffer cmd, const Program& p, const Targets* at, ui
         // over the rescaling words. Placed after RescalingLayout, the shaders read zeros: every full-screen pass
         // that takes its texel size from it (SMAA's edges, weights and blending) sampled at infinity, and the
         // title's SMAA flagged 94% of the picture as edges: the red and streaked frames)
-        const float ra[4] = {(float)at->width, (float)at->height, 0.0f, 0.0f};
+		const bool g = at->native_scale > 0.0f;   // (inhale: the game's extent, as gl_FragCoord is)
+		const float ra[4] = {(float)(g ? at->guest_w : at->width), (float)(g ? at->guest_h : at->height), 0.0f, 0.0f};
         std::memcpy(data + Shader::Backend::SPIRV::RENDERAREA_LAYOUT_OFFSET, ra, sizeof ra);
     }
     CmdBound& cb = bound();
@@ -7755,7 +7788,10 @@ void dynamic_state(VkCommandBuffer cmd, const NvnState& s, const Targets& at, Vk
                     std::find(footprint.begin(), footprint.end(), p.key) != footprint.end();
     // the viewport upside down (negative height): NVN's NDC has +y up, Vulkan's down
     float vx = s.viewport[0][0], vy = s.viewport[0][1], vw = s.viewport[0][2], vh = s.viewport[0][3];
-    if (vw == 0.0f && vh == 0.0f) vx = 0, vy = 0, vw = (float)at.width, vh = (float)at.height;
+    if (vw == 0.0f && vh == 0.0f) {   // (inhale: the game's extent where the window is drawn at the output's size, scaled below)
+        const bool g = at.native_scale > 0.0f;
+        vx = 0, vy = 0, vw = (float)(g ? at.guest_w : at.width), vh = (float)(g ? at.guest_h : at.height);
+    }
     d.vp = {vx, vy + vh, vw, -vh, std::clamp(s.depth_near, 0.0f, 1.0f), std::clamp(s.depth_far, 0.0f, 1.0f)};
     // (inhale) a lower-left window origin: +y is the higher row, as in Vulkan's own viewport. Flipping these targets too
     // turned every picture drawn into a texture and sampled from it upside down (Kirby's text panes)
@@ -7766,6 +7802,17 @@ void dynamic_state(VkCommandBuffer cmd, const NvnState& s, const Targets& at, Vk
         const int32_t x0 = std::max(0, s.scissor[0]), y0 = std::max(0, s.scissor[1]);
         const int32_t x1 = std::min<int32_t>(s.scissor[0] + s.scissor[2], (int32_t)at.width);
         const int32_t y1 = std::min<int32_t>(s.scissor[1] + s.scissor[3], (int32_t)at.height);
+        d.sc = {{x0, y0}, {(uint32_t)std::max(0, x1 - x0), (uint32_t)std::max(0, y1 - y0)}};
+    }
+    if (const float k = at.native_scale; k > 0.0f) {   // (inhale) the game's pixels in the output-sized image (kirby_native.h)
+        d.vp.x = (d.vp.x - at.native_x0) * k, d.vp.width *= k;
+        d.vp.y = (d.vp.y - at.native_y0) * k, d.vp.height *= k;
+        int32_t g[4] = {0, 0, (int32_t)at.guest_w, (int32_t)at.guest_h};
+        if (s.scissor[2] > 0 && s.scissor[3] > 0) g[0] = s.scissor[0], g[1] = s.scissor[1], g[2] = s.scissor[2], g[3] = s.scissor[3];
+        const int32_t x0 = std::max(0, (int32_t)std::floor((g[0] - at.native_x0) * k + 0.001f));
+        const int32_t y0 = std::max(0, (int32_t)std::floor((g[1] - at.native_y0) * k + 0.001f));
+        const int32_t x1 = std::min<int32_t>((int32_t)std::ceil((g[0] + g[2] - at.native_x0) * k - 0.001f), (int32_t)at.width);
+        const int32_t y1 = std::min<int32_t>((int32_t)std::ceil((g[1] + g[3] - at.native_y0) * k - 0.001f), (int32_t)at.height);
         d.sc = {{x0, y0}, {(uint32_t)std::max(0, x1 - x0), (uint32_t)std::max(0, y1 - y0)}};
     }
     std::memcpy(d.blend, s.blend_color, sizeof d.blend);
@@ -8339,6 +8386,18 @@ uint16_t draw_hazards(VkCommandBuffer cmd, const Program& p, const NvnState& s, 
 
 } // namespace
 
+/// (inhale) a clear's rectangle: the game's, in the output-sized image of a redirected pass (kirby_native.h)
+VkRect2D native_clear_rect(const NvnState& s, const Targets& at) {
+    const float k = at.native_scale;
+    if (k <= 0.0f) return clear_rect(s, at.width, at.height);
+    const VkRect2D g = clear_rect(s, at.guest_w, at.guest_h);
+    const int32_t x0 = std::max(0, (int32_t)std::floor((g.offset.x - at.native_x0) * k + 0.001f));
+    const int32_t y0 = std::max(0, (int32_t)std::floor((g.offset.y - at.native_y0) * k + 0.001f));
+    const int32_t x1 = std::min<int32_t>((int32_t)std::ceil((g.offset.x + (int32_t)g.extent.width - at.native_x0) * k - 0.001f), (int32_t)at.width);
+    const int32_t y1 = std::min<int32_t>((int32_t)std::ceil((g.offset.y + (int32_t)g.extent.height - at.native_y0) * k - 0.001f), (int32_t)at.height);
+    return {{x0, y0}, {(uint32_t)std::max(0, x1 - x0), (uint32_t)std::max(0, y1 - y0)}};
+}
+
 void clear_color_target(VkCommandBuffer cmd, NvnState& s, int index, const float rgba[4], uint32_t mask) {
 #ifdef TRACY_ENABLE
     HT_SCOPE("clear_color_target");
@@ -8350,7 +8409,7 @@ void clear_color_target(VkCommandBuffer cmd, NvnState& s, int index, const float
     clear_after_draws(cmd);
     begin_pass(cmd, at);
     const uint32_t lw = at.width, lh = at.height;
-    const VkRect2D rect = clear_rect(s, lw, lh);
+    const VkRect2D rect = native_clear_rect(s, at);
     if (!rect.extent.width || !rect.extent.height) return;
     st_clears++, pass().clears++;
     if (mask == 0xF) {
@@ -8392,7 +8451,7 @@ void clear_depth_stencil(VkCommandBuffer cmd, NvnState& s, float depth, bool dep
         if (logged++ < 4) logf("vk: stencil clear with write mask %#x: cleared whole", stencil_mask);
     }
     clear_after_draws(cmd);
-    const VkRect2D rect = clear_rect(s, at.width, at.height);
+    const VkRect2D rect = native_clear_rect(s, at);   // (inhale: the game's rectangle in a redirected pass)
     if (!rect.extent.width || !rect.extent.height) return;
     at.depth_layout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
     const VkClearDepthStencilValue val{std::clamp(depth, 0.0f, 1.0f), stencil & 0xFF};
@@ -11741,6 +11800,7 @@ void draw(VkCommandBuffer cmd, NvnState& s, const DrawArgs& d) {
                 if (upscale_route::wanted_fast() && route_scene_format(at.color[0]->format) && upscale_route::wanted()) [[unlikely]]
                     upscale_route::note_scene(at.width, at.height);
             }
+            kirby_stereo::note_scene_draw(s, at.width, at.height);   // (inhale) the scene camera for stereo's second eye
         } else if (lean_mode == 2) {
             const bool ubo_ok = draw_overhead_lean::scene_draw_ubo_ready(s.ubo[0][0].addr, s.ubo[0][0].size);
             if (!ubo_ok || !temporal_scene_on) {
@@ -11763,17 +11823,20 @@ void draw(VkCommandBuffer cmd, NvnState& s, const DrawArgs& d) {
                                  route_fast_0, route_leg);
             temporal_note_scene_draw(at.color[0], at.width, at.height, at.depth, s.ubo[0][0].addr, s.ubo[0][0].size);
             fsr3_inputs::note_scene_draw(at.color[0], at.width, at.height, at.depth, s.ubo[0][0].addr, s.ubo[0][0].size);
+            kirby_stereo::note_scene_draw(s, at.width, at.height);   // (inhale) the scene camera for stereo's second eye
             if (route_leg && ubo_ok && route_scene_format(at.color[0]->format))
                 upscale_route::note_scene(at.width, at.height);
         } else {
             temporal_note_scene_draw(at.color[0], at.width, at.height, at.depth, s.ubo[0][0].addr, s.ubo[0][0].size);
             fsr3_inputs::note_scene_draw(at.color[0], at.width, at.height, at.depth, s.ubo[0][0].addr, s.ubo[0][0].size);
+            kirby_stereo::note_scene_draw(s, at.width, at.height);   // (inhale) the scene camera for stereo's second eye
             if (upscale_route::wanted() && s.ubo[0][0].addr && s.ubo[0][0].size >= 0x230 && route_scene_format(at.color[0]->format))
                 upscale_route::note_scene(at.width, at.height);
         }
     }
     uint8_t types[8];
     color_types_of(at, types);
+    if (at.native_scale > 0.0f) kirby_native::fixed_point_outputs(at.color_format[0], s.color.blend_en, types);   // (inhale)
     const bool actor_turf = d.mesh && turf_mesh_uses_actor(d.indirect);
     const Program* cp;
     ProgramUse use(s.prog, s.has_prog, false);   // (the program's first draw, for the census: vk_programs.h)
@@ -12293,6 +12356,29 @@ void draw(VkCommandBuffer cmd, NvnState& s, const DrawArgs& d) {
             else reshade_kept.cmd = VK_NULL_HANDLE;   // (no preset drawn: nothing to put back)
         }
     }
+    // (inhale) Native HDR (kirby_native.h): the scene as it is before ScreenFilter's tone map copied aside, and at the Copy of
+    // the scene into the window texture the scene given its highlights back from it, put back when this draw ends (the next
+    // frame's first post pass samples it, as for ReShade above)
+    feedback::Draw hdr_kept;
+    if (!same_desc && at.n && at.color[0] && kirby_native::hdr_active()) {
+        kirby_native::scene_before_tonemap(cmd, p.key, at.color[0]);
+        if (!gfx_sampled().empty() && gfx_sampled()[0] &&
+            kirby_reshade::scene_copy(true, !menu_oot_rows(), p.key, at.color[0]->width, at.color[0]->height,
+                                      at.color[0]->format == VK_FORMAT_B10G11R11_UFLOAT_PACK32, gfx_sampled()[0]->width,
+                                      gfx_sampled()[0]->height, gfx_sampled()[0]->format == VK_FORMAT_B10G11R11_UFLOAT_PACK32)) {
+            Texture* scene = const_cast<Texture*>(gfx_sampled()[0]);
+            end_pass(cmd);   // (a copy cannot be made in a pass)
+            if (reshade_kept.cmd || feedback::keep(hdr_kept, cmd, scene)) {
+                if (kirby_native::scene_upgrade(cmd, scene)) cb.reset();
+                else if (hdr_kept.cmd) hdr_kept.cmd = VK_NULL_HANDLE;   // (nothing changed: nothing to put back)
+            }
+        }
+    }
+    // (inhale) a draw that samples the game's window texture while its output-sized image holds the newer picture: that
+    // picture into it first (the HUD's frosted panes capture it, the next frame reads it as history)
+    if (!same_desc)
+        for (const Texture* t : gfx_sampled())
+            if (t && kirby_native::before_sample(cmd, t)) cb.reset();
     static const bool barrier_every = env_on("RX_VK_BARRIER_EVERY_DRAW");   // (an experiment: a pass each)
     if (barrier_every) end_pass(cmd);
     static const bool kHasReactive = reactive::wanted();
@@ -12534,7 +12620,10 @@ void draw(VkCommandBuffer cmd, NvnState& s, const DrawArgs& d) {
             const nvn_p_bind_buf& u = s.ubo[0][0];
             return u.addr && (!u.size || u.size >= from + bytes) && memory_read_as_submitted(u.addr + from, out, bytes);
         };
-        const kirby_wide::Plan wide = kirby_wide::plan(!menu_oot_rows(), wide_ratio, at, p, kirby_upscale::texture.load(std::memory_order_relaxed), gfx_sampled(),
+        // (inhale) in the game's own pixels where the window texture is drawn at the output's size (kirby_native.h)
+        Targets at_game = at;
+        if (at.native_scale > 0.0f) at_game.width = at.guest_w, at_game.height = at.guest_h;
+        const kirby_wide::Plan wide = kirby_wide::plan(!menu_oot_rows(), wide_ratio, at_game, p, kirby_upscale::texture.load(std::memory_order_relaxed), gfx_sampled(),
                                                        vp_game, sc_game, !d.mesh && !d.indirect && !d.occ_pool && at_pass == &at,
                                                        dev.props.limits.maxViewportDimensions, consts);
         // (each strip a draw of its own, as the task batches above: the same state but the viewport and the scissor)
@@ -12544,14 +12633,23 @@ void draw(VkCommandBuffer cmd, NvnState& s, const DrawArgs& d) {
             std::memcpy(vp, vp_game, sizeof vp_game), std::memcpy(s.scissor, sc_game, sizeof sc_game);
         }
         if (const float k = wide.k; k != 1.0f || wide.shift != 0.0f) {
-            if (vp[2] == 0.0f && vp[3] == 0.0f) vp[2] = (float)at.width, vp[3] = (float)at.height;
+            if (vp[2] == 0.0f && vp[3] == 0.0f) vp[2] = (float)at_game.width, vp[3] = (float)at_game.height;   // (inhale: the game's pixels)
             kirby_wide::widen(vp[wide.axis], vp[2 + wide.axis], k), vp[wide.axis] += wide.shift;
             // (black beside a narrowed movie, where Copy drew the scene target. In the pass, before the draw: nothing in
             // it samples this target, so the clear is ordered with Copy's write and the movie's as it must be)
             int32_t side[2][4];
-            for (int i = 0, n = k < 1.0f ? kirby_wide::sides(vp, k, at.width, at.height, wide.axis, side) : 0; i < n; i++) {
+            for (int i = 0, n = k < 1.0f ? kirby_wide::sides(vp, k, at_game.width, at_game.height, wide.axis, side) : 0; i < n; i++) {
                 VkClearAttachment black{};
                 black.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT, black.clearValue.color.float32[3] = 1.0f;
+                if (const float q = at.native_scale; q > 0.0f) {   // (inhale: in the output-sized image)
+                    const int32_t x0 = (int32_t)std::floor((side[i][0] - at.native_x0) * q), y0 = (int32_t)std::floor((side[i][1] - at.native_y0) * q);
+                    const int32_t x1 = (int32_t)std::ceil((side[i][0] + side[i][2] - at.native_x0) * q);
+                    const int32_t y1 = (int32_t)std::ceil((side[i][1] + side[i][3] - at.native_y0) * q);
+                    side[i][0] = std::max(0, x0), side[i][1] = std::max(0, y0);
+                    side[i][2] = std::max(0, std::min<int32_t>(x1, (int32_t)at.width) - side[i][0]);
+                    side[i][3] = std::max(0, std::min<int32_t>(y1, (int32_t)at.height) - side[i][1]);
+                    if (!side[i][2] || !side[i][3]) continue;
+                }
                 const VkClearRect rect{{{side[i][0], side[i][1]}, {(uint32_t)side[i][2], (uint32_t)side[i][3]}}, 0, 1};
                 vkCmdClearAttachments(cmd, 1, &black, 1, &rect);
             }
