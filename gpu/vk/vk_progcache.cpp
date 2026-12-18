@@ -50,6 +50,7 @@
 #include "fallback_lanes.h"
 #include "vk_paths.h"
 #include "spirv_pack.h"
+#include "program_cache_name.h"   // (inhale: a file of its own for each shader store)
 #include "vk_internal.h"
 #include "vk_progcache.h"
 #include "prepare_workers.h"
@@ -497,7 +498,7 @@ void disk_init() {
         // (longshot) RX_VK_PROGRAM_CACHE_ZSTD=1: each record compressed with zstd, in a file of its own so that a build
         // without this switch never reads it. SPIR-V compresses about 7.7x at zstd's level 3.
         disk_zstd = env_on("RX_VK_PROGRAM_CACHE_ZSTD");
-        std::string path = cache_path(disk_zstd ? "inhale_programs.zst.bin" : "inhale_programs.bin");   // (vk_paths.h)
+        std::string path = cache_path(disk_zstd ? "inhale_programs.zst.bin" : "inhale_programs.bin");   // (vk_paths.h; inhale: not const)
         // (one Inhale at a time on a cache: a second one, started while the first wrote, took the record being written for one
         // cut short and cut the file there, under the first, whose list of records then named bytes written over since. A lock on
         // a file beside the cache, cache/inhale_programs.bin.lock, held until the process ends, when the system lets it go.
@@ -528,21 +529,6 @@ void disk_init() {
             }
             return true;
         };
-        if (!take_lock()) return;
-        // Return the primary cache's lock before switching to a separate fallback.
-        // (unlocked first: the system lets a closed handle's lock go when it gets to it, so a start right after could still
-        // find it held)
-        const auto let_lock_go = [&] {
-#ifdef _WIN32
-            if (held != INVALID_HANDLE_VALUE) {
-                OVERLAPPED ov{};
-                UnlockFileEx(held, 0, 1, 0, &ov);
-                CloseHandle(held), held = INVALID_HANDLE_VALUE;
-            }
-#else
-            if (held >= 0) flock(held, LOCK_UN), close(held), held = -1;
-#endif
-        };
         const uint64_t stamp = program_cache_stamp();
         const size_t head_size = disk_zstd ? kZstdHead : 16;   // (the zstd cache's head has the record's kind too)
         const uint32_t magic = disk_zstd ? kDiskMagicZstd : kDiskMagic;
@@ -565,9 +551,7 @@ void disk_init() {
         if (fallback) {
             logf("vk: program cache %s: the recorded shader store (%08x, %s) is out of reach; using a separate cache",
                  path.c_str(), rec.id, rec.folder.c_str());
-            let_lock_go();
             path = cache_path("inhale_programs.fallback.bin");
-            if (!take_lock()) return;
         }
         // Do the disk work during shader preparation, outside ordinary Play startup.
         constexpr uint64_t gib = 1ull << 30;
@@ -580,6 +564,10 @@ void disk_init() {
                                                      : store->open(default_store);
         }
         const uint32_t store_id = store_on ? store->id() : 0;
+        // (inhale) a file whose records are in another shader store is left to it, and this store's go to
+        // inhale_programs_<store>.bin: two stores on one folder took turns starting the file over (program_cache_name.h)
+        if (!fallback) path = program_cache_name::pick(path, store_id, magic);
+        if (!take_lock()) return;
         uint32_t file_store = 0;   // (the store the file's records name: 0 none)
         // (inhale_programs.idx: the records' heads, 20 bytes each, in the file's order. The records follow one another in the
         // file, so finding them was a read of each one's head, 22000 of them over the 4 GB: seconds at every start, each a read
