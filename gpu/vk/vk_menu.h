@@ -62,6 +62,7 @@ struct Options {
     int queue_order = 1;    // Graphics queue order: 1 the game's, 0 arrival (HOS_KIRBY_QUEUE_ORDER over it)
     int kirby_fps = 0;   // (inhale) Frame rate: 0 60, 1 30 at the game's speed, 2 120 at the game's speed, 3 Match frame rate cap (HOS_OPT_KIRBY_FPS, host/kirby_fps.c; HOS_KIRBY_FPS over it)
     int kirby_fps_cap = 0;   // (inhale) Frame rate cap, under Match: 0 144, 1 160, 2 165, 3 180, 4 240, 5 1000 unlocked (HOS_OPT_KIRBY_FPS_CAP; HOS_KIRBY_FPS over it)
+    int kirby_far = 1;   // (inhale) Distant animation: 0 the game's, 1 middle distance, 2 all distances (HOS_OPT_KIRBY_FAR, host/kirby_far.c; HOS_KIRBY_FAR over it)
     int kirby_keep_speed = 0;   // (inhale) Keep speed under 20 FPS: 1 the step's ceiling at 6 (HOS_OPT_KIRBY_KEEP_SPEED, host/kirby_fps.c; HOS_KIRBY_KEEP_SPEED over it)
     int kirby_lod = 0;   // (inhale) Draw distance: 0 the game's, 1 x2, 2 x4, 3 x8 (HOS_OPT_KIRBY_LOD, host/kirby_lod.c; HOS_KIRBY_LOD over it)
     int kirby_full_lod = 0;   // (inhale) Full detail models: 1 every model's full mesh at any distance (HOS_OPT_KIRBY_FULL_LOD, host/kirby_lod_model.c; HOS_KIRBY_LOD_MODEL over it)

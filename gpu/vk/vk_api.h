@@ -161,6 +161,7 @@ enum { HOS_OPT_PAD_PER_PLAYER = 1001 };
 enum { HOS_OPT_KIRBY_FPS = 1002 };
 enum { HOS_OPT_KIRBY_FPS_CAP = 1005 };
 enum { HOS_OPT_KIRBY_KEEP_SPEED = 1003 };   /* (inhale) Keep speed under 20 FPS: 1 the step's ceiling at 6 (host/kirby_fps.c) */
+enum { HOS_OPT_KIRBY_FAR = 1004 };   /* (inhale) Distant animation: 0 the game's, 1 middle distance, 2 all distances at the frame rate (host/kirby_far.c) */
 enum { HOS_OPT_KIRBY_LOD = 1006 };   /* (inhale) Draw distance: 0 the game's, 1 x2, 2 x4, 3 x8 the stages' fade and cull distances (host/kirby_lod.c) */
 enum { HOS_OPT_KIRBY_FULL_LOD = 1007 };   /* (inhale) Full detail models: 1 every model's full mesh at any distance (host/kirby_lod_model.c) */
 

@@ -91,6 +91,7 @@ int rx_option(int id, int otherwise) {
     asked = id;
     return id == 1003 ? row_speed : id == 1005 ? cap_row : row;
 long long hos_now_ns(void) { return 0; }
+void kirby_far_presented(void) {}   /* (host/kirby_far.c, the Distant animation row: tests/test_kirby_far_row.py) */
 
 /* SOURCE */
 
