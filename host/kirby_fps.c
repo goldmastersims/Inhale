@@ -187,5 +187,6 @@ void kirby_fps_presented(void) {
         kirby_fps_apply(choice == 30);
         kirby_fps_rate = choice > 60 && kirby_wide_ok() ? choice : 0;
     }
+    { void kirby_lod_model_presented(void); kirby_lod_model_presented(); }   /* (the Full detail models row: host/kirby_lod_model.c) */
     if (log) kirby_fps_log();
 }

@@ -1,3 +1,5 @@
+} // namespace mkwvk
+
 // (inhale) The Insert menu's rows for this game's switches that were environment variables only: Handheld scene size
 // (HOS_SCENE_HEIGHT) and Dynamic resolution (HOS_DYNAMIC_RES) after the Profile, Centre in front speakers
 // (HOS_AUDIO_CENTRE) after the Speaker layout, Graphics queue order (HOS_KIRBY_QUEUE_ORDER) on the Debug tab. The host
@@ -6,7 +8,8 @@
 // (kirby_row). And Frame rate (HOS_KIRBY_FPS, 30, 60, 120 or a rate of Frame rate cap's) after Dynamic resolution, and its
 // Frame rate cap under Match frame rate cap: the host asks for them every present (HOS_OPT_KIRBY_FPS, HOS_OPT_KIRBY_FPS_CAP,
 // host/kirby_fps.c), so they apply in play. Keep speed under 20 FPS (HOS_KIRBY_KEEP_SPEED,
-// 1 or 0) after it, the same way (HOS_OPT_KIRBY_KEEP_SPEED).
+// 1 or 0) after it, the same way (HOS_OPT_KIRBY_KEEP_SPEED). Full detail models (HOS_KIRBY_LOD_MODEL, 1 or 0) after that,
+// the same way (HOS_OPT_KIRBY_FULL_LOD, host/kirby_lod_model.c).
 #include "menu_module.h"
 #include "../compat/inhale_env.h"   // (env_int)
 
@@ -41,6 +44,12 @@ const char* locked_by(const char* name) {
         const int on = env_int(name, -1);
         return on == 0 || on == 1
                    ? "Set by HOS_KIRBY_KEEP_SPEED (inhale_env.txt or the environment): remove that line to choose here."
+                   : nullptr;
+    }
+    if (!strcmp(name, "HOS_KIRBY_LOD_MODEL")) {   // (a choice only at 0 or 1, as host/kirby_lod_model.c reads it)
+        const int on = env_int(name, -1);
+        return on == 0 || on == 1
+                   ? "Set by HOS_KIRBY_LOD_MODEL (inhale_env.txt or the environment): remove that line to choose here."
                    : nullptr;
     }
     if (!strcmp(name, "HOS_SCENE_HEIGHT") ? env_int(name, -1) < 0 : !getenv(name)) return nullptr;
@@ -111,7 +120,17 @@ MENU_MODULE(kirby_env_rows) {
               .value = &opts.kirby_keep_speed,
               .lo = 0, .hi = 1,
               .preset_exempt = true,
-              .locked = [] { return locked_by("HOS_KIRBY_KEEP_SPEED"); }}, menu::after("kirby_frame_rate_cap"));
+              .locked = [] { return locked_by("HOS_KIRBY_KEEP_SPEED"); }}, menu::after("kirby_frame_rate_cap"))
+        .row({.key = "kirby_full_detail_models",
+              .label = "Full detail models",
+              .help = "Off is the game's: far away, most models are drawn with a coarser copy of about half their "
+                      "triangles, so they change shape as you come near. On draws every model at full detail at any "
+                      "distance, at some cost to the graphics card. Applies at once.",
+              .kind = menu::Kind::Toggle,
+              .value = &opts.kirby_full_lod,
+              .lo = 0, .hi = 1,
+              .preset_exempt = true,
+              .locked = [] { return locked_by("HOS_KIRBY_LOD_MODEL"); }}, menu::after("kirby_keep_speed"));
     menu::tab("audio")
         .row({.key = "centre_to_front",
               .label = "Centre in front speakers",
