@@ -4,7 +4,8 @@ not make would leave the uninstaller deleting nothing, or a shortcut pointing no
 the version folder it copies it into. AppRun, the installer's shortcuts and its last page start inhale-builder on the
 profile RecompLauncher's manifest starts it on (packaging/recomplauncher.json, `start`), so the game built from any of
 them is the same one. Every scripts/*.py a packaging script or a workflow runs is in the
-tree: a sync can take one away (scripts/renhdrum.py, at upstream's 2500534d8 range).
+tree: a sync can take one away (scripts/renhdrum.py, at upstream's 2500534d8 range). release.sh compiles the tree's
+shaders before the game's Rust, whose build reads them.
 
     python -I -B tests/test_packaging_scripts.py
 """
@@ -89,6 +90,14 @@ def main():
         for script in sorted(set(re.findall(r"scripts/[\w./-]+\.py", named.read_text(encoding="utf-8")))):
             if not (ROOT / script).is_file():
                 failures.append("%s runs %s, which the tree does not have" % (named.relative_to(ROOT), script))
+    # (the game's Rust reads the compiled shaders, gen/shaders: a checkout that has none, as CI's, fails without them)
+    lines = [l for l in (ROOT / "packaging" / "release.sh").read_text(encoding="utf-8").splitlines()
+             if not l.lstrip().startswith("#")]
+    at = lambda text: next((i for i, l in enumerate(lines) if text in l), None)
+    gen, rust = at("packaging/gen_shaders.py"), at("inhale_builder.py game-rust")
+    if gen is None or rust is None or gen > rust:
+        failures.append("release.sh builds the game's Rust (line %s of its code) before it compiles the shaders (%s)"
+                        % (rust, gen))
     for f in failures:
         print("FAIL:", f)
     print("%d names staged, %d failures" % (len(staged), len(failures)))

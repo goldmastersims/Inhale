@@ -53,16 +53,19 @@ else
         --work "$B/rust-builder-windows" --out "$PROGRAM" --jobs "$JOBS"
 fi
 
+# ---- the tree's shaders ----
+# (the tree's own shaders, compiled in the checkout with the pinned glslang for this Linux: nothing compiled is checked
+# in, the pack carries them, and the game's Rust (game/crates/api's build script, for the system mods' effects) and the
+# compile below refuse a tree without them)
+"$PK" tools install "$B/glslang" --system linux-x64 --cache "$B/tools-cache" --only glslang
+"${PY[@]}" packaging/gen_shaders.py --cache "$RUST" --work "$B/rust-gen-shaders" \
+    --glslang "$B/glslang/toolchain/glslang/bin/glslang"
+
 # ---- the game's Rust, prebuilt: a player's build links it, with no Rust on their PC (build-compile's rust.rs) ----
 "${PY[@]}" scripts/inhale_builder.py game-rust --target "$SYSTEM" --cache "$RUST" --work "$B/rust-game-$SYSTEM" \
     --out "$W/rust" --jobs "$JOBS"
 
 # ---- the tools, and the third-party objects compiled with them in a tree of this commit's files ----
-# (the tree's own shaders, compiled in the checkout with the pinned glslang for this Linux: nothing compiled is checked
-# in, the pack carries them and the compile below refuses a tree without them)
-"$PK" tools install "$B/glslang" --system linux-x64 --cache "$B/tools-cache" --only glslang
-"${PY[@]}" packaging/gen_shaders.py --cache "$RUST" --work "$B/rust-gen-shaders" \
-    --glslang "$B/glslang/toolchain/glslang/bin/glslang"
 rm -rf "$W/tree"
 mkdir -p "$W/tree"
 git ls-files -z | tar --null -T - -cf - | tar -xf - -C "$W/tree"
