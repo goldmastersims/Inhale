@@ -84,6 +84,7 @@ static LsSettings now;
 /* (the settings' snapshot, game/settings_abi.h's own: asked counts the reads) */
 const LsSettings *game_settings(void) { asked++; now.kirby_frame_rate = row, now.kirby_keep_speed = row_speed; return &now; }
 long long hos_now_ns(void) { return 0; }
+void kirby_far_presented(void) {}   /* (host/kirby_far.c, the Distant animation row: tests/test_kirby_far_row.py) */
 
 /* SOURCE */
 

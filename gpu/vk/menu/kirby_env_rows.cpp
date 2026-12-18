@@ -9,9 +9,13 @@
 // 1 or 0) after it, the same way (HOS_OPT_KIRBY_KEEP_SPEED). Distant animation (HOS_KIRBY_FAR, 0 1 or 2) after that, the
 // same way (HOS_OPT_KIRBY_FAR, host/kirby_far.c). Draw distance (HOS_KIRBY_LOD, 0 to 3) after that: the host asks at each
 // stage file's open (HOS_OPT_KIRBY_LOD, host/kirby_lod.c), so it applies at the next area. Full detail models
+<<<<<<< HEAD
 // (HOS_KIRBY_LOD_MODEL, 1 or 0) after that, the same way (HOS_OPT_KIRBY_FULL_LOD, host/kirby_lod_model.c). And Expanded
 // pipeline guesser after that: Compile shaders All at the next start (gpu/vk/kirby_guess.h), locked while
 // RX_VK_COMPILE_SHADERS or the build's compile_shaders=1 decides.
+=======
+// (HOS_KIRBY_LOD_MODEL, 1 or 0) after that, the same way (HOS_OPT_KIRBY_FULL_LOD, host/kirby_lod_model.c).
+>>>>>>> 09f3a25 (feat: distant animation (#1))
 #include "menu_module.h"
 #include "../compat/inhale_env.h"   // (env_int)
 
@@ -70,12 +74,15 @@ const char* locked_by(const char* name) {
                    ? "Set by HOS_KIRBY_FAR (inhale_env.txt or the environment): remove that line to choose here."
                    : nullptr;
     }
+<<<<<<< HEAD
     if (!strcmp(name, "HOS_KIRBY_FAR")) {   // (a choice only at 0, 1 or 2, as host/kirby_far.c reads it)
         const int reach = env_int(name, -1);   // (not "far": a Windows header macro)
         return reach >= 0 && reach <= 2
                    ? "Set by HOS_KIRBY_FAR (inhale_env.txt or the environment): remove that line to choose here."
                    : nullptr;
     }
+=======
+>>>>>>> 09f3a25 (feat: distant animation (#1))
     if (!strcmp(name, "HOS_SCENE_HEIGHT") ? env_int(name, -1) < 0 : !getenv(name)) return nullptr;
     if (!strcmp(name, "HOS_SCENE_HEIGHT"))
         return "Set by HOS_SCENE_HEIGHT (inhale_env.txt or the environment): remove that line to choose here.";
@@ -154,7 +161,11 @@ MENU_MODULE(kirby_env_rows) {
               .value = &opts.kirby_keep_speed,
               .lo = 0, .hi = 1,
               .preset_exempt = true,
+<<<<<<< HEAD
               .locked = [] { return locked_by("HOS_KIRBY_KEEP_SPEED"); }}, menu::after("kirby_frame_rate_cap"))
+=======
+.locked = [] { return locked_by("HOS_KIRBY_KEEP_SPEED"); }}, menu::after("kirby_frame_rate_cap"))
+>>>>>>> 09f3a25 (feat: distant animation (#1))
         .row({.key = "kirby_distant_animation",
               .label = "Distant animation",
               .help = "How far away objects and enemies animate at the full frame rate. The game's: past a middle "
