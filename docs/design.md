@@ -4235,6 +4235,7 @@ ready, the worst frame after the first 600 108 ms (a level load's textures). `te
 
 **Still made in play.** One program variant no preparation makes (translated at its first draw, 21 ms), and what neither a
 note nor the driver's cache has.
+
 ### 2026-12-14: stereoscopic 3D
 
 **What.** `gpu/vk/kirby_stereo.cpp`, `kirby_stereo_leia.cpp` and the menu module `gpu/vk/menu/kirby_stereo.cpp`: two

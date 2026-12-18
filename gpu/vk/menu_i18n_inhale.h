@@ -54,7 +54,10 @@ inline constexpr Entry kpt_BR[] = {
     {"Lanczos, Sharpness 50%.", "Lanczos, Nitidez 50%."},
     {"Match frame rate cap", "Seguir o limite de taxa de quadros"},
     {"Middle distance", "Distância média"},
+<<<<<<< HEAD
     {"Middle distance", "Distância média"},
+=======
+>>>>>>> 35ebb01 (feat(vk): native output up to 8K, native HDR, render targets sized by RAM (#57))
     {"Not a size the game can draw: at least 640x360, within 7680x4320 or 5120x2880's pixels, from 5:4 to 48:9 in shape.", "O jogo não pode desenhar esse tamanho: no mínimo 640x360, no máximo 7680x4320 ou a quantidade de pixels de 5120x2880, com proporção de 5:4 a 48:9."},
     {"Off is the game's: far away, most models are drawn with a coarser copy of about half their triangles, so they change shape as you come near. On draws every model at full detail at any distance, at some cost to the graphics card. Applies at once.", "Desligado é o do jogo: de longe, a maioria dos modelos é desenhada com uma cópia mais simples de cerca de metade dos triângulos, então eles mudam de forma conforme você se aproxima. Ligado desenha todos os modelos com detalhe total a qualquer distância, com algum custo para a placa de vídeo. Aplica na hora."},
     {"Off is the game's: under 20 frames a second it goes into slow motion. On keeps the game's speed down to 10 frames a second, with larger steps than the game's makers allowed: turn it off if something passes through a wall or a floor. Applies at once.", "Desligado é o comportamento do jogo: abaixo de 20 quadros por segundo ele entra em câmera lenta. Ligado mantém a velocidade do jogo até 10 quadros por segundo, com passos maiores do que os criadores do jogo permitiram: desligue se algo atravessar uma parede ou o chão. Aplica na hora."},
@@ -126,7 +129,10 @@ inline constexpr Entry kes_419[] = {
     {"Lanczos, Sharpness 50%.", "Lanczos, Nitidez 50%."},
     {"Match frame rate cap", "Seguir el límite de tasa de cuadros"},
     {"Middle distance", "Distancia media"},
+<<<<<<< HEAD
     {"Middle distance", "Distancia media"},
+=======
+>>>>>>> 35ebb01 (feat(vk): native output up to 8K, native HDR, render targets sized by RAM (#57))
     {"Not a size the game can draw: at least 640x360, within 7680x4320 or 5120x2880's pixels, from 5:4 to 48:9 in shape.", "El juego no puede dibujar ese tamaño: al menos 640x360, como máximo 7680x4320 o los píxeles de 5120x2880 y una proporción de 5:4 a 48:9."},
     {"Off is the game's: far away, most models are drawn with a coarser copy of about half their triangles, so they change shape as you come near. On draws every model at full detail at any distance, at some cost to the graphics card. Applies at once.", "Desactivado es el del juego: de lejos, la mayoría de los modelos se dibujan con una copia más simple de cerca de la mitad de sus triángulos, así que cambian de forma al acercarte. Activado dibuja todos los modelos con detalle completo a cualquier distancia, con algo de costo para la tarjeta gráfica. Se aplica al instante."},
     {"Off is the game's: under 20 frames a second it goes into slow motion. On keeps the game's speed down to 10 frames a second, with larger steps than the game's makers allowed: turn it off if something passes through a wall or a floor. Applies at once.", "Desactivado es el comportamiento del juego: por debajo de 20 cuadros por segundo entra en cámara lenta. Activado mantiene la velocidad del juego hasta 10 cuadros por segundo, con pasos más grandes de los que permitieron los creadores del juego: desactívalo si algo atraviesa una pared o el suelo. Se aplica al instante."},
@@ -198,7 +204,10 @@ inline constexpr Entry kes[] = {
     {"Lanczos, Sharpness 50%.", "Lanczos, Nitidez 50%."},
     {"Match frame rate cap", "Seguir el límite de tasa de fotogramas"},
     {"Middle distance", "Distancia media"},
+<<<<<<< HEAD
     {"Middle distance", "Distancia media"},
+=======
+>>>>>>> 35ebb01 (feat(vk): native output up to 8K, native HDR, render targets sized by RAM (#57))
     {"Not a size the game can draw: at least 640x360, within 7680x4320 or 5120x2880's pixels, from 5:4 to 48:9 in shape.", "El juego no puede dibujar ese tamaño: al menos 640x360, como máximo 7680x4320 o los píxeles de 5120x2880 y una proporción de 5:4 a 48:9."},
     {"Off is the game's: far away, most models are drawn with a coarser copy of about half their triangles, so they change shape as you come near. On draws every model at full detail at any distance, at some cost to the graphics card. Applies at once.", "Desactivado es el del juego: de lejos, la mayoría de los modelos se dibujan con una copia más simple de cerca de la mitad de sus triángulos, así que cambian de forma al acercarte. Activado dibuja todos los modelos con detalle completo a cualquier distancia, con cierto coste para la tarjeta gráfica. Se aplica al momento."},
     {"Off is the game's: under 20 frames a second it goes into slow motion. On keeps the game's speed down to 10 frames a second, with larger steps than the game's makers allowed: turn it off if something passes through a wall or a floor. Applies at once.", "Desactivado es el comportamiento del juego: por debajo de 20 fotogramas por segundo entra en cámara lenta. Activado mantiene la velocidad del juego hasta 10 fotogramas por segundo, con pasos más grandes de los que permitieron los creadores del juego: desactívalo si algo atraviesa una pared o el suelo. Se aplica al instante."},
@@ -270,7 +279,10 @@ inline constexpr Entry kfr[] = {
     {"Lanczos, Sharpness 50%.", "Lanczos, Netteté 50%."},
     {"Match frame rate cap", "Suivre la limite de fréquence d'images"},
     {"Middle distance", "Distance moyenne"},
+<<<<<<< HEAD
     {"Middle distance", "Distance moyenne"},
+=======
+>>>>>>> 35ebb01 (feat(vk): native output up to 8K, native HDR, render targets sized by RAM (#57))
     {"Not a size the game can draw: at least 640x360, within 7680x4320 or 5120x2880's pixels, from 5:4 to 48:9 in shape.", "Le jeu ne peut pas afficher cette taille : au moins 640x360, au plus 7680x4320 ou le nombre de pixels de 5120x2880, avec un rapport de 5:4 à 48:9."},
     {"Off is the game's: far away, most models are drawn with a coarser copy of about half their triangles, so they change shape as you come near. On draws every model at full detail at any distance, at some cost to the graphics card. Applies at once.", "Désactivé, c'est le jeu : de loin, la plupart des modèles sont affichés avec une copie plus simple d'environ la moitié de leurs triangles, et changent donc de forme quand vous approchez. Activé affiche tous les modèles en détail complet à toute distance, pour un certain coût en carte graphique. S'applique immédiatement."},
     {"Off is the game's: under 20 frames a second it goes into slow motion. On keeps the game's speed down to 10 frames a second, with larger steps than the game's makers allowed: turn it off if something passes through a wall or a floor. Applies at once.", "Désactivé est le comportement du jeu : sous 20 images par seconde, il passe au ralenti. Activé garde la vitesse du jeu jusqu'à 10 images par seconde, avec des pas plus grands que ceux permis par les créateurs du jeu : désactivez-le si quelque chose traverse un mur ou le sol. S'applique immédiatement."},
@@ -342,7 +354,10 @@ inline constexpr Entry kde[] = {
     {"Lanczos, Sharpness 50%.", "Lanczos, Schärfe 50%."},
     {"Match frame rate cap", "Bildraten-Limit folgen"},
     {"Middle distance", "Mittlere Entfernung"},
+<<<<<<< HEAD
     {"Middle distance", "Mittlere Entfernung"},
+=======
+>>>>>>> 35ebb01 (feat(vk): native output up to 8K, native HDR, render targets sized by RAM (#57))
     {"Not a size the game can draw: at least 640x360, within 7680x4320 or 5120x2880's pixels, from 5:4 to 48:9 in shape.", "Diese Größe kann das Spiel nicht zeichnen: mindestens 640x360, höchstens 7680x4320 oder die Pixelzahl von 5120x2880, mit einem Seitenverhältnis von 5:4 bis 48:9."},
     {"Off is the game's: far away, most models are drawn with a coarser copy of about half their triangles, so they change shape as you come near. On draws every model at full detail at any distance, at some cost to the graphics card. Applies at once.", "Aus ist das Spiel: In der Ferne werden die meisten Modelle mit einer gröberen Kopie mit etwa der Hälfte ihrer Dreiecke gezeichnet, sodass sie beim Näherkommen ihre Form ändern. An zeichnet jedes Modell in jeder Entfernung in voller Detailstufe, auf Kosten der Grafikkarte. Gilt sofort."},
     {"Off is the game's: under 20 frames a second it goes into slow motion. On keeps the game's speed down to 10 frames a second, with larger steps than the game's makers allowed: turn it off if something passes through a wall or a floor. Applies at once.", "Aus ist das Verhalten des Spiels: unter 20 Bildern pro Sekunde läuft es in Zeitlupe. Ein hält die Spielgeschwindigkeit bis hinunter zu 10 Bildern pro Sekunde, mit größeren Schritten, als die Entwickler des Spiels erlaubt haben: ausschalten, wenn etwas durch eine Wand oder den Boden geht. Wirkt sofort."},
@@ -414,7 +429,10 @@ inline constexpr Entry kit[] = {
     {"Lanczos, Sharpness 50%.", "Lanczos, Nitidezza 50%."},
     {"Match frame rate cap", "Segui il limite frequenza dei fotogrammi"},
     {"Middle distance", "Distanza media"},
+<<<<<<< HEAD
     {"Middle distance", "Distanza media"},
+=======
+>>>>>>> 35ebb01 (feat(vk): native output up to 8K, native HDR, render targets sized by RAM (#57))
     {"Not a size the game can draw: at least 640x360, within 7680x4320 or 5120x2880's pixels, from 5:4 to 48:9 in shape.", "Il gioco non può disegnare queste dimensioni: almeno 640x360, al massimo 7680x4320 o i pixel di 5120x2880, con proporzioni da 5:4 a 48:9."},
     {"Off is the game's: far away, most models are drawn with a coarser copy of about half their triangles, so they change shape as you come near. On draws every model at full detail at any distance, at some cost to the graphics card. Applies at once.", "Disattivato è il gioco: da lontano, la maggior parte dei modelli viene disegnata con una copia più semplice di circa metà dei triangoli, che quindi cambiano forma avvicinandosi. Attivato disegna ogni modello a dettaglio pieno a qualsiasi distanza, con un certo costo per la scheda video. Si applica subito."},
     {"Off is the game's: under 20 frames a second it goes into slow motion. On keeps the game's speed down to 10 frames a second, with larger steps than the game's makers allowed: turn it off if something passes through a wall or a floor. Applies at once.", "Disattivo è il comportamento del gioco: sotto i 20 fotogrammi al secondo va al rallentatore. Attivo mantiene la velocità di gioco fino a 10 fotogrammi al secondo, con passi più grandi di quelli permessi dagli autori del gioco: disattivalo se qualcosa attraversa un muro o il pavimento. Si applica subito."},
@@ -486,7 +504,10 @@ inline constexpr Entry knl[] = {
     {"Lanczos, Sharpness 50%.", "Lanczos, Scherpte 50%."},
     {"Match frame rate cap", "Limiet framesnelheid volgen"},
     {"Middle distance", "Middelgrote afstand"},
+<<<<<<< HEAD
     {"Middle distance", "Middelgrote afstand"},
+=======
+>>>>>>> 35ebb01 (feat(vk): native output up to 8K, native HDR, render targets sized by RAM (#57))
     {"Not a size the game can draw: at least 640x360, within 7680x4320 or 5120x2880's pixels, from 5:4 to 48:9 in shape.", "Het spel kan dit formaat niet tekenen: minstens 640x360, hoogstens 7680x4320 of het aantal pixels van 5120x2880, met een verhouding van 5:4 tot 48:9."},
     {"Off is the game's: far away, most models are drawn with a coarser copy of about half their triangles, so they change shape as you come near. On draws every model at full detail at any distance, at some cost to the graphics card. Applies at once.", "Uit is het spel: van ver worden de meeste modellen getekend met een grovere kopie met ongeveer de helft van hun driehoeken, zodat ze van vorm veranderen als je dichterbij komt. Aan tekent elk model op elke afstand met volledig detail, ten koste van wat grafische kracht. Geldt meteen."},
     {"Off is the game's: under 20 frames a second it goes into slow motion. On keeps the game's speed down to 10 frames a second, with larger steps than the game's makers allowed: turn it off if something passes through a wall or a floor. Applies at once.", "Uit is het gedrag van het spel: onder 20 frames per seconde gaat het in slow motion. Aan houdt de spelsnelheid vast tot 10 frames per seconde, met grotere stappen dan de makers van het spel toelieten: zet het uit als iets door een muur of de vloer gaat. Werkt meteen."},
@@ -558,7 +579,10 @@ inline constexpr Entry kpl[] = {
     {"Lanczos, Sharpness 50%.", "Lanczos, Ostrość 50%."},
     {"Match frame rate cap", "Według limitu liczby klatek"},
     {"Middle distance", "Średnia odległość"},
+<<<<<<< HEAD
     {"Middle distance", "Średnia odległość"},
+=======
+>>>>>>> 35ebb01 (feat(vk): native output up to 8K, native HDR, render targets sized by RAM (#57))
     {"Not a size the game can draw: at least 640x360, within 7680x4320 or 5120x2880's pixels, from 5:4 to 48:9 in shape.", "Gra nie może narysować tego rozmiaru: co najmniej 640x360, najwyżej 7680x4320 lub tyle pikseli co 5120x2880, o proporcjach od 5:4 do 48:9."},
     {"Off is the game's: far away, most models are drawn with a coarser copy of about half their triangles, so they change shape as you come near. On draws every model at full detail at any distance, at some cost to the graphics card. Applies at once.", "Wyłączone to ustawienie gry: z daleka większość modeli jest rysowana uproszczoną kopią z około połową trójkątów, więc zmieniają kształt, gdy się zbliżasz. Włączone rysuje każdy model w pełnych szczegółach z każdej odległości, kosztem nieco mocy karty graficznej. Działa od razu."},
     {"Off is the game's: under 20 frames a second it goes into slow motion. On keeps the game's speed down to 10 frames a second, with larger steps than the game's makers allowed: turn it off if something passes through a wall or a floor. Applies at once.", "Wył. to zachowanie gry: poniżej 20 klatek na sekundę gra działa w zwolnionym tempie. Wł. utrzymuje szybkość gry aż do 10 klatek na sekundę, większymi krokami, niż pozwolili twórcy gry: wyłącz, jeśli coś przenika przez ścianę lub podłogę. Działa od razu."},
@@ -630,7 +654,10 @@ inline constexpr Entry kru[] = {
     {"Lanczos, Sharpness 50%.", "Lanczos, резкость 50%."},
     {"Match frame rate cap", "По лимиту частоты кадров"},
     {"Middle distance", "Среднее расстояние"},
+<<<<<<< HEAD
     {"Middle distance", "Среднее расстояние"},
+=======
+>>>>>>> 35ebb01 (feat(vk): native output up to 8K, native HDR, render targets sized by RAM (#57))
     {"Not a size the game can draw: at least 640x360, within 7680x4320 or 5120x2880's pixels, from 5:4 to 48:9 in shape.", "Игра не может отрисовать такой размер: не менее 640x360, не больше 7680x4320 или числа пикселей в 5120x2880, с пропорциями от 5:4 до 48:9."},
     {"Off is the game's: far away, most models are drawn with a coarser copy of about half their triangles, so they change shape as you come near. On draws every model at full detail at any distance, at some cost to the graphics card. Applies at once.", "Выкл. — как в игре: издалека большинство моделей рисуется упрощённой копией примерно с половиной треугольников, поэтому при приближении они меняют форму. Вкл. рисует все модели с полной детализацией на любом расстоянии, ценой некоторой нагрузки на видеокарту. Применяется сразу."},
     {"Off is the game's: under 20 frames a second it goes into slow motion. On keeps the game's speed down to 10 frames a second, with larger steps than the game's makers allowed: turn it off if something passes through a wall or a floor. Applies at once.", "Выкл. — поведение самой игры: ниже 20 кадров в секунду она замедляется. Вкл. сохраняет скорость игры вплоть до 10 кадров в секунду, с шагами больше, чем допускали создатели игры: выключите, если что-то проходит сквозь стену или пол. Применяется сразу."},
@@ -702,7 +729,10 @@ inline constexpr Entry kja[] = {
     {"Lanczos, Sharpness 50%.", "Lanczos、シャープネス50%。"},
     {"Match frame rate cap", "フレームレート上限に合わせる"},
     {"Middle distance", "中くらいの距離"},
+<<<<<<< HEAD
     {"Middle distance", "中くらいの距離"},
+=======
+>>>>>>> 35ebb01 (feat(vk): native output up to 8K, native HDR, render targets sized by RAM (#57))
     {"Not a size the game can draw: at least 640x360, within 7680x4320 or 5120x2880's pixels, from 5:4 to 48:9 in shape.", "ゲームで描画できないサイズです。最小640x360、最大7680x4320または5120x2880相当の画素数、縦横比5:4から48:9の範囲で指定してください。"},
     {"Off is the game's: far away, most models are drawn with a coarser copy of about half their triangles, so they change shape as you come near. On draws every model at full detail at any distance, at some cost to the graphics card. Applies at once.", "オフはゲームの設定です。遠くのほとんどのモデルは三角形が約半分の簡略版で描画されるため、近づくと形が変わります。オンにすると、すべてのモデルをどの距離でもフルディテールで描画し、グラフィックカードに多少の負荷がかかります。すぐに適用されます。"},
     {"Off is the game's: under 20 frames a second it goes into slow motion. On keeps the game's speed down to 10 frames a second, with larger steps than the game's makers allowed: turn it off if something passes through a wall or a floor. Applies at once.", "オフはゲーム本来の動作で、毎秒20フレーム未満ではスローモーションになります。オンでは毎秒10フレームまでゲームの速度を保ちますが、ゲームの製作者が想定したより大きなステップで進みます。何かが壁や床をすり抜ける場合はオフにしてください。すぐに反映されます。"},
@@ -774,7 +804,10 @@ inline constexpr Entry kko[] = {
     {"Lanczos, Sharpness 50%.", "Lanczos, 선명도 50%."},
     {"Match frame rate cap", "프레임 속도 제한에 맞춤"},
     {"Middle distance", "중간 거리"},
+<<<<<<< HEAD
     {"Middle distance", "중간 거리"},
+=======
+>>>>>>> 35ebb01 (feat(vk): native output up to 8K, native HDR, render targets sized by RAM (#57))
     {"Not a size the game can draw: at least 640x360, within 7680x4320 or 5120x2880's pixels, from 5:4 to 48:9 in shape.", "게임에서 그릴 수 없는 크기입니다. 최소 640x360, 최대 7680x4320 또는 5120x2880에 해당하는 픽셀 수, 화면 비율 5:4~48:9 범위여야 합니다."},
     {"Off is the game's: far away, most models are drawn with a coarser copy of about half their triangles, so they change shape as you come near. On draws every model at full detail at any distance, at some cost to the graphics card. Applies at once.", "끄기는 게임 기본값입니다. 멀리 있는 대부분의 모델은 삼각형이 약 절반인 단순한 사본으로 그려져서 가까이 가면 모양이 바뀝니다. 켜기는 모든 모델을 어느 거리에서나 전체 디테일로 그리며 그래픽 카드에 약간의 부담이 갑니다. 즉시 적용됩니다."},
     {"Off is the game's: under 20 frames a second it goes into slow motion. On keeps the game's speed down to 10 frames a second, with larger steps than the game's makers allowed: turn it off if something passes through a wall or a floor. Applies at once.", "끄기는 게임의 기본 동작입니다. 초당 20프레임 아래에서는 슬로 모션이 됩니다. 켜기는 초당 10프레임까지 게임 속도를 유지하지만, 게임 제작자가 허용한 것보다 큰 스텝으로 진행합니다. 무언가가 벽이나 바닥을 통과하면 끄세요. 즉시 적용됩니다."},
@@ -846,7 +879,10 @@ inline constexpr Entry kzh_Hans[] = {
     {"Lanczos, Sharpness 50%.", "Lanczos、锐度50%。"},
     {"Match frame rate cap", "跟随帧率上限"},
     {"Middle distance", "中等距离"},
+<<<<<<< HEAD
     {"Middle distance", "中等距离"},
+=======
+>>>>>>> 35ebb01 (feat(vk): native output up to 8K, native HDR, render targets sized by RAM (#57))
     {"Not a size the game can draw: at least 640x360, within 7680x4320 or 5120x2880's pixels, from 5:4 to 48:9 in shape.", "游戏无法绘制此尺寸：最小640x360，最大7680x4320或总像素数不超过5120x2880，宽高比为5:4至48:9。"},
     {"Off is the game's: far away, most models are drawn with a coarser copy of about half their triangles, so they change shape as you come near. On draws every model at full detail at any distance, at some cost to the graphics card. Applies at once.", "关闭为游戏默认：远处的大多数模型使用三角形约为一半的简化副本绘制，因此靠近时会改变形状。开启后，所有模型在任何距离都以完整细节绘制，会给显卡带来一些负担。立即生效。"},
     {"Off is the game's: under 20 frames a second it goes into slow motion. On keeps the game's speed down to 10 frames a second, with larger steps than the game's makers allowed: turn it off if something passes through a wall or a floor. Applies at once.", "关：游戏本身的行为，低于每秒20帧时进入慢动作。开：游戏速度可保持到每秒10帧，但步长比游戏制作者允许的更大：如果有东西穿过墙壁或地面，请关闭。立即生效。"},
@@ -918,7 +954,10 @@ inline constexpr Entry kzh_Hant[] = {
     {"Lanczos, Sharpness 50%.", "Lanczos、銳利度50%。"},
     {"Match frame rate cap", "跟隨畫格率上限"},
     {"Middle distance", "中等距離"},
+<<<<<<< HEAD
     {"Middle distance", "中等距離"},
+=======
+>>>>>>> 35ebb01 (feat(vk): native output up to 8K, native HDR, render targets sized by RAM (#57))
     {"Not a size the game can draw: at least 640x360, within 7680x4320 or 5120x2880's pixels, from 5:4 to 48:9 in shape.", "遊戲無法繪製此尺寸：最小640x360，最大7680x4320或總像素數不超過5120x2880，寬高比為5:4至48:9。"},
     {"Off is the game's: far away, most models are drawn with a coarser copy of about half their triangles, so they change shape as you come near. On draws every model at full detail at any distance, at some cost to the graphics card. Applies at once.", "關閉為遊戲預設：遠處的大多數模型使用三角形約為一半的簡化副本繪製，因此靠近時會改變形狀。開啟後，所有模型在任何距離都以完整細節繪製，會對顯示卡造成一些負擔。立即生效。"},
     {"Off is the game's: under 20 frames a second it goes into slow motion. On keeps the game's speed down to 10 frames a second, with larger steps than the game's makers allowed: turn it off if something passes through a wall or a floor. Applies at once.", "關：遊戲本身的行為，低於每秒20畫格時進入慢動作。開：遊戲速度可維持到每秒10畫格，但步長比遊戲製作者允許的更大：如果有東西穿過牆壁或地面，請關閉。立即生效。"},
