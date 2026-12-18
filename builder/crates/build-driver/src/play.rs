@@ -633,6 +633,8 @@ pub fn earlier_saves(version: &Path, get: impl Fn(&str) -> Option<String>) -> Ve
         ["Inhale", "game", "builds/default"].iter().map(|f| version.join(f).join("user")).collect();
     if cfg!(windows) {
         v.extend(get("APPDATA").map(|a| Path::new(&a).join("Inhale")));
+        // (inhale) and the user folder of v0.8's builder window's game folder, as it chose it by default
+        v.extend(get("USERPROFILE").map(|u| Path::new(&u).join("Games").join("Inhale").join("user")));
     } else {
         let data = get("XDG_DATA_HOME").filter(|x| x.starts_with('/')).map(PathBuf::from);
         let home = || get("HOME").filter(|h| h.starts_with('/')).map(|h| Path::new(&h).join(".local/share"));
@@ -1904,6 +1906,7 @@ mod tests {
         let env = |k: &str| match k {
             "HOME" => Some("/home/p".to_string()),
             "APPDATA" => Some("C:\\A".to_string()),
+            "USERPROFILE" => Some("C:\\U".to_string()),
             _ => None,
         };
         let places = earlier_saves(Path::new("/v"), env);
@@ -1913,6 +1916,9 @@ mod tests {
         );
         let last = if cfg!(windows) { Path::new("C:\\A").join("Inhale") } else { "/home/p/.local/share/inhale".into() };
         assert_eq!(places[3], last);
+        // (inhale) v0.8's builder window's game folder, on Windows only (on Linux those saves were moved to the 4th)
+        let window = Path::new("C:\\U").join("Games").join("Inhale").join("user");
+        assert_eq!(places.get(4), cfg!(windows).then_some(&window));
         std::fs::remove_dir_all(&d).unwrap();
     }
 

@@ -1,19 +1,18 @@
 #!/bin/sh
-# The Inhale AppImage: the builder's window and its Python, and the release's inhale-builder (packaging/release.sh), which
-# carries the sources and every build tool. inhale-builder keeps the game it builds (builds/default) beside itself, in a
-# version folder (build_driver::play), and the AppImage is read-only: so it is copied out first, once per version, into
-# $XDG_DATA_HOME/inhale/Inhale (~/.local/share/inhale/Inhale), and run from there.
-#   Inhale-x86_64.AppImage                  the window (packaging/gui/inhale_builder.py)
-#   Inhale-x86_64.AppImage --play           the game: inhale-builder plays RecompLauncher's profile, ~/.config/Inhale
+# The Inhale AppImage: the release's inhale-builder (packaging/release.sh), which carries the sources and every build
+# tool, and its own windows (the setup, the progress, errors). inhale-builder keeps the game it builds (builds/default)
+# beside itself, in a version folder (build_driver::play), and the AppImage is read-only: so it is copied out first,
+# once per version, into $XDG_DATA_HOME/inhale/Inhale (~/.local/share/inhale/Inhale), and run from there.
+#   Inhale-x86_64.AppImage                  the game: inhale-builder plays RecompLauncher's profile, ~/.config/Inhale
+#                                           (the first time, its setup window asks for the game; --play says the same)
 #   Inhale-x86_64.AppImage --cli <args>     inhale-builder itself, e.g. --cli check --game game.nup
-HERE="$(dirname "$(readlink -f "$0")")"
-PY="$HERE/usr/python/bin/python3"
 DATA=${XDG_DATA_HOME:-$HOME/.local/share}
 case "$DATA" in /*) ;; *) DATA=$HOME/.local/share ;; esac
 CONFIG=${XDG_CONFIG_HOME:-$HOME/.config}
 case "$CONFIG" in /*) ;; *) CONFIG=$HOME/.config ;; esac
 VERSION_DIR="$DATA/inhale/Inhale"
 PROGRAM="$VERSION_DIR/Inhale"
+HERE="$(dirname "$(readlink -f "$0")")"
 # (the copy is this AppImage's when its VERSION is: a new AppImage writes a new copy beside the old, then renames it in,
 # so a game or a build still running from the old one keeps its file)
 if [ "$(cat "$VERSION_DIR/.appimage-version" 2>/dev/null)" != "$(cat "$HERE/usr/lib/inhale/VERSION")" ] || [ ! -x "$PROGRAM" ]; then
@@ -22,23 +21,17 @@ if [ "$(cat "$VERSION_DIR/.appimage-version" 2>/dev/null)" != "$(cat "$HERE/usr/
         cp "$HERE/usr/lib/inhale/VERSION" "$VERSION_DIR/.appimage-version" ||
         { echo "Inhale: inhale-builder could not be copied into $VERSION_DIR" >&2; exit 1; }
 fi
-# (what the AppImage's runtime sets, which neither inhale-builder nor the game should take: packaging/gui/places.py env)
-clean() {
-    for name in $(env | awk -F= '$1 ~ /^(PYTHON|APPDIR|APPIMAGE|ARGV0|OWD|TCL_LIBRARY|TK_LIBRARY|INHALE_BUILDER_PROGRAM)/ || $1 == "LD_LIBRARY_PATH" { print $1 }'); do
-        unset "$name"
-    done
-}
+# (what the AppImage's runtime sets, which neither inhale-builder nor the game should take)
+for name in $(env | awk -F= '$1 ~ /^(APPDIR|APPIMAGE|ARGV0|OWD)/ || $1 == "LD_LIBRARY_PATH" { print $1 }'); do
+    unset "$name"
+done
 case "${1:-}" in
     --cli)
         shift
-        clean
         exec "$PROGRAM" "$@"
         ;;
     --play)
         shift
-        clean
-        exec "$PROGRAM" --profile "$CONFIG/Inhale" --output user "$@"
         ;;
 esac
-export INHALE_BUILDER_PROGRAM="$PROGRAM"
-exec "$PY" -I "$HERE/usr/share/inhale/packaging/gui/inhale_builder.py" "$@"
+exec "$PROGRAM" --profile "$CONFIG/Inhale" "$@"

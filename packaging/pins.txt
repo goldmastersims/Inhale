@@ -4,11 +4,8 @@
 #
 # os: linux (the AppImage), windows (the installer) or any (both). A download whose SHA-256 differs stops the build. The
 # build tools are not here: inhale-builder carries tools.lock's (packaging/release.sh), as upstream's does. What is here
-# is the builder's window's Python and the AppImage's packer. To bump one: CONTRIBUTING.md, "Bump a pin".
+# is the AppImage's packer. To bump one: CONTRIBUTING.md, "Bump a pin".
 #
-# Linux: Python with tkinter, the AppImage packer and its runtime
-python          3.12.16       linux   https://github.com/astral-sh/python-build-standalone/releases/download/20261026/cpython-3.12.16%2B20261026-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz ce4f6d0a6cfdb3bed6e44c2f9affd85943c76a42e25ad3a259002f31d6fb8a20
+# Linux: the AppImage packer and its runtime
 appimagetool    1.9.1         linux   https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0
 appimage-runtime 20251108     linux   https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64 2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d
-# Windows: Python with tkinter
-python          3.12.16       windows https://github.com/astral-sh/python-build-standalone/releases/download/20261026/cpython-3.12.16%2B20261026-x86_64-pc-windows-msvc-install_only_stripped.tar.gz 1f2ab53880fc67ea323398c6388e05af28addc99a8e389209f08a51fdff4b149

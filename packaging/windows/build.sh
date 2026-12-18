@@ -1,32 +1,28 @@
 #!/bin/bash
-# The Windows installer, made on Linux: packaging/windows/deps.sh, then the install folder staged in work/pkg/win-stage,
-# then NSIS (makensis) packs it into work/pkg/dist/Inhale-Setup-x64.exe, and the same folder is zipped into
-# work/pkg/dist/Inhale-Windows-x64.zip (RecompLauncher's as well: Inhale.exe and recomplauncher.json at its top). Runs
-# in the build image after packaging/release.sh windows: packaging/linux/docker.sh windows runs both.
+# The Windows installer, made on Linux: the install folder staged in work/pkg/win-stage, then NSIS (makensis) packs it
+# into work/pkg/dist/Inhale-Setup-x64.exe, and the same folder is zipped into work/pkg/dist/Inhale-Windows-x64.zip
+# (RecompLauncher's as well: Inhale.exe and recomplauncher.json at its top). Runs in the build image after
+# packaging/release.sh windows: packaging/linux/docker.sh windows runs both.
 #
 # The install folder (packaging/windows/inhale.nsi copies it whole to %LOCALAPPDATA%\Programs\Inhale), a version folder
 # of inhale-builder's (build_driver::play: it builds the game into builds\default beside itself):
 #   Inhale.exe  recomplauncher.json   the release's inhale-builder, a windowed program (from RecompLauncher's zip), and
 #                                     the launcher's manifest
-#   gui\  python\                     Inhale Builder's window (packaging/gui) and its Python, its icon
+#   inhale.ico                        the shortcuts' and the uninstaller's icon
 #   licenses\ LICENSE ...
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 ROOT=$PWD
 B=$ROOT/work/pkg
-DEPS=${DEPS:-$B/windows-deps}
 VERSION=${INHALE_VERSION:-$(git describe --tags --long --always --match "v[0-9]*" 2>/dev/null || echo dev)}
 ZIP=$B/dist/inhale-builder-$VERSION-windows-x64-recomplauncher.zip
 [ -f "$ZIP" ] || { echo "build.sh: no $ZIP (packaging/release.sh windows makes it)" >&2; exit 1; }
-packaging/windows/deps.sh
 S=$B/win-stage
 rm -rf "$S"
-mkdir -p "$S/gui"
+mkdir -p "$S"
 git ls-files -z -- LICENSE CREDITS.md README.md PROVENANCE.md | tar --null -T - -cf - | tar -xf - -C "$S"
 printf '%s\n' "$VERSION" > "$S/VERSION"
-cp -a "$DEPS/python" "$S/"
-cp packaging/gui/*.py "$S/gui/"
-cp assets/inhale.png assets/inhale.ico "$S/gui/"
+cp assets/inhale.ico "$S/inhale.ico"
 cp -a packaging/licenses "$S/licenses"
 python3 -I -c "import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2], ['Inhale.exe', 'recomplauncher.json'])" \
     "$ZIP" "$S"

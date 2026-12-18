@@ -35,8 +35,8 @@ A screenshot of the running game in a report is fine when it shows the problem.
 
 The build tools a player's build uses are upstream's `tools.lock`, which the release's `inhale-builder` carries
 (`packaging/release.sh`): they follow upstream at each sync. Besides them the release packages (`packaging/`, built by
-`.github/workflows/release.yml`) download only what `packaging/pins.txt` names, the window's Python and the AppImage's
-packer, each checked by its SHA-256. To change one:
+`.github/workflows/release.yml`) download only what `packaging/pins.txt` names, the AppImage's packer and its runtime,
+each checked by its SHA-256. To change one:
 
 1. Edit its line: the version, the URL and the new file's SHA-256 (`sha256sum` of the download, or the `digest` of a
    GitHub release asset: `gh api repos/<owner>/<repo>/releases/tags/<tag> --jq '.assets[] | [.name, .digest]'`).

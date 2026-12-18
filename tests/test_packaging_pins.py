@@ -12,8 +12,7 @@ sys.path.insert(0, str(ROOT / "packaging"))
 import fetch  # noqa: E402
 
 # (each script's helpers: F <verb> <name> <os>, and ver <name> with the script's own system)
-SCRIPTS = {"packaging/linux/deps.sh": "linux", "packaging/windows/deps.sh": "windows", "packaging/windows/build.sh": None,
-           "packaging/linux/appimage.sh": "linux"}
+SCRIPTS = {"packaging/linux/deps.sh": "linux", "packaging/windows/build.sh": None, "packaging/linux/appimage.sh": "linux"}
 
 
 def wanted():

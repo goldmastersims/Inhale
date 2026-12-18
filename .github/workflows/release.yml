@@ -120,16 +120,11 @@ jobs:
         env:
           INHALE_VERSION: ${{ needs.version.outputs.name }}
         run: packaging/linux/docker.sh windows
-      # (the staged Python starts under Wine and finds the window's inhale-builder; the zips hold what the launcher runs)
+      # (the zips hold what the launcher and the shortcuts run)
       - name: Smoke test
         run: |
-          sudo apt-get update && sudo apt-get install -y --no-install-recommends wine64
-          export WINEPREFIX="$RUNNER_TEMP/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree=;mshtml="
           cd work/pkg/win-stage
-          WINE=$(command -v wine || command -v wine64 || echo /usr/lib/wine/wine64)
-          "$WINE" python/python.exe -I -c "import sys; sys.path.insert(0, 'gui'); import places, tkinter; print(places.program())" | tee "$RUNNER_TEMP/p"
-          grep -q 'Inhale.exe' "$RUNNER_TEMP/p"
-          unzip -l ../dist/Inhale-Windows-x64.zip Inhale.exe recomplauncher.json
+          unzip -l ../dist/Inhale-Windows-x64.zip Inhale.exe recomplauncher.json inhale.ico
           unzip -l ../dist/inhale-builder-*-windows-x64-recomplauncher.zip Inhale.exe recomplauncher.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

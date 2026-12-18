@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=Inhale Builder
-Comment=Build the PC version of the game from your own copy
+Name=Inhale
+Comment=Build the PC version of the game from your own copy, and play it
 Exec=AppRun
 Icon=inhale-builder
 Terminal=false

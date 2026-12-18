@@ -48,9 +48,9 @@ mods' manifests and the system mods name them, and their examples are checked.
 never touches them. Some of their scripts start from Longshot's, at `9af4808f`, and name that file in their head:
 `packaging/linux/Dockerfile` (from `scripts/linux/Dockerfile`), `packaging/linux/docker.sh` (`scripts/linux/docker.sh`),
 `packaging/linux/deps.sh` (`scripts/linux/deps.sh`, with its `tools` mode), `packaging/linux/appimage.sh`
-(`scripts/linux/appimage.sh`), `packaging/linux/AppRun` (`builder/linux/AppRun`) and `packaging/windows/deps.sh`
-(its dav1d build from `scripts/windows/dav1d.sh`). The versions in `packaging/pins.txt` are the ones Longshot's
-`scripts/linux/deps.sh`, `tools.lock` and `third_party/sdl2/` name at that commit. Longshot's launcher,
+(`scripts/linux/appimage.sh`) and `packaging/linux/AppRun` (`builder/linux/AppRun`). The versions in
+`packaging/pins.txt` are the ones Longshot's `scripts/linux/deps.sh`, `tools.lock` and `third_party/sdl2/` name at
+that commit. Longshot's launcher,
 `scripts/tools.py` and its release workflows are not carried: the packages here bring their tools inside instead of
 downloading them.
 

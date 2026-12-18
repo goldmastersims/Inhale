@@ -8,7 +8,7 @@ use, and unpacked where a script asks.
                                                                 folders of each path dropped
 
 os: linux or windows; a line for "any" serves both. The cache is $INHALE_PKG_DL, else work/pkg/dl. Runs on the build
-image's Python (3.10) as well as on the bundled one: the standard library only.
+image's Python (3.10): the standard library only.
 """
 import hashlib
 import os

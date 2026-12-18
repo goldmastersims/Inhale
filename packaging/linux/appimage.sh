@@ -1,9 +1,9 @@
 #!/bin/bash
-# The Linux AppImage: Inhale Builder's window, its Python, and the release's inhale-builder (packaging/release.sh linux),
-# which carries the sources and every build tool, so a player needs no compiler and nothing is downloaded. No game data
-# and nothing made from it is in it. AppRun copies inhale-builder out into a version folder before it runs it.
+# The Linux AppImage: the release's inhale-builder (packaging/release.sh linux), with its own windows, which carries the
+# sources and every build tool, so a player needs no compiler and nothing is downloaded. No game data and nothing made
+# from it is in it. AppRun copies inhale-builder out into a version folder before it runs it.
 #
-#   packaging/linux/deps.sh            (the window's Python, the packer: packaging/linux/docker.sh runs all three)
+#   packaging/linux/deps.sh            (the packer: packaging/linux/docker.sh runs all three)
 #   packaging/release.sh linux         -> work/pkg/dist/inhale-builder-<version>-linux-x64
 #   packaging/linux/appimage.sh        -> work/pkg/dist/Inhale-x86_64.AppImage
 set -euo pipefail
@@ -19,18 +19,15 @@ FULL=$B/dist/inhale-builder-$VERSION-linux-x64
 rm -rf "$APPDIR"
 L=$APPDIR/usr/lib/inhale
 T=$APPDIR/usr/share/inhale
-mkdir -p "$L" "$T/packaging"
+mkdir -p "$L" "$T"
 cp "$FULL" "$L/Inhale"
 chmod 755 "$L/Inhale"
 printf '%s\n' "$VERSION" > "$L/VERSION"   # (AppRun copies the program again when this changes)
-cp -a packaging/gui "$T/packaging/"
-cp assets/inhale.png "$T/packaging/gui/inhale.png"
 cp -a packaging/licenses "$T/licenses"
 cp LICENSE CREDITS.md README.md PROVENANCE.md "$T/"
 find "$T" -name __pycache__ -prune -exec rm -rf {} +
 
-# ---- Python, and the AppDir's own files ----
-cp -a "$DEPS/python" "$APPDIR/usr/python"
+# ---- the AppDir's own files ----
 cp packaging/linux/AppRun "$APPDIR/AppRun"
 cp packaging/linux/inhale-builder.desktop "$APPDIR/"
 cp assets/inhale.png "$APPDIR/inhale-builder.png"

@@ -813,7 +813,9 @@ fn choose(p: &SetupWindow, path: PathBuf) {
         );
         return;
     }
-    if path.is_dir() && !(path.join("romfs").is_dir() && path.join("exefs").is_dir()) {
+    // (inhale) or an exefs and this game's aoc/: its romfs is empty, and a dump of it may have none (build-driver's
+    // options.rs takes such a folder)
+    if path.is_dir() && !(path.join("exefs").is_dir() && (path.join("romfs").is_dir() || path.join("aoc").is_dir())) {
         p.set_note(
             "That folder has no romfs and exefs folders in it. Choose the folder of your copy, or its .nup file."
                 .into(),

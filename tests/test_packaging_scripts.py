@@ -1,13 +1,15 @@
 """The release packages' scripts: each shell script parses (bash -n; AppRun with sh -n), and what the installer
 (packaging/windows/inhale.nsi) removes or points at is something packaging/windows/build.sh stages: a name build.sh does
 not make would leave the uninstaller deleting nothing, or a shortcut pointing nowhere. AppRun runs inhale-builder from
-the version folder it copies it into and names it to the window as packaging/gui/places.py reads it, and it drops what
-the window drops from the environments it starts. Every scripts/*.py a packaging script or a workflow runs is in the
+the version folder it copies it into. AppRun, the installer's shortcuts and its last page start inhale-builder on the
+profile RecompLauncher's manifest starts it on (packaging/recomplauncher.json, `start`), so the game built from any of
+them is the same one. Every scripts/*.py a packaging script or a workflow runs is in the
 tree: a sync can take one away (scripts/renhdrum.py, at upstream's 2500534d8 range).
 
     python -I -B tests/test_packaging_scripts.py
 """
 from pathlib import Path
+import json
 import re
 import shutil
 import subprocess
@@ -48,36 +50,37 @@ def main():
     build_sh = (ROOT / "packaging" / "windows" / "build.sh").read_text(encoding="utf-8")
     nsi = (ROOT / "packaging" / "windows" / "inhale.nsi").read_text(encoding="utf-8")
     staged = staged_names(build_sh)
-    if not {"python", "gui", "licenses", "Inhale.exe", "recomplauncher.json"} <= staged:
+    if not {"inhale.ico", "licenses", "Inhale.exe", "recomplauncher.json"} <= staged:
         failures.append("build.sh's stage, as read here, is %s: the check no longer reads it" % sorted(staged))
     # (RemoveOurs: what an update and the uninstaller remove; the folders inhale-builder makes there are asked about)
     ours = nsi[nsi.index("!macro RemoveOurs"):nsi.index("!macroend")]
     removed = re.findall(r'(?:RMDir /r|Delete) "\$INSTDIR\\([\w.-]+)"', ours)
+    # (python\ and gui\: the window of earlier versions, which an update takes away)
     for name in removed:
-        if name not in staged and name != "uninstall.exe":
+        if name not in staged and name not in ("uninstall.exe", "python", "gui"):
             failures.append("inhale.nsi removes $INSTDIR\\%s, which build.sh does not stage" % name)
     for name in staged - set(removed):
         failures.append("build.sh stages %s, which inhale.nsi's RemoveOurs leaves behind" % name)
-    for path in set(re.findall(r'(?:\$INSTDIR|\$\{STAGE\})\\([\w.-]+\\[\w.\\-]+)', nsi)):
-        top, rest = path.split("\\", 1)
+    # (the rest of the script: what it installs, starts and points the shortcuts at; builds\ and cache\ are
+    # inhale-builder's, asked about)
+    rest = nsi.replace(ours, "")
+    for top in set(re.findall(r'(?:\$INSTDIR|\$\{STAGE\})\\([\w.-]+)', rest)) - {"uninstall.exe", "builds", "cache"}:
         if top not in staged:
-            failures.append("inhale.nsi names %s, not under a folder build.sh stages" % path)
-        # (the icons are the builder's, assets/inhale.ico and .png: build.sh copies them into gui/)
-        elif top == "gui" and not ((ROOT / "assets" / rest) if rest.endswith((".ico", ".png")) else (ROOT / "packaging/gui" / rest)).is_file():
-            failures.append("inhale.nsi names gui\\%s, which the tree does not have" % rest)
-        elif top == "python" and rest not in ("pythonw.exe", "python.exe"):
-            failures.append("inhale.nsi names python\\%s" % rest)
-    # (AppRun: the builder copied out of the read-only image into the version folder, and named to the window)
-    sys.path.insert(0, str(ROOT / "packaging" / "gui"))
-    import places
+            failures.append("inhale.nsi names %s, which build.sh does not stage" % top)
+    # (what starts the game: RecompLauncher's start, its {config} as each place names it)
+    manifest = json.loads((ROOT / "packaging" / "recomplauncher.json").read_text(encoding="utf-8"))["start"]
+    if manifest["args"] != ["--profile", "{config}/Inhale"] or "Inhale.exe" not in manifest["program"]:
+        failures.append("recomplauncher.json starts %s: the check no longer reads it" % manifest)
+    want = '"$INSTDIR\\Inhale.exe" \'--profile "$APPDATA\\Inhale"\''
+    starts = re.findall(r'^\s*CreateShortcut "[^"]+" (.*?) "\$INSTDIR\\inhale\.ico"$', rest, re.M)
+    if len(starts) != 2 or set(starts) != {want}:
+        failures.append("inhale.nsi's shortcuts start %s, not %s" % (starts, want))
+    if "Exec '\"$INSTDIR\\Inhale.exe\" --profile \"$APPDATA\\Inhale\"'" not in rest:
+        failures.append("inhale.nsi's last page does not start Inhale.exe --profile $APPDATA\\Inhale")
+    # (AppRun: the builder copied out of the read-only image into the version folder, and started on the profile)
     run = apprun.read_text(encoding="utf-8")
-    if 'export INHALE_BUILDER_PROGRAM="$PROGRAM"' not in run or 'PROGRAM="$VERSION_DIR/Inhale"' not in run:
-        failures.append("AppRun does not name its copy of inhale-builder, Inhale, to the window")
-    if "Inhale" not in places.NAMES or "INHALE_BUILDER_PROGRAM" not in places.DROP:
-        failures.append("places.py no longer reads INHALE_BUILDER_PROGRAM or plays Inhale: AppRun names it so")
-    m = re.search(r"\$1 ~ /\^\(([\w|]+)\)/", run)
-    if not m or set(m.group(1).split("|")) != set(places.DROP):
-        failures.append("AppRun's clean() drops %s, places.DROP %s: the same names" % (m and m.group(1), places.DROP))
+    if 'PROGRAM="$VERSION_DIR/Inhale"' not in run or not run.rstrip().endswith('exec "$PROGRAM" --profile "$CONFIG/Inhale" "$@"'):
+        failures.append("AppRun does not end starting its copy of inhale-builder, Inhale, on $CONFIG/Inhale")
     appimage = (ROOT / "packaging" / "linux" / "appimage.sh").read_text(encoding="utf-8")
     if 'cp "$FULL" "$L/Inhale"' not in appimage or "usr/lib/inhale/Inhale" not in run:
         failures.append("appimage.sh and AppRun do not agree where the image carries inhale-builder")

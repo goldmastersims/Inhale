@@ -26,8 +26,8 @@ VIAddVersionKey "FileDescription" "${NAME} setup"
 VIAddVersionKey "LegalCopyright" "GPL-3.0-or-later"
 
 !include "MUI2.nsh"
-!define MUI_ICON "${STAGE}\gui\inhale.ico"
-!define MUI_UNICON "${STAGE}\gui\inhale.ico"
+!define MUI_ICON "${STAGE}\inhale.ico"
+!define MUI_UNICON "${STAGE}\inhale.ico"
 !define MUI_FINISHPAGE_RUN
 !define MUI_FINISHPAGE_RUN_TEXT "Start ${NAME}"
 !define MUI_FINISHPAGE_RUN_FUNCTION StartBuilder
@@ -42,8 +42,10 @@ VIAddVersionKey "LegalCopyright" "GPL-3.0-or-later"
 ; (what the stage holds at its top, and only that is removed: a folder chosen by hand may hold other files.
 ; tests/test_packaging_scripts.py checks each name is one build.sh stages)
 !macro RemoveOurs
+  ; (python\ and gui\: the window of earlier versions (packaging/gui, gone), which an update takes away)
   RMDir /r "$INSTDIR\python"
   RMDir /r "$INSTDIR\gui"
+  Delete "$INSTDIR\inhale.ico"
   RMDir /r "$INSTDIR\licenses"
   Delete "$INSTDIR\VERSION"
   Delete "$INSTDIR\LICENSE"
@@ -55,7 +57,7 @@ VIAddVersionKey "LegalCopyright" "GPL-3.0-or-later"
 !macroend
 
 Function StartBuilder
-  Exec '"$INSTDIR\python\pythonw.exe" -I "$INSTDIR\gui\inhale_builder.py"'
+  Exec '"$INSTDIR\Inhale.exe" --profile "$APPDATA\Inhale"'
 FunctionEnd
 
 Section "Install"
@@ -64,14 +66,13 @@ Section "Install"
   !insertmacro RemoveOurs
   File /r "${STAGE}\*.*"
   WriteUninstaller "$INSTDIR\uninstall.exe"
-  CreateShortcut "$SMPROGRAMS\${NAME}.lnk" "$INSTDIR\python\pythonw.exe" '-I "$INSTDIR\gui\inhale_builder.py"' \
-      "$INSTDIR\gui\inhale.ico"
-  CreateShortcut "$DESKTOP\${NAME}.lnk" "$INSTDIR\python\pythonw.exe" '-I "$INSTDIR\gui\inhale_builder.py"' \
-      "$INSTDIR\gui\inhale.ico"
+  ; (inhale-builder plays RecompLauncher's profile, as the launcher does: the first time, its setup window asks for the game)
+  CreateShortcut "$SMPROGRAMS\${NAME}.lnk" "$INSTDIR\Inhale.exe" '--profile "$APPDATA\Inhale"' "$INSTDIR\inhale.ico"
+  CreateShortcut "$DESKTOP\${NAME}.lnk" "$INSTDIR\Inhale.exe" '--profile "$APPDATA\Inhale"' "$INSTDIR\inhale.ico"
   WriteRegStr HKCU "${UNINST_KEY}" "DisplayName" "${NAME}"
   WriteRegStr HKCU "${UNINST_KEY}" "DisplayVersion" "${VERSION}"
   WriteRegStr HKCU "${UNINST_KEY}" "Publisher" "Inhale"
-  WriteRegStr HKCU "${UNINST_KEY}" "DisplayIcon" "$INSTDIR\gui\inhale.ico"
+  WriteRegStr HKCU "${UNINST_KEY}" "DisplayIcon" "$INSTDIR\inhale.ico"
   WriteRegStr HKCU "${UNINST_KEY}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "${UNINST_KEY}" "UninstallString" '"$INSTDIR\uninstall.exe"'
   WriteRegDWORD HKCU "${UNINST_KEY}" "NoModify" 1

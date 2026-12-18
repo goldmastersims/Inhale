@@ -299,30 +299,33 @@ upstream's builder:
 - `inhale-builder-<v>-<platform>-recomplauncher.zip` (`inhale-packager release recomplauncher`): the program as
   `Inhale` (`Inhale.x86_64` before upstream's `674489ddf` range), or as `Inhale.exe` made a windowed program, and
   `packaging/recomplauncher.json`.
-- `Inhale-x86_64.AppImage` (`packaging/linux/appimage.sh`): `usr/python` (CPython 3.12 with tkinter, nothing else:
-  `packaging/linux/deps.sh`), the window (`usr/share/inhale/packaging/gui`) and the full `inhale-builder` as
-  `usr/lib/inhale/Inhale`. inhale-builder keeps its game beside itself (its version folder), and the image is
-  read-only, so `AppRun` copies it into `$XDG_DATA_HOME/inhale/Inhale` (`~/.local/share/inhale/Inhale`) when
-  that copy is missing or of another `VERSION` (written beside it and renamed in, so a game still running from the old
-  one keeps its file), then starts the window with `INHALE_BUILDER_PROGRAM` naming the copy. `--play` runs the copy on
-  RecompLauncher's profile (`~/.config/Inhale`), `--cli <arguments>` runs it with them; neither takes the AppImage's
-  variables (`AppRun` drops the names `packaging/gui/places.py` `DROP` drops).
+- `Inhale-x86_64.AppImage` (`packaging/linux/appimage.sh`): the full `inhale-builder` as `usr/lib/inhale/Inhale`,
+  and the packer's runtime (`packaging/linux/deps.sh`). inhale-builder keeps its game beside itself (its version
+  folder), and the image is read-only, so `AppRun` copies it into `$XDG_DATA_HOME/inhale/Inhale`
+  (`~/.local/share/inhale/Inhale`) when that copy is missing or of another `VERSION` (written beside it and renamed
+  in, so a game still running from the old one keeps its file), then runs the copy on RecompLauncher's profile
+  (`~/.config/Inhale`), `--play` too; `--cli <arguments>` runs it with them. Neither takes the variables the
+  AppImage's runtime sets (`APPDIR`, `APPIMAGE`, `ARGV0`, `OWD`, `LD_LIBRARY_PATH`).
 - `Inhale-Setup-x64.exe` and `Inhale-Windows-x64.zip` (`packaging/windows/build.sh`, after `release.sh windows`):
-  `Inhale.exe` and `recomplauncher.json` from RecompLauncher's zip, `python\` (with tkinter), `gui\`, `licenses\`. NSIS
+  `Inhale.exe` and `recomplauncher.json` from RecompLauncher's zip, `inhale.ico`, `licenses\`. NSIS
   installs per user into `%LOCALAPPDATA%\Programs\Inhale`, which is the builder's version folder: the game goes into its
   `builds\default`; the build's work folder and caches go to the user's cache folder
-  (`build_driver::layout::cache_root`), unless the version folder holds a `cache\` already. The uninstaller removes only
-  the names it installed, and asks before it deletes `builds\` and `cache\`; saves and settings are in the profile
-  (`%APPDATA%\Inhale`) and stay.
+  (`build_driver::layout::cache_root`), unless the version folder holds a `cache\` already. Its shortcuts and its last
+  page start `Inhale.exe --profile "%APPDATA%\Inhale"`. The uninstaller removes only the names it installed (and the
+  window's `python\` and `gui\` of earlier versions), and asks before it deletes `builds\` and `cache\`; saves and
+  settings are in the profile (`%APPDATA%\Inhale`) and stay.
 
-**The window** (`packaging/gui/inhale_builder.py`) finds the program (`places.program`: `INHALE_BUILDER_PROGRAM`, the
-install's `Inhale.exe`, a checkout's `target/release/inhale-builder`), runs `check --game` and `build --profile P --game
-X` with `--output json` and reads their events (`packaging/gui/protocol.py`, `docs/dev/reference/build-events.md`), and
-plays with `<program> --profile P --output user`, detached: the builder brings the game up to date first. P is
-RecompLauncher's profile (`places.profile`), so a game built by the window and by the launcher are one. A v0.8 game
-folder's saves on Windows (`<the window's old game folder>/user`) are copied into the profile at the first Play
-(`places.carry_saves`, as `build_driver::play::carry_saves` copies the places the builder knows: v0.8's Linux
-`~/.local/share/inhale` and RecompLauncher's old `{install}/Inhale/user`).
+**The builder's own windows, and no window of this fork's (2026-12-18).** Up to the port's M6 a window of this fork's
+(`packaging/gui/inhale_builder.py`, tkinter on a bundled CPython) chose the game, ran `build --output json` and
+started the game. Upstream's `0859fd036` (in v4.1.0) gave `inhale-builder` windows of its own: a setup that finds or
+is given the copy and builds it, a progress window while a build runs, error and crash windows. With both, Play
+opened the builder's window over the fork's (`--output user` asks for the builder's windows since then), so the
+fork's window was taken out with its Python, and every package starts the builder as RecompLauncher's manifest does
+(`start`: `--profile {config}/Inhale`; `tests/test_packaging_scripts.py` checks AppRun and the installer against it).
+Two things the window did moved into the builder as `(inhale)` lines: the setup takes a folder with `exefs/` and
+`aoc/` and no `romfs/` (`builder/crates/ui/src/lib.rs`, `choose`, as `build_driver::options` takes it), and on
+Windows the saves of v0.8's window's default game folder (`%USERPROFILE%\Games\Inhale\user`) are among
+`build_driver::play::earlier_saves`. A game folder chosen elsewhere then is the player's to copy (README).
 
 **RecompLauncher.** `packaging/recomplauncher.json` follows upstream's: `start` runs the program with `--profile
 {config}/Inhale`, `prepare` runs `build --game {input:game} --profile {config}/Inhale --output recomplauncher` (done

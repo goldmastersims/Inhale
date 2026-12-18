@@ -66,8 +66,8 @@ sessions are lost.
 Older versions and the `nightly` build of the newest code are on the [Releases](https://github.com/mario-ttide/Inhale/releases) page.
 Each download brings its own compiler and every other tool it needs, works without an internet connection, and holds
 nothing of the game. `Inhale-Windows-x64.zip` on the same page is the installer's folder unpacked, without an
-installer: unzip it anywhere and start Inhale Builder with `python\pythonw.exe gui\inhale_builder.py`. The page also
-has the builder on its own, `inhale-builder-<version>-linux-x64` and `inhale-builder-<version>-windows-x64.exe`: one
+installer: unzip it anywhere and start `Inhale.exe --profile %APPDATA%\Inhale`, as the installer's shortcuts do. The
+page also has the builder on its own, `inhale-builder-<version>-linux-x64` and `inhale-builder-<version>-windows-x64.exe`: one
 file that builds and plays from the command line (`inhale-builder build --game <your .nup> --profile <folder>`, then
 `inhale-builder --profile <folder>`). On a desktop it shows windows of its own, from a terminal too: opened with
 nothing, a setup that finds your copy and builds it, and a build's progress; `--output text` keeps it in the terminal.
@@ -89,14 +89,14 @@ newer. The launcher's **Logs** button opens the game's log folder. Inhale is in 
    Start menu and the desktop. The files are not signed yet, so SmartScreen says "Windows protected your PC": choose
    **More info**, then **Run anyway**. To check the file first, compare `Get-FileHash Inhale-Setup-x64.exe` (in
    PowerShell) with the release's `SHA256SUMS`.
-2. Start **Inhale Builder** and build the game (below).
+2. Start **Inhale Builder**. The first time, it asks for your game and builds it (below).
 
 ### On Linux
 
 1. Let the AppImage run as a program: in your file manager, open its **Properties** and turn on "Allow executing
    file as program" (the wording differs between desktops), or run `chmod +x Inhale-x86_64.AppImage`.
-2. Double-click it. If nothing happens, your system may lack FUSE 2 (`libfuse2`): start it from a terminal as
-   `./Inhale-x86_64.AppImage --appimage-extract-and-run`.
+2. Double-click it. The first time, it asks for your game and builds it (below). If nothing happens, your system may
+   lack FUSE 2 (`libfuse2`): start it from a terminal as `./Inhale-x86_64.AppImage --appimage-extract-and-run`.
 
 **Faster GPU memory on AMD and Intel (`/dev/udmabuf`).** The game is fastest with access to the kernel's `udmabuf`
 device; without it, it warns at start and can be much slower on AMD. Check with `ls -l /dev/udmabuf` (if it is
@@ -107,28 +107,32 @@ the game as root. On NVIDIA's own driver the warning can be ignored.
 
 ### Build the game
 
-In Inhale Builder:
+The first start opens the builder's setup window:
 
-1. **Your game:** choose your `.nup` file, or a folder that holds the extracted `exefs/` and `aoc/` folders. It is
-   checked to be the right game and version.
-2. **Build:** the whole game is compiled on your PC, which takes a few minutes on a desktop with 12 to 16 cores and
-   longer on a smaller one; the window shows the time left. You can stop it: what was compiled is kept for next time.
+1. **Your copy of the game:** it lists the copies it finds (in your Downloads, Desktop, Documents and home folders and
+   on your drives). Pick yours, or use **Choose file** for your `.nup` or **Choose folder** for a folder that holds the
+   extracted `exefs/` and `aoc/` folders. It is checked to be the right game and version.
+2. **Build Inhale:** the whole game is compiled on your PC, which takes a few minutes on a desktop with 12 to 16 cores
+   and longer on a smaller one; the window shows the time left. You can stop it: what was compiled is kept for next time.
    The game goes into `builds/default` beside the builder (on Windows the install folder,
    `%LOCALAPPDATA%\Programs\Inhale`; on Linux `~/.local/share/inhale/Inhale`, where the AppImage copies its builder
    once per version), about 12 GB. The build's own files are kept in your cache folder (`~/.cache/inhale/inhale-builder` on
    Linux, `%LOCALAPPDATA%\Inhale\cache\inhale-builder` on Windows) for a quicker next build. There is no folder to choose any more.
-3. **Play.** **Create shortcut** adds the game to the applications menu (Linux) or the desktop (Windows). Play checks
-   first that the game is up to date with your copy and this version, and builds it again when it is not.
+3. **Play:** the game starts when the build is done. Every later start (the Start menu or desktop shortcut on
+   Windows, the AppImage on Linux) checks first that the game is up to date with your copy and this version, and
+   builds it again when it is not, showing its progress.
 
 Your saves and settings are in the profile, the same one RecompLauncher uses: `%APPDATA%\Inhale` on Windows,
 `~/.config/Inhale` on Linux (`saves/`, and `settings/settings.toml`, which the game makes once from an older
-`settings.ini` there, keeping your choices). The first Play copies your saves there from where v0.8 and
-before kept them: on Linux `~/.local/share/inhale`, on Windows the game folder Inhale Builder built into
-(`%USERPROFILE%\Games\Inhale` by default). They stay in the old place too. Once the new game has your saves, the old
+`settings.ini` there, keeping your choices). The first start copies your saves there from where v0.8 and
+before kept them: on Linux `~/.local/share/inhale`, on Windows the game folder Inhale Builder built into when it was
+`%USERPROFILE%\Games\Inhale` (the default). They stay in the old place too. If you chose another folder then, copy its
+`user\save` folder into `%APPDATA%\Inhale\saves` before the first start. Once the new game has your saves, the old
 game folder can be deleted.
 
-On Linux the AppImage takes `--play` (the game, as Play starts it) and `--cli <arguments>` (the builder itself, such
-as `--cli check --game <your .nup>`).
+On Linux the AppImage takes `--cli <arguments>` (the builder itself, such as `--cli check --game <your .nup>`).
+The window that earlier versions opened first (Inhale Builder's own, made in Python) is gone: the builder's windows do
+its work. A game shortcut it made keeps working.
 
 **The first start takes longer.** Before the title screen it prepares the game's shaders and pipelines (about half a
 minute on a 12-core PC), so play does not stutter while they compile. Later starts reuse them. A new version of Inhale
