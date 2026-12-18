@@ -9,12 +9,18 @@
 // 1 or 0) after it, the same way (HOS_OPT_KIRBY_KEEP_SPEED). Distant animation (HOS_KIRBY_FAR, 0 1 or 2) after that, the
 // same way (HOS_OPT_KIRBY_FAR, host/kirby_far.c). Draw distance (HOS_KIRBY_LOD, 0 to 3) after that: the host asks at each
 // stage file's open (HOS_OPT_KIRBY_LOD, host/kirby_lod.c), so it applies at the next area. Full detail models
-// (HOS_KIRBY_LOD_MODEL, 1 or 0) after that, the same way (HOS_OPT_KIRBY_FULL_LOD, host/kirby_lod_model.c).
+// (HOS_KIRBY_LOD_MODEL, 1 or 0) after that, the same way (HOS_OPT_KIRBY_FULL_LOD, host/kirby_lod_model.c). And Expanded
+// pipeline guesser after that: Compile shaders All at the next start (gpu/vk/kirby_guess.h), locked while
+// RX_VK_COMPILE_SHADERS or the build's compile_shaders=1 decides.
 #include "menu_module.h"
 #include "../compat/inhale_env.h"   // (env_int)
 
 #include <cstdlib>
 #include <cstring>
+#include <fstream>
+#include <string>
+
+#include "vk_paths.h"   // (game_dir_path: the build's compile_shaders=)
 
 namespace mkwvk {
 
@@ -64,6 +70,12 @@ const char* locked_by(const char* name) {
                    ? "Set by HOS_KIRBY_FAR (inhale_env.txt or the environment): remove that line to choose here."
                    : nullptr;
     }
+    if (!strcmp(name, "HOS_KIRBY_FAR")) {   // (a choice only at 0, 1 or 2, as host/kirby_far.c reads it)
+        const int reach = env_int(name, -1);   // (not "far": a Windows header macro)
+        return reach >= 0 && reach <= 2
+                   ? "Set by HOS_KIRBY_FAR (inhale_env.txt or the environment): remove that line to choose here."
+                   : nullptr;
+    }
     if (!strcmp(name, "HOS_SCENE_HEIGHT") ? env_int(name, -1) < 0 : !getenv(name)) return nullptr;
     if (!strcmp(name, "HOS_SCENE_HEIGHT"))
         return "Set by HOS_SCENE_HEIGHT (inhale_env.txt or the environment): remove that line to choose here.";
@@ -72,6 +84,16 @@ const char* locked_by(const char* name) {
     if (!strcmp(name, "HOS_AUDIO_CENTRE"))
         return "Set by HOS_AUDIO_CENTRE (inhale_env.txt or the environment): remove that line to choose here.";
     return "Set by HOS_KIRBY_QUEUE_ORDER (inhale_env.txt or the environment): remove that line to choose here.";
+}
+/// (the Expanded pipeline guesser: Compile shaders chosen without the row, as vk_draw.cpp compile_level_all reads it)
+const char* guess_locked() {
+    if (getenv("RX_VK_COMPILE_SHADERS"))
+        return "Set by RX_VK_COMPILE_SHADERS (or --compile-shaders): remove it to choose here.";
+    std::ifstream f(game_dir_path() / "inhale_options.ini");   // (a path outside the ANSI code page too: vk_paths.h)
+    for (std::string line; std::getline(f, line);)
+        if (!line.compare(0, 16, "compile_shaders="))
+            return std::atoi(line.c_str() + 16) == 1 ? "On already: this build was made with Compile shaders on All." : nullptr;
+    return nullptr;
 }
 } // namespace
 
@@ -132,7 +154,7 @@ MENU_MODULE(kirby_env_rows) {
               .value = &opts.kirby_keep_speed,
               .lo = 0, .hi = 1,
               .preset_exempt = true,
-.locked = [] { return locked_by("HOS_KIRBY_KEEP_SPEED"); }}, menu::after("kirby_frame_rate_cap"))
+              .locked = [] { return locked_by("HOS_KIRBY_KEEP_SPEED"); }}, menu::after("kirby_frame_rate_cap"))
         .row({.key = "kirby_distant_animation",
               .label = "Distant animation",
               .help = "How far away objects and enemies animate at the full frame rate. The game's: past a middle "
@@ -164,7 +186,20 @@ MENU_MODULE(kirby_env_rows) {
               .value = &opts.kirby_full_lod,
               .lo = 0, .hi = 1,
               .preset_exempt = true,
-              .locked = [] { return locked_by("HOS_KIRBY_LOD_MODEL"); }}, menu::after("kirby_draw_distance"));
+              .locked = [] { return locked_by("HOS_KIRBY_LOD_MODEL"); }}, menu::after("kirby_draw_distance"))
+        .row({.key = "kirby_pipeline_guesser",
+              .label = "Expanded pipeline guesser",
+              .help = "Off: the shader step at the start builds the pipelines your play has needed before. On: the next "
+                      "start's shader step also builds the many more the expanded pipeline guesser predicts, once. Using it "
+                      "substantially increases how long the shader precompilation step takes (about 3 minutes on a fast "
+                      "PC, much longer on a slower one). It should reduce the stutters the standard step leaves, but it "
+                      "will not eliminate all of them. Applies at the next start.",
+              .kind = menu::Kind::Toggle,
+              .value = &opts.kirby_guess,
+              .lo = 0, .hi = 1,
+              .restart = true,
+              .preset_exempt = true,
+              .locked = guess_locked}, menu::after("kirby_full_detail_models"));
     menu::tab("audio")
         .row({.key = "centre_to_front",
               .label = "Centre in front speakers",

@@ -48,6 +48,7 @@ FROZEN = {   # (a key: the value its row saves, as players' files hold them)
     "kirby_distant_animation": "&opts.kirby_far",   # (inhale: Distant animation, asked every present by host/kirby_far.c)
     "kirby_draw_distance": "&opts.kirby_lod",   # (inhale: Draw distance, asked at each stage file's open by host/kirby_lod.c)
     "kirby_full_detail_models": "&opts.kirby_full_lod",   # (inhale: Full detail models, asked every present by host/kirby_lod_model.c)
+    "kirby_pipeline_guesser": "&opts.kirby_guess",   # (inhale: Expanded pipeline guesser, read at the start: gpu/vk/kirby_guess.h)
     "pad_per_player": "&opts.pad_per_player",   # (inhale: One controller per player, gpu/vk/menu/kirby_coop.cpp)
     "drift_correction": "&opts.input_replay_sync",
     "descriptor_reuse": "&opts.descriptor_reuse",
