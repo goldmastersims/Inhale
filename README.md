@@ -213,6 +213,40 @@ under 30 either. It applies at once; `HOS_KIRBY_KEEP_SPEED=1` (or `0`) chooses f
 The game then moves further in one frame than its makers allowed for, and that was tried in two short walks only: if
 Kirby or an enemy passes through a wall or a floor, or a timer runs wrong, turn the row off and report it.
 
+**Distant animation.** The game animates far objects and enemies less often than near ones: past a middle distance at
+half the frame rate, further at a quarter, and the farthest stand still. Inhale has played the first two at the full
+frame rate since its first version. **Graphics, Distant animation** (new after v0.8.2) chooses: **Middle distance**,
+the default, as before; **All distances**, which also animates the farthest objects in view (as the 60 fps "Full"
+patch for the console does); or **The game's**. Objects outside the view keep the game's slower updates at every
+choice. It applies at once; `HOS_KIRBY_FAR=0`, `1` or `2` (in that order) chooses for that run and locks the row. On
+the first stage's walk the three choices cost the same processor time within what varies from run to run.
+
+**Draw distance.** In its large areas (the world map, the Arena, the wide parts of some stages) the game fades out and
+stops drawing enemies, items and placed scenery past a set distance, and six Star-Crossed World stages also cut off
+far land; so things pop in at the edge of a wide view. **Graphics, Draw distance** (new after v0.8.2) multiplies those
+distances by **2x**, **4x** or **8x**; **The game's** is the default. Most stages draw everything already and look the
+same at every choice. It applies when the next area loads; `HOS_KIRBY_LOD=0` to `3` (in that order) chooses for that
+run and locks the row. The changed stage files are written to `cache/lod` in the game folder.
+
+**Full detail models.** Far away, the game draws most of its models (plants, trees, rocks, enemies) with a coarser copy
+of about half their triangles, so a model changes shape as you come near it. **Graphics, Full detail models** (off
+unless you turn it on) draws every model at full detail at any distance. The difference is small: the coarse copies
+were made to look alike from afar. In a walk on the first stage the game used them for 130 to 380 draws a frame. It
+applies at once; `HOS_KIRBY_LOD_MODEL=1` (or `0`) chooses for that run and locks the row.
+
+**Expanded pipeline guesser.** The shader step at each start builds the pipelines your play has needed before, so a
+place you have been does not stutter again; the first visit to a new place can still stop briefly while its pipelines
+are made. **Graphics, Expanded pipeline guesser** (new after v0.8.2, off by default) has the next start's shader step
+also build, once, the many more pipelines Inhale predicts from the ones you have played (about 90,000 on this game),
+for the graphics driver's own cache. That step then takes substantially longer: about 3 minutes on an RTX 5090, much
+longer on a slower PC. It should reduce stutters, but it will not eliminate them: of the 249 pipelines one 14-minute
+session made in play, 84 were new to the driver and of shaders the step had prepared, and it would have covered 67 of
+them; it can do nothing for the 81 of shaders first met in play. Those it covers still load from the driver's cache
+when first drawn. The driver must keep them, about 1 GB of its cache with the pipelines of your play: NVIDIA's shader
+cache size (in its control panel) may need raising. It runs once while the row stays on; turning the row off and on
+again runs it again, and so does an update that changes how it guesses. `RX_VK_COMPILE_SHADERS=all` or `most` (or a build made with **Compile shaders: All**) decides
+instead and locks the row.
+
 **If the picture goes wrong where an older version drew it right**, set **Debug, Graphics queue order** to Arrival
 (after a restart) and report what you see. It hands the game's graphics work to your PC in the order of v0.2.0
 and before, in which the crystal covering of the Star-Crossed World stages vanishes for single frames.
