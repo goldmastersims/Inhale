@@ -167,6 +167,7 @@ static bool temporal_wanted() { return temporal_mode() != ur::GAME; }
 static bool temporal_spatial() { return (opts.dlss == ur::OFF || opts.dlss == ur::MAKO) && temporal_mode() == ur::GAME; }
 [[maybe_unused]] static bool framegen_on() { return g_fg_on; }
 static bool fg_asked() { return g_fg_asked_dlss; }
+static bool menu_oot_rows() { return true; }   // (inhale) the other game's hold: tests/test_kirby_framegen_holds.py has this game's
 
 namespace fsr3fi {
     static bool wanted_flag = false;

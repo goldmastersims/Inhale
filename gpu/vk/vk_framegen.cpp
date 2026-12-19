@@ -2206,7 +2206,10 @@ int fsr3fi_frames(VkCommandBuffer cmd, OutSet& set, int cur, uint32_t uw, uint32
 
 /// (longshot) No 3D gameplay scene in this frame or the two before (vk_temporal.h temporal_scene_now): the game's own
 /// menus, movies and loading screens draw no 3D, so every frame generation maker holds (Auto and fixed multipliers alike).
-bool fg_holds() { return !temporal_scene_now(); }
+/// (inhale) The other game's only (settings/kirby_settings.h menu_oot_rows): this game asks for its gameplay upscale only
+/// when its scene is drawn under 720 lines (kirby_route.h), so at its full size the hold never let go and no maker made a
+/// frame (issues #68, #69). Here no frame is held for want of a 3D scene, as in v0.8 (vk_dlss.cpp dlss_fg_holds too)
+bool fg_holds() { return !temporal_scene_now() && menu_oot_rows(); }
 
 bool framegen_record(VkCommandBuffer cmd, VkImageView src, uint32_t sw, uint32_t sh, const int crop[4], bool native_pq,
                      int64_t game_at, int64_t game_wait) {

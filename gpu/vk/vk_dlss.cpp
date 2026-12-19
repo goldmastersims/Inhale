@@ -2175,8 +2175,10 @@ bool dlss_fg_holds() {
     // (fg_skip is this set's reason: dlss_fg_frames sets it at each set it does not make, but one with nothing to blend from,
     // which framegen_record makes no frames for anyway. FG_SKIP_INPUTS comes after NGX's yes and the runtime's most. Only
     // where the game draws no 3D scene (temporal_scene_now): an Upscaler that gives no inputs in play (failed, refused, not
-    // this frame) leaves those sets to the built-in one, as before)
-    return fg_asked() && temporal_wanted() && !temporal_scene_now() &&
+    // this frame) leaves those sets to the built-in one, as before. (inhale) The other game's only, as vk_framegen.cpp
+    // fg_holds: this game asks for no gameplay upscale at its full size, so every set was held, DLSS FG paused (issue #68);
+    // here the sets DLSS-G does not make go to the others)
+    return fg_asked() && temporal_wanted() && !temporal_scene_now() && menu_oot_rows() &&
            fg_skip.load(std::memory_order_relaxed) == FG_SKIP_INPUTS;
 }
 
