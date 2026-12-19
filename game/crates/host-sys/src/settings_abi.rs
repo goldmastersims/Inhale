@@ -5,7 +5,7 @@
 //! hands to the renderer and the host.
 
 /// The fields' hash (`LS_SETTINGS_LAYOUT`): a snapshot of another layout is refused.
-pub const LAYOUT: u64 = 0x2393206ef0d05582;
+pub const LAYOUT: u64 = 0x4ca1a6d99c479b96;
 /// The bytes of a device's id field, its NUL included.
 pub const ID_BYTES: usize = 512;
 
@@ -223,6 +223,10 @@ pub struct LsSettings {
     pub kirby_draw_distance: i32,
     pub kirby_full_lod: i32,
     pub kirby_guess: i32,
+    pub kirby_stereo: i32,
+    pub kirby_stereo_depth: i32,
+    pub kirby_stereo_convergence: i32,
+    pub kirby_stereo_swap: i32,
     pub mirror_heat_cap_kb: i32,
     pub mirror_hot_mb: i32,
     pub mirror_small_pct: i32,
@@ -352,7 +356,7 @@ pub struct LsSettings {
 }
 
 /// Each setting the snapshot holds: (its key, its codec, its readers, restart).
-pub static SETTINGS: [(&str, &str, &[&str], bool); 326] = [
+pub static SETTINGS: [(&str, &str, &[&str], bool); 330] = [
     ("output_device", "device", &["host"], false),
     ("audio_output", "int", &["host"], true),
     ("microphone", "mic", &["host"], false),
@@ -553,6 +557,10 @@ pub static SETTINGS: [(&str, &str, &[&str], bool); 326] = [
     ("kirby_draw_distance", "int", &["host"], false),
     ("kirby_full_lod", "int", &["host"], false),
     ("kirby_guess", "int", &["renderer"], true),
+    ("kirby_stereo", "int", &["renderer"], false),
+    ("kirby_stereo_depth", "int", &["renderer"], false),
+    ("kirby_stereo_convergence", "int", &["renderer"], false),
+    ("kirby_stereo_swap", "int", &["renderer"], false),
     ("mirror_heat_cap_kb", "int", &["renderer"], true),
     ("mirror_hot_mb", "int", &["renderer"], true),
     ("mirror_small_pct", "int", &["renderer"], true),
@@ -895,6 +903,10 @@ impl LsSettings {
             kirby_draw_distance: 0,
             kirby_full_lod: 0,
             kirby_guess: 0,
+            kirby_stereo: 0,
+            kirby_stereo_depth: 0,
+            kirby_stereo_convergence: 0,
+            kirby_stereo_swap: 0,
             mirror_heat_cap_kb: 0,
             mirror_hot_mb: 0,
             mirror_small_pct: 0,
@@ -1227,6 +1239,10 @@ impl LsSettings {
             "kirby_draw_distance" => self.kirby_draw_distance = v,
             "kirby_full_lod" => self.kirby_full_lod = v,
             "kirby_guess" => self.kirby_guess = v,
+            "kirby_stereo" => self.kirby_stereo = v,
+            "kirby_stereo_depth" => self.kirby_stereo_depth = v,
+            "kirby_stereo_convergence" => self.kirby_stereo_convergence = v,
+            "kirby_stereo_swap" => self.kirby_stereo_swap = v,
             "mirror_heat_cap_kb" => self.mirror_heat_cap_kb = v,
             "mirror_hot_mb" => self.mirror_hot_mb = v,
             "mirror_small_pct" => self.mirror_small_pct = v,
@@ -1561,6 +1577,10 @@ impl LsSettings {
             "kirby_draw_distance" => self.kirby_draw_distance,
             "kirby_full_lod" => self.kirby_full_lod,
             "kirby_guess" => self.kirby_guess,
+            "kirby_stereo" => self.kirby_stereo,
+            "kirby_stereo_depth" => self.kirby_stereo_depth,
+            "kirby_stereo_convergence" => self.kirby_stereo_convergence,
+            "kirby_stereo_swap" => self.kirby_stereo_swap,
             "mirror_heat_cap_kb" => self.mirror_heat_cap_kb,
             "mirror_hot_mb" => self.mirror_hot_mb,
             "mirror_small_pct" => self.mirror_small_pct,
