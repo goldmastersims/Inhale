@@ -34,6 +34,7 @@ unsafe extern "C" fn none(_: *mut crate::Ctx) -> c_int {
 macro_rules! kirby_fns {
     ($($(#[$m:meta])* $name:ident => $c:ident;)*) => {$(
         $(#[$m])*
+        #[allow(missing_docs)]
         #[must_use]
         pub fn $name() -> CSiteFn {
             #[cfg(not(feature = "fake"))]
