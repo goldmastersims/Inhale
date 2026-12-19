@@ -93,13 +93,25 @@ abi = ["host"]
 id = "kirby_frame_rate"
 type = "choice"
 label = "Frame rate"
-help = "60 is the game's. 30 draws half the frames at the same game speed, for a graphics card that holds 30 but swings under 60. On a card that stays under 30 it is slower than 60: leave it at 60 there. Applies at once."
-options = ["60", "30"]
+help = "60 is the game's. 30 draws half the frames at the same game speed. 120 and Match frame rate cap run the game loop at higher rates at the same game speed. Applies at once."
+options = ["60", "30", "120", "Match frame rate cap"]
 default = 0
 lockedWhen = [
   { when = "env.HOS_KIRBY_FPS", text = "Set by HOS_KIRBY_FPS (inhale_env.txt or the environment): remove that line to choose here." },
 ]
 place = { tab = "graphics", after = "kirby_dynamic_res" }
+store = "options"
+presetExempt = true
+abi = ["renderer", "host"]
+
+[[settings]]
+id = "kirby_fps_cap"
+type = "choice"
+label = "Kirby frame rate cap"
+help = "The rate Match frame rate cap runs at. Applies at once."
+options = ["144", "160", "165", "180", "240", "Unlimited"]
+default = 0
+place = { tab = "graphics", after = "kirby_frame_rate" }
 store = "options"
 presetExempt = true
 abi = ["renderer", "host"]
@@ -175,6 +187,20 @@ lockedWhen = [
   { when = "env.HOS_KIRBY_LOD", text = "Set by HOS_KIRBY_LOD (inhale_env.txt or the environment): remove that line to choose here." },
 ]
 place = { tab = "graphics", section = "detail", after = "kirby_far", order = 3 }
+store = "options"
+presetExempt = true
+abi = ["host"]
+
+[[settings]]
+id = "kirby_full_lod"
+type = "toggle"
+label = "Full detail models"
+help = "Draws every model with its full mesh at any distance instead of switching to a coarser copy far away. Applies at once."
+default = false
+lockedWhen = [
+  { when = "env.HOS_KIRBY_LOD_MODEL", text = "Set by HOS_KIRBY_LOD_MODEL (inhale_env.txt or the environment): remove that line to choose here." },
+]
+place = { tab = "graphics", section = "detail", after = "kirby_draw_distance", order = 4 }
 store = "options"
 presetExempt = true
 abi = ["host"]
