@@ -3046,7 +3046,7 @@ bool stereo_frame(const nvn_tex* t, const int crop[4]) {
             NvnState* const keep = cur_state;
             static NvnState scratch;
             for (const auto& hs : frame_submits) {
-                const auto it = stereo_starts.find(stereo_key(hs.data(), hs.size()));
+                const auto it = stereo_starts.find(stereo_key(hs.handles.data(), hs.handles.size()));
                 if (it != stereo_starts.end()) {
                     scratch = *it->second;
                     occ_state_copied(scratch);

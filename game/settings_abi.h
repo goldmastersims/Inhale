@@ -214,6 +214,8 @@ typedef struct LsSettings {
     int32_t kirby_keep_speed;                /* kirby_keep_speed (kirby: host) */
     int32_t centre_to_front;                 /* centre_to_front (kirby: host, at the next start) */
     int32_t kirby_queue_order;               /* kirby_queue_order (kirby: host, at the next start) */
+	int32_t kirby_far;                       /* kirby_far (kirby: host) */
+    int32_t kirby_guess;                     /* kirby_guess (kirby: renderer, at the next start) */
     int32_t mirror_heat_cap_kb;              /* mirror_heat_cap_kb (memory-settings: renderer, at the next start) */
     int32_t mirror_hot_mb;                   /* mirror_hot_mb (memory-settings: renderer, at the next start) */
     int32_t mirror_small_pct;                /* mirror_small_pct (memory-settings: renderer, at the next start) */
@@ -518,6 +520,8 @@ typedef struct LsSettings {
     X(kirby_keep_speed, "kirby_keep_speed") \
     X(centre_to_front, "centre_to_front") \
     X(kirby_queue_order, "kirby_queue_order") \
+	X(kirby_far, "kirby_far") \
+    X(kirby_guess, "kirby_guess") \
     X(mirror_heat_cap_kb, "mirror_heat_cap_kb") \
     X(mirror_hot_mb, "mirror_hot_mb") \
     X(mirror_small_pct, "mirror_small_pct") \

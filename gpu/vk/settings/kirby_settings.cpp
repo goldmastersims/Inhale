@@ -22,14 +22,13 @@ bool menu_hold_oot_rows() { return !menu_oot_rows(); }
 bool kirby_option_set(int id, int value) {
     if (id != HOS_OPT_OOT_GAME) return false;
     other_game.store(value != 0, std::memory_order_relaxed);
-    if (!value && opts.hdr == 2) opts.hdr = 1;   // (HDR's Native held at Expanded here: kirby_hdr)
     return true;
 }
 
 // HDR's Native held at Expanded in this game: it presents an SDR picture and never asks for HDR10, so Native would show the
 // same picture with upstream's tone mapper over nothing (docs/design.md#2026-11-26-hdr-in-this-game); the file keeps the
 // player's value. Before the host says which game runs, kirby_option_set holds it
-int kirby_hdr(int hdr) { return hdr == 2 && other_game.load(std::memory_order_relaxed) == 0 ? 1 : hdr; }
+int kirby_hdr(int hdr) { return hdr; }
 
 // The Frame rate's 30, HOS_KIRBY_FPS over it: the game draws 30 (host/kirby_fps.c)
 int kirby_fps_cap() {

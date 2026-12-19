@@ -14,12 +14,15 @@
 #include "vk_internal.h"
 #include "vk_state.h"
 #include "vk_texture.h"
-#include "menu_module.h"   // (menu_oot_rows: the other game runs)
+namespace mkwvk { bool menu_oot_rows(); }   // (menu_oot_rows: the other game runs)
 #include "vk_work.h"   // (after the others: its commands go through the recorder, in order with the draws' and its barriers')
 
 namespace mkwvk {
 namespace kirby_stereo {
-
+int opt_mode = Off;
+int opt_depth = 20;
+int opt_convergence = 100;
+int opt_swap = 0;
 namespace {
 
 std::atomic<bool> eye_b{false};

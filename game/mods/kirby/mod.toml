@@ -148,3 +148,30 @@ store = "options"
 restart = true
 presetExempt = true
 abi = ["host"]
+[[settings]]
+id = "kirby_far"
+type = "choice"
+label = "Distant animation"
+help = "How far from the camera animated objects update every frame. Middle distance updates nearby and mid-range objects at the frame rate and keeps the farthest ones still; All distances updates every visible object at the frame rate. Applies at once."
+options = ["Game's", "Middle distance", "All distances"]
+default = 1
+lockedWhen = [
+  { when = "env.HOS_KIRBY_FAR", text = "Set by HOS_KIRBY_FAR (inhale_env.txt or the environment): remove that line to choose here." },
+]
+place = { tab = "graphics", section = "detail", after = "kirby_shadow_resolution", order = 2 }
+store = "options"
+presetExempt = true
+abi = ["host"]
+
+[[settings]]
+id = "kirby_guess"
+type = "choice"
+label = "Expanded pipeline guesser"
+help = "Builds extra graphics pipeline variants during shader preparation to reduce first-time stutter. Applies after a restart."
+options = ["Auto", "On", "Off"]
+default = 0
+place = { tab = "debug" }
+store = "options"
+restart = true
+presetExempt = true
+abi = ["renderer"]

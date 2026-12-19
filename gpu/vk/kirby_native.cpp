@@ -13,9 +13,9 @@
 
 #include "kirby_stereo.h"
 #include "shader_recompiler/runtime_info.h"   // (Shader::AttributeType: fixed_point_outputs)
-#include "menu/output.h"
+#include "settings/options.h"
+#include "settings/settings.h"
 #include "vk_builtin_spv.h"
-#include "vk_menu.h"
 #include "vk_texture.h"
 #include "shaders/kirby_hdr_comp_spv.h"
 #include "shaders/kirby_window_f16_comp_spv.h"
@@ -249,8 +249,8 @@ void picture(uint32_t* w, uint32_t* h) {
     if (!pw || ++asked % 600 == 0) {
         if (const char* e = getenv("HOS_KIRBY_NATIVE_SIZE"); e && sscanf(e, "%ux%u", &pw, &ph) == 2) {
         } else {
-            const Out o = opts.handheld ? Out{1536, 864} : picture_for(output_started);
-            pw = o.w, ph = o.h;
+            if (settings_start().handheld_profile) pw = 1536, ph = 864;
+            else if (host && host->output_picture) host->output_picture(&pw, &ph);
         }
     }
     *w = pw, *h = ph;
@@ -308,7 +308,7 @@ uint64_t generation() { return gen.load(std::memory_order_relaxed); }
 
 bool present_linear() { return linear_now.load(std::memory_order_relaxed); }
 
-bool hdr_active() { return wanted() && dev.hdr && opts.hdr == 2; }
+bool hdr_active() { return wanted() && dev.hdr && settings_now().hdr == 2; }
 
 void fixed_point_outputs(VkFormat format, uint32_t blend_en, uint8_t types[8]) {
     if (format == kLinear && (blend_en & 1) && types[0] == (uint8_t)Shader::AttributeType::Float)
@@ -337,7 +337,7 @@ void note_present(VkCommandBuffer cmd, Texture* tex, const int crop[4]) {
         linear_now.store(false, std::memory_order_relaxed);
         return;
     }
-    const bool linear = dev.hdr && opts.hdr == 2;
+    const bool linear = dev.hdr && settings_now().hdr == 2;
     int32_t cx = 0, cy = 0;
     uint32_t cw = tex->width, ch = tex->height;
     if (crop && crop[2] > 0 && crop[3] > 0 && crop[0] >= 0 && crop[1] >= 0 && (uint32_t)crop[0] < tex->width &&
@@ -632,8 +632,9 @@ bool scene_upgrade(VkCommandBuffer cmd, Texture* t) {
         hs.stats_cleared = true;
     }
     barrier(cmd);
+    const LsSettings& s = settings_now();
     struct { int32_t size[2]; int32_t mode; float peak, rate, knee, pad0, pad1; } pc{
-        {(int32_t)hs.w, (int32_t)hs.h}, 0, std::max(1.5f, (float)opts.hdr_peak / (float)std::max(opts.hdr_white, 1)), 0.08f, 0.75f, 0, 0};
+        {(int32_t)hs.w, (int32_t)hs.h}, 0, std::max(1.5f, (float)s.hdr_peak_brightness / (float)std::max(s.hdr_paper_white, 1)), 0.08f, 0.75f, 0, 0};
     const auto go = [&](int mode, uint32_t gx, uint32_t gy) {
         pc.mode = mode;
         run(cmd, hdr_pipe, {{hs.before_view, nearest_sampler}, {hs.scene_storage, VK_NULL_HANDLE}, {hs.stats_view, VK_NULL_HANDLE}}, gx, gy,
@@ -646,7 +647,7 @@ bool scene_upgrade(VkCommandBuffer cmd, Texture* t) {
     static int told;
     if (told++ < 2)
         logf("vk: native HDR: the scene %ux%u given its highlights before Copy (paper white %d nits, peak %d nits)", hs.w, hs.h,
-             opts.hdr_white, opts.hdr_peak);
+             s.hdr_paper_white, s.hdr_peak_brightness);
     return true;
 }
 
