@@ -3,7 +3,7 @@
 // rate read from the snapshot where it is used (kirby_fps_cap, on any thread; host/kirby_fps.c reads the same row). The rows
 // are the mod's; the game's menu draws them as any setting's.
 #include "settings/kirby_settings.h"
-
+#include "kirby_stereo.h"
 #include "settings/module.h"
 #include "settings/settings_apply.h"
 #include "inhale_env.h"   // (env_int)
@@ -46,8 +46,11 @@ int kirby_fps_cap() {
     return 0;
 }
 
-ON_SETTINGS(kirby, "depth_of_field") {
+ON_SETTINGS(kirby, "depth_of_field", "kirby_stereo", "kirby_stereo_depth", "kirby_stereo_convergence", "kirby_stereo_swap") {
     opts.dof = now.depth_of_field;
+    kirby_stereo::opt_mode = now.kirby_stereo;
+    kirby_stereo::opt_depth = now.kirby_stereo_depth;
+    kirby_stereo::opt_convergence = now.kirby_stereo_convergence;
+    kirby_stereo::opt_swap = now.kirby_stereo_swap ? 1 : 0;
 }
-
 } // namespace mkwvk

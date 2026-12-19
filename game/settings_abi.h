@@ -3,7 +3,7 @@
 #pragma once
 #include <stdint.h>
 
-#define LS_SETTINGS_LAYOUT 0x2393206ef0d05582ull   /* the fields' hash: a snapshot of another is refused */
+#define LS_SETTINGS_LAYOUT 0x4ca1a6d99c479b96ull   /* the fields' hash: a snapshot of another is refused */
 #define LS_SETTINGS_ID_BYTES 512
 
 /* The game's settings a native side reads, as the game holds them now: the renderer gets one at its start and at
@@ -219,6 +219,10 @@ typedef struct LsSettings {
     int32_t kirby_draw_distance;             /* kirby_draw_distance (kirby: host) */
     int32_t kirby_full_lod;                  /* kirby_full_lod (kirby: host) */
     int32_t kirby_guess;                     /* kirby_guess (kirby: renderer, at the next start) */
+    int32_t kirby_stereo;                    /* kirby_stereo (kirby: renderer) */
+    int32_t kirby_stereo_depth;              /* kirby_stereo_depth (kirby: renderer) */
+    int32_t kirby_stereo_convergence;        /* kirby_stereo_convergence (kirby: renderer) */
+    int32_t kirby_stereo_swap;               /* kirby_stereo_swap (kirby: renderer) */
     int32_t mirror_heat_cap_kb;              /* mirror_heat_cap_kb (memory-settings: renderer, at the next start) */
     int32_t mirror_hot_mb;                   /* mirror_hot_mb (memory-settings: renderer, at the next start) */
     int32_t mirror_small_pct;                /* mirror_small_pct (memory-settings: renderer, at the next start) */
@@ -528,6 +532,10 @@ typedef struct LsSettings {
     X(kirby_draw_distance, "kirby_draw_distance") \
     X(kirby_full_lod, "kirby_full_lod") \
     X(kirby_guess, "kirby_guess") \
+    X(kirby_stereo, "kirby_stereo") \
+    X(kirby_stereo_depth, "kirby_stereo_depth") \
+    X(kirby_stereo_convergence, "kirby_stereo_convergence") \
+    X(kirby_stereo_swap, "kirby_stereo_swap") \
     X(mirror_heat_cap_kb, "mirror_heat_cap_kb") \
     X(mirror_hot_mb, "mirror_hot_mb") \
     X(mirror_small_pct, "mirror_small_pct") \
