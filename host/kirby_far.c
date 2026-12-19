@@ -15,12 +15,10 @@
    test is not changed). The Graphics tab's Distant animation row chooses, in play; HOS_KIRBY_FAR=0, 1 or 2 stands over
    it. HOS_KIRBY_FAR_LOG=1 logs, every 300 presents, how many objects each level held a frame. */
 #include "hos.h"
-#include "../gpu/vk/vk_api.h"   /* (HOS_OPT_KIRBY_FAR) */
+#include "game_settings.h"   /* (HOS_SETTING_NOW) */
 #ifndef INHALE_ENV_H
 #include "../gpu/vk/compat/inhale_env.h"
 #endif
-
-int rx_option(int id, int otherwise);   /* rx_backend.c */
 
 /* Read by the lifted sort (nx2/kirby_far.py) at each compare: the choice of this present */
 int kirby_far_reach = 1;
@@ -39,7 +37,7 @@ int kirby_far_want(void) {
     static int env = -2;
     if (env == -2) env = env_int("HOS_KIRBY_FAR", -1);
     if (env >= 0 && env <= 2) return env;
-    const int row = rx_option(HOS_OPT_KIRBY_FAR, 1);
+    const int row = HOS_SETTING_NOW(kirby_far, 1);
     return row >= 0 && row <= 2 ? row : 1;
 }
 

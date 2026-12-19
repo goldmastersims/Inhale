@@ -5276,7 +5276,15 @@ VkDescriptorBufferInfo uniform_range(const NvnState& s, const Stage& st, uint32_
                 at = stream_alloc(n, align);
                 if (at == UINT64_MAX) return bi;
                 memory_read_as_submitted(u.addr, cur->mapped + at, n);
-				            hooks->apply_constants(ub_prog_key, index, cur->mapped + at, n);
+			}
+				                        hooks->patch(ub_prog_key, index, cur->mapped + at, n, [&](uint32_t word, float was, float v) {
+                static std::mutex told_mu;
+                static std::set<std::pair<uint64_t, uint16_t>> told;
+                std::lock_guard<std::mutex> lk(told_mu);
+                if (told.insert({ub_prog_key, (uint16_t)word}).second)
+                    logf("vk: constant hook: program %016llx word %u %g -> %g",
+                         (unsigned long long)ub_prog_key, (unsigned)word, (double)was, (double)v);
+            });
             return {cur->stream, at, n};
         }
         // (updates the stream made to this range in this submission or ones still in flight: a copy with them in)
@@ -15385,7 +15393,7 @@ bool compile_level_all() {
             }
         }
         // (inhale) the Expanded pipeline guesser row, under the variable and the build's All (kirby_guess.h)
-        if (kirby_guess::row_turns_on(getenv("RX_VK_COMPILE_SHADERS") != nullptr, v == 1, opts.kirby_guess))
+        if (kirby_guess::row_turns_on(getenv("RX_VK_COMPILE_SHADERS") != nullptr, v == 1, settings_start().kirby_guess))
             v = 1, why = "Expanded pipeline guesser, in the settings";
         if (v) {
             logf("vk: Compile shaders: All (%s): the predicted pipelines are built too", why);

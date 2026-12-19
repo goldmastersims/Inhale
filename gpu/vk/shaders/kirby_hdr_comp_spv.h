@@ -1,4 +1,4 @@
-// kirby_hdr.comp sha256 c203934a23010c6fb6669f0b6a1cecb86da9267a195fc1a7591aa5cb77a05243 (glslangValidator -V --target-env vulkan1.2 --vn KIRBY_HDR_COMP_SPV)
+// kirby_hdr.comp sha256 c203934a23010c6fb6669f0b6a1cecb86da9267a195fc1a7591aa5cb77a05243 (gen-shaders builtin: glslangValidator -V --target-env vulkan1.2 --vn KIRBY_HDR_COMP_SPV)
 	// 1116.6.0
 	 #pragma once
 const uint32_t KIRBY_HDR_COMP_SPV[] = {

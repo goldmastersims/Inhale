@@ -10,15 +10,20 @@ void kirby_wide_ui(uint64_t *r0, uint64_t *r1);
 /* ---- far objects at the frame rate: the first two distance steps skipped (docs/design.md, "far objects at 30 and 15
    updates a second") */
 /* (allow: the level 1 branch of an object past the first step is never taken) */
+extern int kirby_far_reach;   /* (host/kirby_far.c: 0 game's, 1 middle distance, 2 all distances) */
+
+/* ---- far objects at the frame rate: the first two distance steps skipped (docs/design.md, "far objects at 30 and 15
+   updates a second") */
+/* (allow: the level 1 branch of an object past the first step is never taken when distant animation is on) */
 int kirby_site_far_never(Ctx *A64_NOESC c) {
     (void)c;
-    return 0;
+    return kirby_far_reach == 0 ? 1 : 0;
 }
 
-/* (branch: the near object's branch, and the one of an object not past the second step, always taken) */
+/* (branch: the near object's branch, and the one of an object not past the second step, taken when distant animation is on) */
 int kirby_site_far_always(Ctx *A64_NOESC c) {
     (void)c;
-    return 1;
+    return kirby_far_reach >= 1 ? 1 : 0;
 }
 
 /* ---- the cameras at the screen's ratio: the aspect in s9, s8, s0 or s1 */

@@ -1,4 +1,4 @@
-// kirby_window.comp sha256 79d07d4c5c74dc727c1b1d54f32d95255f560d1545a68df4a2a51c29c0ca9125 (glslangValidator -V --target-env vulkan1.2 --vn KIRBY_WINDOW_F16_COMP_SPV)
+// kirby_window.comp sha256 79d07d4c5c74dc727c1b1d54f32d95255f560d1545a68df4a2a51c29c0ca9125 (gen-shaders builtin: glslangValidator -V --target-env vulkan1.2 --vn KIRBY_WINDOW_F16_COMP_SPV)
 	// 1116.6.0
 	 #pragma once
 const uint32_t KIRBY_WINDOW_F16_COMP_SPV[] = {
