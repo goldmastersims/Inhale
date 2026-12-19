@@ -87,7 +87,7 @@ long long hos_now_ns(void) { return 0; }
 void kirby_far_presented(void) {}
 void kirby_lod_model_presented(void) {}   /* (host/kirby_far.c, the Distant animation row: tests/test_kirby_far_row.py) */
 
-#define HOS_SETTING_NOW(field, def) ({ const LsSettings *_s = game_settings(); _s ? _s->field : (def); })
+#define HOS_SETTING(field, def) ({ const LsSettings *_s = game_settings(); _s ? _s->field : (def); })
 /* SOURCE */
 
 static uint8_t before[sizeof heap], image_before[sizeof image];

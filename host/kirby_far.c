@@ -37,7 +37,7 @@ int kirby_far_want(void) {
     static int env = -2;
     if (env == -2) env = env_int("HOS_KIRBY_FAR", -1);
     if (env >= 0 && env <= 2) return env;
-    const int row = HOS_SETTING_NOW(kirby_far, 1);
+    const int row = HOS_SETTING(kirby_far, 1);
     return row >= 0 && row <= 2 ? row : 1;
 }
 
