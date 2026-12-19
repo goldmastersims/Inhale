@@ -148,6 +148,7 @@ store = "options"
 restart = true
 presetExempt = true
 abi = ["host"]
+
 [[settings]]
 id = "kirby_far"
 type = "choice"
@@ -159,6 +160,21 @@ lockedWhen = [
   { when = "env.HOS_KIRBY_FAR", text = "Set by HOS_KIRBY_FAR (inhale_env.txt or the environment): remove that line to choose here." },
 ]
 place = { tab = "graphics", section = "detail", after = "kirby_shadow_resolution", order = 2 }
+store = "options"
+presetExempt = true
+abi = ["host"]
+
+[[settings]]
+id = "kirby_draw_distance"
+type = "choice"
+label = "Draw distance"
+help = "How far from the camera enemies, items and placed scenery are drawn in large areas (the world map, the Arena, wide stage sections). Applies when the next area loads."
+options = ["Game's", "2x", "4x", "8x"]
+default = 0
+lockedWhen = [
+  { when = "env.HOS_KIRBY_LOD", text = "Set by HOS_KIRBY_LOD (inhale_env.txt or the environment): remove that line to choose here." },
+]
+place = { tab = "graphics", section = "detail", after = "kirby_far", order = 3 }
 store = "options"
 presetExempt = true
 abi = ["host"]
