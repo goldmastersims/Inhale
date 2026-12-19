@@ -4044,3 +4044,26 @@ parts outside its root stay.
 **Checked.** `cargo test -p game-files`: 104 passed. On the real .nup, `inhale-builder check` says supported (build
 395fc326), and `build --output text` returned 0 in 2:33 (the object cache from earlier builds): the game named with its
 icon, 11327 files of the data title linked in. **Not checked.** The game started from that build.
+
+### 2026-12-19: issues #68 and #69, frame generation makes no frames in v0.9.0
+
+At a fixed 2x the FPS counter and RTSS showed 60 in v0.9.0 where v0.8 showed 120 (an RTX 3050 among the reports).
+Upstream's #3343 (`a8f1f28c3`, in v4.1.0) holds every frame generation maker, Auto and fixed alike, while
+`vk_temporal.cpp`'s `temporal_scene_now()` says no 3D scene was drawn in the frame or the two before (the game's menus,
+movies and loading screens). That is told by the game's request for its gameplay upscale, on the other game's routes.
+This game asks for its upscale only when its scene is drawn under 720 lines (`kirby_route.h`, `kirby_upscale.h`); at its
+full size the scene goes into the window texture by a Copy draw, which tells nothing, so the hold never let go.
+Upstream's own note on the PR names this risk ("a novel gameplay upscale path"). `vk_dlss.cpp`'s `dlss_fg_holds`, older
+(v0.8 has it), reads the same signal: with DLSS FG chosen beside a temporal Upscaler, each set DLSS-G made none for (no
+inputs, as this game gives none at its full size) was held, the menu saying DLSS FG paused, where it means to hold only
+on 2D screens. Both now hold for the other game only (`(inhale)`, `menu_oot_rows`): in this game no frame is held for
+want of a 3D scene, and the sets DLSS-G does not make go to FSR 3.1 or the built-in one. Stamping `temporal_note_scene`
+from the Copy draw instead would give this game upstream's pause on 2D screens too, but the scene under 720 lines (the
+network, or the blit in its place) would need its own stamp, or the hold comes back there.
+
+**Checked.** `tests/test_kirby_framegen_holds.py` failed before the fix ("this game, no gameplay upscale asked for:
+frame generation held"; with `fg_holds` fixed alone, "DLSS FG paused, the other makers held") and passes after, with g++
+and clang++; `test_framegen_holds_2d.py` (upstream's rule, the other game) passes. In the game on this PC (the Ryzen's
+own Radeon, 1002:164e, Linux, a window, the walk's input, Frame generation Fixed 2x, `RX_VK_FG_LATENCY_LOG`): v0.9.0's
+renderer 1280 presents, 0 made; with the `fg_holds` fix 4416 presents, 2205 made, half of each 10 s from the first.
+**Not checked.** NVIDIA, DLSS FG, Windows, RTSS's overlay that came up only after a trip to the menu (#69).
