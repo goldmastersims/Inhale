@@ -48,7 +48,7 @@ int kirby_lod_level(void) {
     static int env = -2;
     if (env == -2) env = env_int("HOS_KIRBY_LOD", -1);
     if (env >= 0 && env < LOD_LEVELS) return env;
-        const int row = HOS_SETTING_NOW(kirby_draw_distance, 0);
+        const int row = HOS_SETTING(kirby_draw_distance, 0);
     return row >= 0 && row < LOD_LEVELS ? row : 0;
 }
 

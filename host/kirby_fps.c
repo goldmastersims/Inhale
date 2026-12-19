@@ -71,9 +71,9 @@ int kirby_fps_choice(void) {
     if (env == 30 || env == 60 || env == 120) return env;
     for (int i = 0; i < KIRBY_FPS_CAPS; i++)
         if (env == kirby_fps_caps[i]) return env;
-    const int row = HOS_SETTING_NOW(kirby_frame_rate, 0);
+    const int row = HOS_SETTING(kirby_frame_rate, 0);
     if (row == 3) {   /* (the row: 0 60, 1 30, 2 120, 3 Match frame rate cap) */
-        const int cap = HOS_SETTING_NOW(kirby_fps_cap, 0);
+        const int cap = HOS_SETTING(kirby_fps_cap, 0);
         return kirby_fps_caps[cap >= 0 && cap < KIRBY_FPS_CAPS ? cap : 0];
     }
     return row == 1 ? 30 : row == 2 ? 120 : 60;

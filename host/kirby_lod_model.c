@@ -32,7 +32,7 @@ int kirby_lod_model_want(void) {
     static int env = -2;
     if (env == -2) env = env_int("HOS_KIRBY_LOD_MODEL", -1);
     if (env == 0 || env == 1) return env;
-        return HOS_SETTING_NOW(kirby_full_lod, 0) != 0;
+        return HOS_SETTING(kirby_full_lod, 0) != 0;
 }
 
 /* Once a presented frame (host/kirby_fps.c kirby_fps_presented) */

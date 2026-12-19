@@ -39,7 +39,7 @@ FIXTURE = r'''
 static int logs;
 void hos_log(const char *fmt, ...) { va_list ap; va_start(ap, fmt); vprintf(fmt, ap); va_end(ap); printf("\n"); logs++; }
 static int mock_row = -1, asked;   /* (-1: snapshot not ready yet, gives back default) */
-#define HOS_SETTING_NOW(field, def) (asked = 1, mock_row < 0 ? (def) : mock_row)
+#define HOS_SETTING(field, def) (asked = 1, mock_row < 0 ? (def) : mock_row)
 
 /* SOURCE */
 
