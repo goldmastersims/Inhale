@@ -211,11 +211,13 @@ typedef struct LsSettings {
     int32_t handheld_scene_size;             /* handheld_scene_size (kirby: host, at the next start) */
     int32_t kirby_dynamic_res;               /* kirby_dynamic_res (kirby: host, at the next start) */
     int32_t kirby_frame_rate;                /* kirby_frame_rate (kirby: renderer, host) */
+	int32_t kirby_fps_cap;
     int32_t kirby_keep_speed;                /* kirby_keep_speed (kirby: host) */
     int32_t centre_to_front;                 /* centre_to_front (kirby: host, at the next start) */
     int32_t kirby_queue_order;               /* kirby_queue_order (kirby: host, at the next start) */
 	int32_t kirby_far;                       /* kirby_far (kirby: host) */
     int32_t kirby_draw_distance;             /* kirby_draw_distance (kirby: host) */
+	int32_t kirby_full_lod;
     int32_t kirby_guess;                     /* kirby_guess (kirby: renderer, at the next start) */
     int32_t mirror_heat_cap_kb;              /* mirror_heat_cap_kb (memory-settings: renderer, at the next start) */
     int32_t mirror_hot_mb;                   /* mirror_hot_mb (memory-settings: renderer, at the next start) */
@@ -518,11 +520,13 @@ typedef struct LsSettings {
     X(handheld_scene_size, "handheld_scene_size") \
     X(kirby_dynamic_res, "kirby_dynamic_res") \
     X(kirby_frame_rate, "kirby_frame_rate") \
+	X(kirby_fps_cap, "kirby_fps_cap") \
     X(kirby_keep_speed, "kirby_keep_speed") \
     X(centre_to_front, "centre_to_front") \
     X(kirby_queue_order, "kirby_queue_order") \
 	X(kirby_far, "kirby_far") \
     X(kirby_draw_distance, "kirby_draw_distance") \
+	X(kirby_full_lod, "kirby_full_lod") \
     X(kirby_guess, "kirby_guess") \
     X(mirror_heat_cap_kb, "mirror_heat_cap_kb") \
     X(mirror_hot_mb, "mirror_hot_mb") \

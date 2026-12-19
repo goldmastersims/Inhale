@@ -225,7 +225,9 @@ static ViPacing fps_refresh(void) {
     const int i = env ? 0 : HOS_SETTING(frame_rate_cap, start);
     const int custom_raw = i == CUSTOM_CAP ? HOS_SETTING(frame_rate_cap_custom, start_custom) : 0;
     const int custom = custom_raw < 30 ? 30 : custom_raw > 240 ? 240 : custom_raw;
-    const int row = env ? env : i == CUSTOM_CAP ? custom : i >= FIRST_CAP && i <= LAST_CAP ? caps[i - FIRST_CAP] : 60;
+        int row = env ? env : i == CUSTOM_CAP ? custom : i >= FIRST_CAP && i <= LAST_CAP ? caps[i - FIRST_CAP] : 60;
+    { int kirby_wide_ok(void); int kirby_fps_choice(void);
+      if (!env && kirby_wide_ok()) { const int kc = kirby_fps_choice(); if (kc > 60) row = fps_of(kc); } }
     int v = row, movie = 0;
     /* (issue #73: while a movie's player is updating, pace at FPS_MOVIE even at the console's cap: its pictures come one
        per update and the updates follow the frame loop, so a 60 fps loop undersupplies a 59.95-picture-second movie.

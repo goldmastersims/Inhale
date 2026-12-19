@@ -33,7 +33,17 @@ int kirby_hdr(int hdr) { return hdr; }
 // The Frame rate's 30, HOS_KIRBY_FPS over it: the game draws 30 (host/kirby_fps.c)
 int kirby_fps_cap() {
     static const int kirby_env = env_int("HOS_KIRBY_FPS", 0);
-    return kirby_env == 30 || (kirby_env != 60 && settings_now().kirby_frame_rate) ? 30 : 0;   // (the snapshot: any thread)
+    static const int caps[] = {144, 160, 165, 180, 240, 1000};
+    if (kirby_env == 30 || kirby_env == 60 || kirby_env == 120) return kirby_env == 60 ? 0 : kirby_env;
+    for (int c : caps) if (kirby_env == c) return c;
+    const auto& s = settings_now();
+    if (s.kirby_frame_rate == 1) return 30;
+    if (s.kirby_frame_rate == 2) return 120;
+    if (s.kirby_frame_rate == 3) {
+        const int idx = s.kirby_fps_cap;
+        return caps[idx >= 0 && idx < 6 ? idx : 0];
+    }
+    return 0;
 }
 
 ON_SETTINGS(kirby, "depth_of_field") {
