@@ -113,7 +113,7 @@ doc = "Frame period constant 0"
 at = "after"
 shape = "data"
 thread = "worker"
-builds.395fc326 = { fn = "f_806537e0", offset = 0x5aa8, signature_offset = 0x5aa8, signature = "72801fc0" }
+builds.395fc326 = { fn = "f_806737e0", offset = 0x5aa8, signature_offset = 0x5aa0, signature = "aa0003f5 528a0540 72a01fc0 940a9279" }
 
 [[site]]
 name = "kirby.fpsPeriod1"
@@ -122,7 +122,7 @@ doc = "Frame period constant 1"
 at = "after"
 shape = "data"
 thread = "worker"
-builds.395fc326 = { fn = "f_806537e0", within = "kirby.fpsPeriod0", offset = 0x5b20 }
+builds.395fc326 = { fn = "f_806737e0", within = "kirby.fpsPeriod0", offset = 0x5b20 }
 
 [[site]]
 name = "kirby.fpsPeriod2"
@@ -131,7 +131,7 @@ doc = "Frame period constant 2"
 at = "after"
 shape = "data"
 thread = "worker"
-builds.395fc326 = { fn = "f_806537e0", within = "kirby.fpsPeriod0", offset = 0x5b6c }
+builds.395fc326 = { fn = "f_806737e0", within = "kirby.fpsPeriod0", offset = 0x5b6c }
 
 [[site]]
 name = "kirby.fpsPeriod3"
@@ -140,7 +140,7 @@ doc = "Frame period constant 3"
 at = "after"
 shape = "data"
 thread = "worker"
-builds.395fc326 = { fn = "f_806537e0", within = "kirby.fpsPeriod0", offset = 0x5b78 }
+builds.395fc326 = { fn = "f_806737e0", within = "kirby.fpsPeriod0", offset = 0x5b78 }
 
 [[site]]
 name = "kirby.fpsPeriod4"
@@ -149,7 +149,7 @@ doc = "Frame period constant 4"
 at = "after"
 shape = "data"
 thread = "worker"
-builds.395fc326 = { fn = "f_806537e0", within = "kirby.fpsPeriod0", offset = 0x5bfc }
+builds.395fc326 = { fn = "f_806737e0", within = "kirby.fpsPeriod0", offset = 0x5bfc }
 
 [[site]]
 name = "kirby.fpsPeriod5"
@@ -158,7 +158,7 @@ doc = "Frame period constant 5"
 at = "after"
 shape = "data"
 thread = "worker"
-builds.395fc326 = { fn = "f_806537e0", within = "kirby.fpsPeriod0", offset = 0x5c08 }
+builds.395fc326 = { fn = "f_806737e0", within = "kirby.fpsPeriod0", offset = 0x5c08 }
 
 [[site]]
 name = "kirby.fpsPeriod6"
@@ -167,7 +167,7 @@ doc = "Frame period constant 6"
 at = "after"
 shape = "data"
 thread = "worker"
-builds.395fc326 = { fn = "f_806537e0", within = "kirby.fpsPeriod0", offset = 0x5c50 }
+builds.395fc326 = { fn = "f_806737e0", within = "kirby.fpsPeriod0", offset = 0x5c50 }
 
 [[site]]
 name = "kirby.fpsPeriod7"
@@ -176,7 +176,7 @@ doc = "Frame period constant 7"
 at = "after"
 shape = "data"
 thread = "worker"
-builds.395fc326 = { fn = "f_806537e0", within = "kirby.fpsPeriod0", offset = 0x5d34 }
+builds.395fc326 = { fn = "f_806737e0", within = "kirby.fpsPeriod0", offset = 0x5d34 }
 
 [[site]]
 name = "kirby.fpsPeriod8"
@@ -185,7 +185,7 @@ doc = "Frame period constant 8"
 at = "after"
 shape = "data"
 thread = "worker"
-builds.395fc326 = { fn = "f_806537e0", within = "kirby.fpsPeriod0", offset = 0x5d40 }
+builds.395fc326 = { fn = "f_806737e0", within = "kirby.fpsPeriod0", offset = 0x5d40 }
 
 [[site]]
 name = "kirby.fpsPeriod9"
@@ -194,7 +194,7 @@ doc = "Frame period constant 9"
 at = "after"
 shape = "data"
 thread = "worker"
-builds.395fc326 = { fn = "f_806537e0", within = "kirby.fpsPeriod0", offset = 0x659c }
+builds.395fc326 = { fn = "f_806737e0", within = "kirby.fpsPeriod0", offset = 0x659c }
 
 [[site]]
 name = "kirby.fpsPeriod10"
@@ -203,7 +203,7 @@ doc = "Frame period constant 10"
 at = "after"
 shape = "data"
 thread = "worker"
-builds.395fc326 = { fn = "f_806537e0", within = "kirby.fpsPeriod0", offset = 0x65e8 }
+builds.395fc326 = { fn = "f_806737e0", within = "kirby.fpsPeriod0", offset = 0x65e8 }
 
 [[site]]
 name = "kirby.fpsPeriod11"
@@ -212,7 +212,7 @@ doc = "Frame period constant 11"
 at = "after"
 shape = "data"
 thread = "worker"
-builds.395fc326 = { fn = "f_806537e0", within = "kirby.fpsPeriod0", offset = 0x65f4 }
+builds.395fc326 = { fn = "f_806737e0", within = "kirby.fpsPeriod0", offset = 0x65f4 }
 
 [[site]]
 name = "kirby.fpsStep"
@@ -221,7 +221,7 @@ doc = "Variable-step frame delta in 60ths"
 at = "after"
 shape = "data"
 thread = "worker"
-builds.395fc326 = { fn = "f_806537e0", within = "kirby.fpsPeriod0", offset = 0x5b94 }
+builds.395fc326 = { fn = "f_806737e0", within = "kirby.fpsPeriod0", offset = 0x5b94 }
 
 # Full detail models (host/kirby_lod_model.c)
 [[site]]
@@ -231,7 +231,7 @@ doc = "Shape draw mesh selection"
 at = "after"
 shape = "data"
 thread = "worker"
-builds.395fc326 = { fn = "f_805ae7f0", offset = 0x24, signature_offset = 0x24, signature = "1a8bc08a" }
+builds.395fc326 = { fn = "f_805ce7f0", offset = 0x24, signature_offset = 0x24, signature = "1a8bc08a" }
 
 [[site]]
 name = "kirby.lodInstanced"
@@ -240,4 +240,4 @@ doc = "Instanced draw mesh selection"
 at = "after"
 shape = "data"
 thread = "worker"
-builds.395fc326 = { fn = "f_8082e500", offset = 0x354, signature_offset = 0x354, signature = "1a8ab108" }
+builds.395fc326 = { fn = "f_8084e500", offset = 0x354, signature_offset = 0x34c, signature = "5100054a 6b0a011f 1a8ab108 71000abf" }
