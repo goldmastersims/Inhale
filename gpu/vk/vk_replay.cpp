@@ -6459,7 +6459,7 @@ void do_present(const nvn_tex* t, const int crop[4], uint64_t native_generation 
                              trial.native_generation != output_kept_generation.load(std::memory_order_acquire);
         const bool fg_after = !preview && framegen_on() && tex && !fg_inline;
         interpolated = !preview && framegen_on() && tex && fg_inline &&
-                       framegen_record(r.cmd, present_view(tex, t), sw,
+                       framegen_record(r.cmd, direct_view ? direct_view : present_view(tex, t), sw,
                                        sh, crop, present_native_pq.load(std::memory_order_relaxed), game_at, game_wait);
         texture_frame(retired ? swept_upto : completed());
         full_barrier(r.cmd);
@@ -6569,7 +6569,7 @@ void do_present(const nvn_tex* t, const int crop[4], uint64_t native_generation 
         if (fg_after) {
             // (its slot is free again once the next submit's value is reached: that one comes after it)
             Recording& g = begin_recording(value + 1);
-            interpolated = framegen_record(g.cmd, present_view(tex, t),
+            interpolated = framegen_record(g.cmd, direct_view ? direct_view : present_view(tex, t),
                                            sw, sh, crop, present_native_pq.load(std::memory_order_relaxed), game_at, game_wait);
             submit_recording(g, false);
         }
