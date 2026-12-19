@@ -235,7 +235,7 @@ abi = ["renderer"]
 
 [[settings]]
 id = "kirby_stereo_depth"
-type = "range"
+type = "slider"
 label = "3D depth"
 help = "Parallax at infinity in tenths of a percent of screen width (default 20 = 2.0%). Applies at once."
 min = 0
@@ -252,7 +252,7 @@ abi = ["renderer"]
 
 [[settings]]
 id = "kirby_stereo_convergence"
-type = "range"
+type = "slider"
 label = "3D convergence"
 help = "Distance with zero parallax in tenths of a unit (default 100 = 10.0). Applies at once."
 min = 1
