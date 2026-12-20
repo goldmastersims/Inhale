@@ -162,7 +162,8 @@ impl GameFiles for ReadStage {
                 }
                 let index = romfs::Index::open(&staging.join(romfs::INDEX_FILE))?;
                 // (inhale) this game's files are data titles, unpacked into the game folder's aoc/ (src/kirby.rs)
-                if !crate::kirby::place_nup(&n, out, r)? {
+                let unpacked = crate::kirby::place_nup(&n, out, r)?;
+                if !unpacked {
                     checks::check_game_romfs(
                         &checks::Romfs::Index(&index),
                         &format!("Your .nup file {}", p.display()),
@@ -174,6 +175,20 @@ impl GameFiles for ReadStage {
                 } else {
                     fsx::write_atomic(&note, checks::damaged_note(&done.stand_ins).as_bytes())?;
                     checks::unresolved(&done.stand_ins)?;
+                }
+                // (inhale) the game folder stands alone, as a dump's build's does (issue #70): no index of the .nup in
+                // it, an earlier build's taken out at the swap, and the empty romfs/ beside aoc/ kept (src/kirby.rs)
+                if unpacked {
+                    for f in own {
+                        fsx::remove_file(&staging.join(f))?;
+                    }
+                    return Ok(RomfsPlaced {
+                        files: done.entries,
+                        bytes: done.bytes,
+                        stood_in: done.stand_ins.iter().map(|s| s.damaged.clone()).collect(),
+                        romfs_dir: RomfsDir::None,
+                        remove: own.iter().map(|f| f.to_string()).collect(),
+                    });
                 }
                 // (the game reads a romfs folder beside it before the index (host/hos_main.c): a stale dump's folder
                 // would win over the .nup. One the builder made goes at the swap; a player's own stays, said)
@@ -357,6 +372,47 @@ mod tests {
         std::fs::create_dir_all(out.join("romfs")).unwrap();
         ReadStage.romfs(&game, &out, &staging, &r).unwrap();
         assert!(crate::folder::romfs_made_here(&out));
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    /// (inhale) A .nup of this game: its code title (exefs, an empty romfs) and a data title holding the files the
+    /// game needs. The test kit gives every title an exefs: the data title's is taken away in the bytes, its TOC's hash
+    /// made again.
+    fn kirby_nup(at: &Path) {
+        use game_files::kirby;
+        use game_files::testkit::NupBuilder;
+        let data = kirby::NEEDED
+            .iter()
+            .map(|(name, dir)| (if *dir { format!("{name}/x.bin") } else { (*name).to_owned() }, b"x".to_vec(), 0))
+            .collect();
+        let main = vec![("main".to_owned(), b"code".to_vec(), 0)];
+        let mut b =
+            NupBuilder { titles: vec![(kirby::TITLE_ID, 1, main, vec![]), (0x0100_4d30_0c5a_f001, 1, vec![], data)] }
+                .build();
+        let toc_len = u64::from_le_bytes(b[16..24].try_into().unwrap()) as usize;
+        let exefs = 0x80 + 0x30 + 64 + 12; // (the second title's exefs)
+        b[exefs..exefs + 4].copy_from_slice(&nup::NONE.to_le_bytes());
+        let hash = <sha2::Sha256 as sha2::Digest>::digest(&b[0x80..0x80 + toc_len]);
+        b[24..56].copy_from_slice(&hash);
+        std::fs::write(at, b).unwrap();
+    }
+
+    /// (inhale) Issue #70: a .nup's build of this game left the .nup's index in the game folder and no `romfs/`, so the
+    /// game would not start once the .nup was moved. Its files are unpacked into `aoc/`, and the game folder stands
+    /// alone as a dump's build's does.
+    #[test]
+    fn a_nup_build_of_this_game_leaves_no_index_and_an_empty_romfs_folder() {
+        let d = crate::scratch("kirby-nup");
+        let (nup_file, out, staging) = (d.join("g.nup"), d.join("out"), d.join("staging"));
+        kirby_nup(&nup_file);
+        let r = Reporter::to(Format::Json, Box::new(std::io::sink()));
+        let placed = ReadStage.romfs(&GameSource::Nup(nup_file), &out, &staging, &r).unwrap();
+        assert!(!staging.join(romfs::INDEX_FILE).exists(), "the .nup's index staged for the game folder");
+        assert!(placed.remove.iter().any(|f| f == romfs::INDEX_FILE), "an earlier build's index left in data/");
+        assert_eq!(placed.romfs_dir, RomfsDir::None, "the empty romfs/ taken out at the swap");
+        let dir = out.join("romfs");
+        assert!(dir.is_dir() && std::fs::read_dir(&dir).unwrap().next().is_none(), "no empty romfs/ for the host");
+        assert!(crate::kirby::plays_without_copy(&out));
         std::fs::remove_dir_all(&d).unwrap();
     }
 
