@@ -25,9 +25,8 @@ bool kirby_option_set(int id, int value) {
     return true;
 }
 
-// HDR's Native held at Expanded in this game: it presents an SDR picture and never asks for HDR10, so Native would show the
-// same picture with upstream's tone mapper over nothing (docs/design.md#2026-11-26-hdr-in-this-game); the file keeps the
-// player's value. Before the host says which game runs, kirby_option_set holds it
+// (inhale) Native HDR is drawn directly in this game (gpu/vk/kirby_native.cpp, docs/design.md#2026-11-26-hdr-in-this-game),
+// so Native is no longer held at Expanded.
 int kirby_hdr(int hdr) { return hdr; }
 
 // The Frame rate's 30, HOS_KIRBY_FPS over it: the game draws 30 (host/kirby_fps.c)

@@ -101,19 +101,6 @@ enum { HOS_UPSCALER_NONE = 0, HOS_UPSCALER_DLSS = 1, HOS_UPSCALER_FSR = 2, HOS_U
    mods a build of this game holds back); never told (a renderer built alone), the other game's. The existing option_set
    callback: no new member. */
 enum { HOS_OPT_OOT_GAME = 1000 };
-/* (inhale) HOS_OPT_PAD_PER_PLAYER, 1001: the Controls tab's One controller per player, 1 on: each controller its own
-   Npad, for local co-op (host/kirby_npad.c, host/pad_sdl.c); 0, the default, every controller drives No.1. The existing
-   option callback: no new member. */
-enum { HOS_OPT_PAD_PER_PLAYER = 1001 };
-/* (inhale) HOS_OPT_KIRBY_FPS, 1002: the Graphics tab's Frame rate, 0 60 (the game's), 1 30 at the game's speed, 2 120 at the game's speed,
-   3 Match frame rate cap: the rate of HOS_OPT_KIRBY_FPS_CAP, 1005, its Frame rate cap row (0 144, 1 160, 2 165, 3 180, 4 240,
-   5 1000, unlocked). Both read every present (host/kirby_fps.c). The existing option callback: no new member. */
-enum { HOS_OPT_KIRBY_FPS = 1002 };
-enum { HOS_OPT_KIRBY_FPS_CAP = 1005 };
-enum { HOS_OPT_KIRBY_KEEP_SPEED = 1003 };   /* (inhale) Keep speed under 20 FPS: 1 the step's ceiling at 6 (host/kirby_fps.c) */
-enum { HOS_OPT_KIRBY_FAR = 1004 };   /* (inhale) Distant animation: 0 the game's, 1 middle distance, 2 all distances at the frame rate (host/kirby_far.c) */
-enum { HOS_OPT_KIRBY_LOD = 1006 };   /* (inhale) Draw distance: 0 the game's, 1 x2, 2 x4, 3 x8 the stages' fade and cull distances (host/kirby_lod.c) */
-enum { HOS_OPT_KIRBY_FULL_LOD = 1007 };   /* (inhale) Full detail models: 1 every model's full mesh at any distance (host/kirby_lod_model.c) */
 
 /* (longshot) the controls' names (host/nn_hid.c, host/pad_sdl.c, the pad_ and key_ lines of inhale_options.ini):
    the Switch's buttons in nn::hid's bit order, and a gamepad's inputs by position (the bottom face button first:

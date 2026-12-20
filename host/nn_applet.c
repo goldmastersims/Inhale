@@ -166,6 +166,18 @@ static int handheld(void) {
     return v;
 }
 int hos_handheld(void) { return handheld(); }   /* (inhale) kirby_res.c: the handheld profile keeps the game's frame sizes and steps */
+/* (longshot) The Insert menu's Output resolution (output_res=, the run's INHALE_SET over it), docked only: a size, "<width>x<height>",
+   each side a multiple of 8 (rounded down to one), at least 640 x 360, at most 7680 x 2160's pixels (a 32:9 monitor's native
+   size; the render targets' pool, hos_rt_pool_size, stays at 900 MB above 3840 x 2160's pixels) and between 5:4 and 48:9 in
+   shape (host/hos_main.c's screen shapes); anything
+   else is the game's own size, said in the log. The menu offers 2048x1152 and the screen's display modes (game/crates/api/src/services/output.rs;
+   where they are not known 1920x1080, 2560x1440, 3840x2160, 5120x1440 and 5120x2880), and any other size as its own choice. The numbers it saved before are read as their sizes: 0 the game's
+   2048 x 1152, 1 2560 x 1440, 2 3840 x 2160, 3 1920 x 1080, 4 5120 x 1440, 5 5120 x 2880. The game's frame is its display size
+   (2560 x 1440 as shipped; the output size sites, game/sites/sites.toml output.* and game/crates/game-core/src/output.rs, ask hos_output_size) times its graphics scale
+   (GetCurrentGraphicsScale's tier: 0 x1, 1 x0.8, 2 x0.667). The tier is not the operation mode: the console's library maps
+   the system's graphics scaling parameter (10, 20, 30) to it, and 0 is the full picture. 2048x1152 asks for tier 1, the game's
+   own reduced size (what every run drew before, from x0 left at the call before's answer); each other size, and none chosen
+   (hos_output_default), uses tier 0. */
 int hos_output_parse(const char *text, uint32_t *w, uint32_t *h) {   /* (an explicit size: 1, and *w x *h; the game's own: 0) */
     static const uint32_t old[][2] = {{0, 0}, {2560, 1440}, {3840, 2160}, {1920, 1080}, {5120, 1440}, {5120, 2880}};
     unsigned a = 0, b = 0;
@@ -174,7 +186,7 @@ int hos_output_parse(const char *text, uint32_t *w, uint32_t *h) {   /* (an expl
     if (sscanf(text, "%u%*[xX]%u", &a, &b) == 2) {
         a &= ~7u, b &= ~7u;
         if (!hos_output_size_valid(a, b)) {
-            hos_log("oe: output_res=%s is not a size the game can use (640x360 to 5120x2880's pixels or 7680x4320, 5:4 to 48:9): the game's own", text);
+            hos_log("oe: output_res=%s is not a size the game can use (640x360 to 5120x2880's pixels or 7680x4320, 5:4 to 48:9): the game's own", text);   /* (inhale) */
             return 0;
         }
         if (a == 2048 && b == 1152) return 0;   /* (the game's own) */

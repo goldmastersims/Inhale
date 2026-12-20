@@ -529,6 +529,21 @@ void disk_init() {
             }
             return true;
         };
+        if (!take_lock()) return;
+        // Return the primary cache's lock before switching to a separate fallback.
+        // (unlocked first: the system lets a closed handle's lock go when it gets to it, so a start right after could still
+        // find it held)
+        const auto let_lock_go = [&] {
+#ifdef _WIN32
+            if (held != INVALID_HANDLE_VALUE) {
+                OVERLAPPED ov{};
+                UnlockFileEx(held, 0, 1, 0, &ov);
+                CloseHandle(held), held = INVALID_HANDLE_VALUE;
+            }
+#else
+            if (held >= 0) flock(held, LOCK_UN), close(held), held = -1;
+#endif
+        };
         const uint64_t stamp = program_cache_stamp();
         const size_t head_size = disk_zstd ? kZstdHead : 16;   // (the zstd cache's head has the record's kind too)
         const uint32_t magic = disk_zstd ? kDiskMagicZstd : kDiskMagic;
@@ -551,7 +566,9 @@ void disk_init() {
         if (fallback) {
             logf("vk: program cache %s: the recorded shader store (%08x, %s) is out of reach; using a separate cache",
                  path.c_str(), rec.id, rec.folder.c_str());
+            let_lock_go();
             path = cache_path("inhale_programs.fallback.bin");
+            if (!take_lock()) return;
         }
         // Do the disk work during shader preparation, outside ordinary Play startup.
         constexpr uint64_t gib = 1ull << 30;
@@ -566,8 +583,14 @@ void disk_init() {
         const uint32_t store_id = store_on ? store->id() : 0;
         // (inhale) a file whose records are in another shader store is left to it, and this store's go to
         // inhale_programs_<store>.bin: two stores on one folder took turns starting the file over (program_cache_name.h)
-        if (!fallback) path = program_cache_name::pick(path, store_id, magic);
-        if (!take_lock()) return;
+        if (!fallback) {   // (inhale)
+            const std::string picked = program_cache_name::pick(path, store_id, magic);   // (inhale)
+            if (picked != path) {   // (inhale)
+                let_lock_go();   // (inhale)
+                path = picked;   // (inhale)
+                if (!take_lock()) return;   // (inhale)
+            }   // (inhale)
+        }   // (inhale)
         uint32_t file_store = 0;   // (the store the file's records name: 0 none)
         // (inhale_programs.idx: the records' heads, 20 bytes each, in the file's order. The records follow one another in the
         // file, so finding them was a read of each one's head, 22000 of them over the 4 GB: seconds at every start, each a read

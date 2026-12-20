@@ -40,8 +40,8 @@ FROZEN = {   # (a key: the value its row saves, as players' files hold them)
     "crt_lines": "&opts.crt_lines",
     "damage_taken": "&opts.damage_taken",
     "debug_tools": "&opts.debug_tools",
-    "depth_of_field": "&opts.dof",   # (inhale: this game's Depth of field, gpu/vk/menu/kirby_dof.cpp)
-    "handheld_scene_size": "&opts.scene_size",   # (inhale: gpu/vk/menu/kirby_env_rows.cpp, read by host/kirby_res.c)
+    "depth_of_field": "&opts.dof",   # (inhale: this game's Depth of field, game/mods/kirby/mod.toml)
+    "handheld_scene_size": "&opts.scene_size",   # (inhale: game/mods/kirby/mod.toml, read by host/kirby_res.c)
     "kirby_dynamic_res": "&opts.kirby_dynres",   # (inhale: the same, host/kirby_res.c)
     "centre_to_front": "&opts.centre_front",     # (inhale: the same, host/nn_audio.c)
     "kirby_queue_order": "&opts.queue_order",    # (inhale: the same, host/kirby_queue.c)
@@ -51,7 +51,7 @@ FROZEN = {   # (a key: the value its row saves, as players' files hold them)
     "kirby_draw_distance": "&opts.kirby_lod",   # (inhale: Draw distance, asked at each stage file's open by host/kirby_lod.c)
     "kirby_full_detail_models": "&opts.kirby_full_lod",   # (inhale: Full detail models, asked every present by host/kirby_lod_model.c)
     "kirby_pipeline_guesser": "&opts.kirby_guess",   # (inhale: Expanded pipeline guesser, read at the start: gpu/vk/kirby_guess.h)
-    "pad_per_player": "&opts.pad_per_player",   # (inhale: One controller per player, gpu/vk/menu/kirby_coop.cpp)
+    "pad_per_player": "&opts.pad_per_player",   # (inhale: One controller per player, game/mods/kirby/mod.toml)
     "kirby_shadow_resolution": "game:KIRBY",   # (inhale: this game's Shadow resolution, new with game/mods/kirby: the
                                                # shadows mod's shadow_resolution, which it showed before, is held back here)
     "drift_correction": "&opts.input_replay_sync",
@@ -249,7 +249,7 @@ FROZEN = {   # (a key: the value its row saves, as players' files hold them)
     "skip_title_screen": "&opts.skip_title",
     "skip_upscaler_wait": "&opts.skip_upscaler_wait",
     "sprint": "&opts.sprint",
-    "stereo_convergence": "&opt_convergence",   # (inhale: Stereoscopic 3D, gpu/vk/menu/kirby_stereo.cpp)
+    "stereo_convergence": "&opt_convergence",   # (inhale: Stereoscopic 3D, game/mods/kirby/mod.toml)
     "stereo_depth": "&opt_depth",   # (inhale)
     "stereo_mode": "&opt_mode",   # (inhale)
     "stereo_swap": "&opt_swap",   # (inhale)
