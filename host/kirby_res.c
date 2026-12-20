@@ -176,7 +176,8 @@ static uint64_t kirby_rt_pool_for(void) {
    game's mapped pages reach 8.7 GB at 7680 x 4320 in the first stage). Nothing for the other game, or when
    HOS_MEMORY_MB sets the total */
 uint64_t kirby_memory_more(void) {
-    if (getenv("HOS_MEMORY_MB")) return 0;
+    const char *mem_env = getenv("HOS_MEMORY_MB");   /* (inhale) */
+    if (mem_env && *mem_env) return 0;   /* (inhale) */
     const uint64_t ram = kirby_ram_mb();
     const uint64_t spare = ram >= 48 * 1024 ? 4096 : ram >= 24 * 1024 ? 1024 : 0;
     return kirby_rt_pool_for() - (KIRBY_RT_POOL_GAME_MB << 20) + (spare << 20);
