@@ -20,6 +20,14 @@ ROOT = Path(__file__).resolve().parents[1]
 
 # (the keys of 2026-11-18, main c507b98c, as players' files hold them: odd ones included, "autosave:" and "amd_anti-lag_2")
 FROZEN = {   # (a key: the value its row saves, as players' files hold them)
+    "kirby_far": "game:KIRBY",   # (inhale)
+    "kirby_fps_cap": "game:KIRBY",   # (inhale)
+    "kirby_full_lod": "game:KIRBY",   # (inhale)
+    "kirby_guess": "game:KIRBY",   # (inhale)
+    "kirby_stereo": "game:KIRBY",   # (inhale)
+    "kirby_stereo_convergence": "game:KIRBY",   # (inhale)
+    "kirby_stereo_depth": "game:KIRBY",   # (inhale)
+    "kirby_stereo_swap": "game:KIRBY",   # (inhale)
     "amd_anti-lag_2": "&opts.antilag",
     "anisotropic_filtering": "&opts.anisotropy",
     "area_name_banner": "game:AREA_NAMES",   # (new with the area names system mod's banner)
@@ -47,10 +55,7 @@ FROZEN = {   # (a key: the value its row saves, as players' files hold them)
     "kirby_queue_order": "&opts.queue_order",    # (inhale: the same, host/kirby_queue.c)
     "kirby_frame_rate": "&opts.kirby_fps",       # (inhale: the same, asked every present by host/kirby_fps.c)
     "kirby_keep_speed": "&opts.kirby_keep_speed",   # (inhale: Keep speed under 20 FPS, the same)
-    "kirby_distant_animation": "&opts.kirby_far",   # (inhale: Distant animation, asked every present by host/kirby_far.c)
-    "kirby_draw_distance": "&opts.kirby_lod",   # (inhale: Draw distance, asked at each stage file's open by host/kirby_lod.c)
-    "kirby_full_detail_models": "&opts.kirby_full_lod",   # (inhale: Full detail models, asked every present by host/kirby_lod_model.c)
-    "kirby_pipeline_guesser": "&opts.kirby_guess",   # (inhale: Expanded pipeline guesser, read at the start: gpu/vk/kirby_guess.h)
+    "kirby_draw_distance": "game:KIRBY",   # (inhale: Draw distance, asked at each stage file's open by host/kirby_lod.c)
     "pad_per_player": "&opts.pad_per_player",   # (inhale: One controller per player, game/mods/kirby/mod.toml)
     "kirby_shadow_resolution": "game:KIRBY",   # (inhale: this game's Shadow resolution, new with game/mods/kirby: the
                                                # shadows mod's shadow_resolution, which it showed before, is held back here)
@@ -249,10 +254,6 @@ FROZEN = {   # (a key: the value its row saves, as players' files hold them)
     "skip_title_screen": "&opts.skip_title",
     "skip_upscaler_wait": "&opts.skip_upscaler_wait",
     "sprint": "&opts.sprint",
-    "stereo_convergence": "&opt_convergence",   # (inhale: Stereoscopic 3D, game/mods/kirby/mod.toml)
-    "stereo_depth": "&opt_depth",   # (inhale)
-    "stereo_mode": "&opt_mode",   # (inhale)
-    "stereo_swap": "&opt_swap",   # (inhale)
     "stick_dead_zone": "&opts.stick_dead_zone",
     "stick_range": "&opts.stick_range",   # (#1349: new, the Stick range row)
     "text_size": "&opts.text_size",
