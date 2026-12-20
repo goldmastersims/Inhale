@@ -120,7 +120,9 @@ The first start opens the builder's setup window:
    Linux, `%LOCALAPPDATA%\Inhale\cache\inhale-builder` on Windows) for a quicker next build. There is no folder to choose any more.
 3. **Play:** the game starts when the build is done. Every later start (the Start menu or desktop shortcut on
    Windows, the AppImage on Linux) checks first that the game is up to date with your copy and this version, and
-   builds it again when it is not, showing its progress.
+   builds it again when it is not, showing its progress. Once the game is built, your .nup can be moved or deleted:
+   Inhale asks for it again only when a new version builds the game again. Up to v0.9.1 a game built from a .nup did
+   not start without it (issue #70).
 
 Your saves and settings are in the profile, the same one RecompLauncher uses: `%APPDATA%\Inhale` on Windows,
 `~/.config/Inhale` on Linux (`saves/`, and `settings/settings.toml`, which the game makes once from an older

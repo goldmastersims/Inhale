@@ -794,7 +794,10 @@ fn rebuild_reason(
     if was.profile != now.profile {
         return Some(RebuildReason::Profile);
     }
-    if now.game.is_empty() || was.game != now.game {
+    // (inhale) a copy gone is no reason when the folder plays without it: this game's, its files in the folder's aoc/
+    // and no index of the copy there (src/kirby.rs, issue #70). A copy changed still is
+    let gone_unneeded = now.game.is_empty() && crate::kirby::plays_without_copy(folder);
+    if (now.game.is_empty() || was.game != now.game) && !gone_unneeded {
         return Some(RebuildReason::Game);
     }
     if now.mods.is_some() && was.mods != now.mods {
@@ -1413,6 +1416,29 @@ mod tests {
         rec.stamp = Some(stamp(&prof, &p, b));
         rec.write(&folder).unwrap();
         (prof, p)
+    }
+
+    /// (inhale) Issue #70: a game folder that stands alone (this game's files in its `aoc/`, no .nup's index) needs no
+    /// copy to play: the copy gone is no reason to build. Upstream's folder, which reads its files from the .nup through
+    /// the index, still needs it, and a copy changed still builds.
+    #[test]
+    fn a_copy_gone_rebuilds_nothing_in_a_folder_that_stands_alone() {
+        let d = scratch("play-alone");
+        let (prof, p) = built(&d, "b1");
+        let folder = game_folder(&d, None);
+        let data = folder.join("aoc/01004d300c5af001/romfs");
+        std::fs::create_dir_all(&data).unwrap();
+        std::fs::write(data.join("a.bin"), b"a").unwrap();
+        std::fs::remove_file(d.join("g.nup")).unwrap();
+        assert_eq!(check(&d, &prof, &p, "b1", no_prepare), None, "the copy gone, the folder standing alone");
+        let index = build_core::game_layout::data(&folder).join(game_files::romfs::INDEX_FILE);
+        std::fs::create_dir_all(index.parent().unwrap()).unwrap();
+        std::fs::write(&index, b"index").unwrap();
+        assert_eq!(check(&d, &prof, &p, "b1", no_prepare), Some(RebuildReason::Game), "the folder reads the copy");
+        std::fs::remove_file(&index).unwrap();
+        std::fs::write(d.join("g.nup"), b"another nup").unwrap();
+        assert_eq!(check(&d, &prof, &p, "b1", no_prepare), Some(RebuildReason::Game), "the copy changed");
+        std::fs::remove_dir_all(&d).unwrap();
     }
 
     /// The environment of the tests' checks: no shader preparation (the stand-in game has none to keep).

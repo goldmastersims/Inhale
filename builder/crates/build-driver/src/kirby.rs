@@ -82,8 +82,17 @@ pub fn place_dump(dump: &Path, out: &Path, staging: &Path, own: &[&str], r: &Rep
     Ok(Some(RomfsPlaced { files, remove: own.iter().map(|f| f.to_string()).collect(), ..RomfsPlaced::default() }))
 }
 
+/// Whether the game folder `game` plays without the player's copy: its data under `aoc/`, and no index of a .nup in
+/// its `data/` for the host to open (host/hos_main.c reads the `romfs/` folder beside the game when there is no index,
+/// and checks the .nup when there is one). A .nup's build up to v0.9.1 left that index (issue #70).
+#[must_use]
+pub fn plays_without_copy(game: &Path) -> bool {
+    aoc_romfs(game).is_some() && !build_core::game_layout::data(game).join(game_files::romfs::INDEX_FILE).exists()
+}
+
 /// A .nup with data titles: each unpacked into the game folder's `aoc/<title id>/romfs` (a file already whole there
-/// is kept), then the data checked. `false`: the package has none.
+/// is kept), then the data checked, and an empty `romfs/` made beside them, as a dump's build makes, so that the game
+/// reads that folder and never the .nup (issue #70). `false`: the package has none.
 pub fn place_nup(n: &Nup, out: &Path, r: &Reporter) -> Result<bool> {
     let titles = kirby::data_titles(n);
     if titles.is_empty() {
@@ -119,6 +128,8 @@ pub fn place_nup(n: &Nup, out: &Path, r: &Reporter) -> Result<bool> {
             ));
         }
     }
+    let romfs = out.join("romfs");
+    std::fs::create_dir_all(&romfs).at(&romfs)?;
     Ok(true)
 }
 

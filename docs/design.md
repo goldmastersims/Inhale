@@ -4067,3 +4067,32 @@ and clang++; `test_framegen_holds_2d.py` (upstream's rule, the other game) passe
 own Radeon, 1002:164e, Linux, a window, the walk's input, Frame generation Fixed 2x, `RX_VK_FG_LATENCY_LOG`): v0.9.0's
 renderer 1280 presents, 0 made; with the `fg_holds` fix 4416 presents, 2205 made, half of each 10 s from the first.
 **Not checked.** NVIDIA, DLSS FG, Windows, RTSS's overlay that came up only after a trip to the menu (#69).
+
+### 2026-12-20: issue #70, a game built from a .nup does not start without the .nup
+
+Since v0.9.0 the game refused to start once the player's .nup was moved or deleted; v0.8.2 did not need it. Upstream
+reads its game's romfs in place from the .nup, and three places asked for the file: the launcher's "Your game file is
+missing" window when the profile's .nup path is gone (`inhale-builder/src/play.rs`); the fast check, whose stamp of a
+gone copy is empty, so `RebuildReason::Game` asked for a build (`build-driver/src/play.rs`, `rebuild_reason`); and the
+host, which with no `romfs/` beside the game and a `data/inhale_romfs.idx` there opens the index and checks the .nup
+(`host/hos_main.c`). This game reads nothing through that index: its data title is unpacked into `aoc/`
+(`build-driver/src/kirby.rs`, `place_nup`), and the code title's romfs is empty (`romfs: 0 files read in place from
+...nup` in the log).
+
+The fix keeps the unpacking (upstream's in-place reading for the data title was not taken up): a .nup's build leaves a
+game folder that stands alone, as a dump's build does. `place_nup` makes an empty `romfs/`, so the host reads that
+folder and never the index; the read stage stages no index of the .nup, lists it for removal at the swap (a folder
+built by v0.9.0 or v0.9.1 loses its index at its next build) and keeps that `romfs/` (`RomfsDir::None`). The fast check
+takes a gone copy for no reason to build when `kirby::plays_without_copy` (data under `aoc/`, no index in `data/`); a
+copy present but changed still builds, and so does upstream's folder. The launcher shows the missing-file window only
+when that check says a build is due (a new version, a profile or mods change), with the upscalers the play takes. A
+folder built by v0.9.0 or v0.9.1 still needs the .nup until a new version builds it again, as every update does. The
+host is unchanged.
+
+**Checked.** `read::tests::a_nup_build_of_this_game_leaves_no_index_and_an_empty_romfs_folder` (a synthetic .nup, its
+second title's exefs taken out in the bytes to make it a data title) failed before ("the .nup's index staged for the
+game folder") and passes after; `play::tests::a_copy_gone_rebuilds_nothing_in_a_folder_that_stands_alone` failed
+before (`Some(Game)` for `None`) and passes after. Each of the gate, the staging's removal, the swap's `remove` and
+`RomfsDir::None`, undone, fails one of them. `cargo test -p build-driver` and `-p inhale-builder` pass. **Not
+checked.** A build from the real .nup, the game started without it, the launcher's window (its gate is the check the
+second test runs).
