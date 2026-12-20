@@ -1033,8 +1033,18 @@ pub fn run_with(
     };
     // (the copy the profile names gone (moved, renamed, its drive not there): said before anything reads it, and in
     // the builder's windows chosen again, the profile's other choices kept)
+    // (inhale) and only when a build is due: a game folder that stands alone (this game's, issue #70) plays without it.
+    // The check is the play's own, with the upscalers the play takes
+    let due = || {
+        let mut q = p.clone();
+        if let Some(modules) = &upscalers {
+            q.upscalers = modules.clone();
+        }
+        build_driver::play::check(&version, &profile, &q, builder, build_driver::env).is_some()
+    };
     if let Some(game) = p.game_in(&profile)
         && !game.exists()
+        && due()
     {
         match crate::after::game_missing(&version, &game, &p, upscalers.as_deref()) {
             SetUp::Chosen(set) => match profile_for(&profile, &set, &|| SetUp::NoWindow) {
