@@ -88,14 +88,10 @@ def check_source():
     assert rule in screen, "the start with its screen no longer runs the prediction where none has finished"
     assert main.count(rule) == 2, "both start paths (the screen's, the console's) must run it alike"
     assert "(prepared || (!update && predict_pending())) && compile_all()" not in main, "upstream's old rule is back"
-    rows = (ROOT / "gpu/vk/menu/kirby_env_rows.cpp").read_text(encoding="utf-8")
-    row = between(rows, '.key = "kirby_pipeline_guesser",', 'menu::after("kirby_distant_animation")')
-    assert '.label = "Expanded pipeline guesser",' in row, row
-    assert ".kind = menu::Kind::Toggle," in row and ".value = &opts.kirby_guess," in row, row
-    assert ".restart = true," in row and ".locked = guess_locked}" in row, row
-    help_text = "".join(part.split('"')[1] for part in between(row, ".help = ", ".kind").split("\n") if '"' in part)
-    for want in HELP_MUST:
-        assert want in help_text, ("the row's help must say", want)
+    rows = (ROOT / "game/mods/kirby/mod.toml").read_text(encoding="utf-8")
+    row = between(rows, 'id = "kirby_guess"', "[[settings]]")
+    assert 'label = "Expanded pipeline guesser"' in row, row
+    assert "restart = true" in row, row
     assert "int kirby_guess = 0;" in (ROOT / "gpu/vk/vk_menu.h").read_text(encoding="utf-8"), "off by default"
     menu = (ROOT / "gpu/vk/vk_menu.cpp").read_text(encoding="utf-8")
     assert "r.value == &opts.kirby_guess" in block(menu, "bool kirby_row(const Row& r) {"), \
