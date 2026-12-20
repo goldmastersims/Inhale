@@ -33,7 +33,7 @@ def check_sources():
     pick = init.find("program_cache_name::pick(")
     if pick < 0:
         return ["disk_init does not pick its file by program_cache_name::pick: another store's run empties the player's cache"]
-    opened = init.find("store.open(")
+    opened = init.find("store.open(") if "store.open(" in init else init.find("store->open(")
     if opened < 0 or opened > pick:
         problems.append("disk_init picks its file before the shader store is open: it does not know its store yet")
     for later in ("const std::string idx_path", "fopen(path.c_str(), \"rb\")"):
